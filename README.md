@@ -54,4 +54,10 @@ npm test             # automatiske tests
 npm run dist:win     # byg Windows-installation (kræver Windows eller wine)
 ```
 
-GitHub bygger Windows-installationen automatisk ved hvert push til `main`. Når der pushes et tag `vX.Y.Z`, oprettes en udgivelse under Releases.
+GitHub bygger Windows-installationen automatisk ved hvert push til `main`. Den kan hentes under Actions.
+
+Sådan laver du en udgivelse under Releases:
+1. Vælg **Releases → Draft a new release**.
+2. Skriv et nyt tag, fx `v0.1.0`, og klik **Publish release**.
+
+GitHub bygger derefter installationsfilen og lægger den på udgivelsen efter ca. 5 minutter.

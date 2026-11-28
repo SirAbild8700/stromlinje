@@ -28,7 +28,11 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - `npm run dev`: Vite på :5173. Brugerfladen virker i browser; platformlaget falder tilbage til upload/download.
 - `npm test` (vitest), `npm run typecheck`, `npm run build` (typecheck + vite + esbuild af electron/).
 - `npm start`: start Electron lokalt. I containeren: `xvfb-run -a ./node_modules/electron/dist/electron --no-sandbox . --selftest`.
-- Windows-installationen bygges i GitHub Actions (`.github/workflows/build.yml`). Et tag `vX.Y.Z` laver en Release. NSIS kræver wine på Linux.
+- Windows-installationen bygges i GitHub Actions (`.github/workflows/build.yml`). NSIS kræver wine på Linux.
+- Releases:
+  - Claude kan ikke pushe tags herfra (403). Ejeren opretter udgivelsen i GitHub (Releases → Draft a new release).
+  - Workflowet reagerer på `release: published` og vedhæfter installationsfilen.
+  - Husk at opdatere `version` i package.json og CHANGELOG.md først.
 
 ## Arkitektur
 - `src/model/`: rene datatyper og funktioner.
