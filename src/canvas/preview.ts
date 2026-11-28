@@ -16,7 +16,7 @@ export interface Preview {
   box?: { a: Point; b: Point } | null;
 }
 
-export type HandleKind = 'wall-a' | 'wall-b' | 'cable-vertex' | 'room-vertex' | 'dim-a' | 'dim-b' | 'dim-offset' | 'text-move';
+export type HandleKind = 'wall-a' | 'wall-b' | 'cable-vertex' | 'room-vertex' | 'dim-a' | 'dim-b' | 'dim-offset' | 'opening-move';
 
 export interface Handle {
   kind: HandleKind;

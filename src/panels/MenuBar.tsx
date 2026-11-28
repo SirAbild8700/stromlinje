@@ -18,6 +18,7 @@ import {
 } from '../app/commands';
 import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { useProject } from '../store/projectStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useEditor, type LayerId } from '../store/editorStore';
 
 type Item = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean } | 'sep';
@@ -36,7 +37,16 @@ const LAYER_LABELS: Record<LayerId, string> = {
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const ed = useEditor();
+  const ed = useEditor(
+    useShallow((s) => ({
+      selection: s.selection,
+      colorByGroup: s.colorByGroup,
+      showCableLabels: s.showCableLabels,
+      layers: s.layers,
+      set: s.set,
+      toggleLayer: s.toggleLayer,
+    })),
+  );
   const canUndo = useProject((s) => s.past.length > 0);
   const canRedo = useProject((s) => s.future.length > 0);
   const hasSel = ed.selection.length > 0;

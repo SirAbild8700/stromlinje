@@ -419,7 +419,7 @@ export class ToolController {
     if (hit.kind === 'opening') {
       // Åbninger trækkes langs væggen.
       useProject.getState().beginGesture();
-      this.drag = { mode: 'handle', handle: { kind: 'text-move', id: hit.id, index: -1, at: e.world }, origin: e.world, joined: [] };
+      this.drag = { mode: 'handle', handle: { kind: 'opening-move', id: hit.id, index: -1, at: e.world }, origin: e.world, joined: [] };
       return;
     }
     const movable = sel.filter((r) => r.kind !== 'opening');
@@ -509,7 +509,7 @@ export class ToolController {
   private dragHandle(d: Extract<Drag, { mode: 'handle' }>, e: PointerInfo) {
     const h = d.handle;
     const sheet = this.sheet!;
-    if (h.kind === 'text-move') {
+    if (h.kind === 'opening-move') {
       // Åbning langs væg.
       const op = sheet.openings.find((o) => o.id === h.id);
       const w = op && sheet.walls.find((x) => x.id === op.wallId);

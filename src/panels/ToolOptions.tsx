@@ -1,5 +1,6 @@
 import { CABLE_PRESETS, WALL_KINDS } from '../model/catalog';
 import { useProject } from '../store/projectStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
@@ -7,7 +8,21 @@ import { NumberInput } from './fields';
 
 export function ToolOptions() {
   const tool = useEditor((s) => s.tool);
-  const ed = useEditor();
+  const ed = useEditor(
+    useShallow((s) => ({
+      activeGroupId: s.activeGroupId,
+      activeWallKind: s.activeWallKind,
+      wallThicknessMm: s.wallThicknessMm,
+      doorWidthMm: s.doorWidthMm,
+      windowWidthMm: s.windowWidthMm,
+      hingeRight: s.hingeRight,
+      activeSymbolId: s.activeSymbolId,
+      activeCablePresetId: s.activeCablePresetId,
+      showCableLabels: s.showCableLabels,
+      textSizeMm: s.textSizeMm,
+      set: s.set,
+    })),
+  );
   const groups = useProject((s) => s.project.groups);
   const set = ed.set;
   const groupSelect = (
