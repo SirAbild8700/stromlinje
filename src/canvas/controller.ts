@@ -595,7 +595,30 @@ export class ToolController {
 
   // --- Vægge -----------------------------------------------------------------
 
+  private rectCorners(a: Point, b: Point): Point[] {
+    return [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+  }
+
   private wallPreview(cursor: Point) {
+    if (this.ed.wallMode === 'rektangel' && this.pts.length === 1) {
+      const a = this.pts[0];
+      const s = this.snap(cursor);
+      const c = this.rectCorners(a, s.point);
+      const t = this.ed.wallThicknessMm;
+      this.api.setPreview({
+        shapes: [
+          ...c.map((p, i) => ({ t: 'wall' as const, a: p, b: c[(i + 1) % 4], thicknessMm: t })),
+          {
+            t: 'label',
+            at: s.point,
+            text: `${formatNumber(Math.round(Math.abs(s.point.x - a.x)))} × ${formatNumber(Math.round(Math.abs(s.point.y - a.y)))} mm (midt i væg)`,
+          },
+        ],
+        snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null,
+      });
+      this.setStatus('Klik på det modsatte hjørne. Målene er til midten af væggene.');
+      return;
+    }
     if (this.pts.length === 0) {
       const s = this.snap(cursor);
       this.api.setPreview({ shapes: [{ t: 'marker', at: s.point }], snap: s.kind !== 'none' ? s : null });
@@ -623,6 +646,25 @@ export class ToolController {
   }
 
   private wallClick(e: PointerInfo) {
+    if (this.ed.wallMode === 'rektangel') {
+      const s = this.snap(e.world);
+      if (this.pts.length === 0) {
+        this.pts = [s.point];
+        this.wallPreview(e.world);
+        return;
+      }
+      const a = this.pts[0];
+      if (Math.abs(s.point.x - a.x) < 1 || Math.abs(s.point.y - a.y) < 1) return;
+      const c = this.rectCorners(a, s.point);
+      const kind = this.ed.activeWallKind;
+      const t = this.ed.wallThicknessMm;
+      this.mutateSheet((sh) => {
+        c.forEach((p, i) => sh.walls.push({ id: newId('wall'), a: { ...p }, b: { ...c[(i + 1) % 4] }, thicknessMm: t, kind }));
+      });
+      this.pts = [];
+      this.wallPreview(e.world);
+      return;
+    }
     const from = this.pts[this.pts.length - 1];
     const s = this.snap(e.world, { origin: from });
     if (!from) {

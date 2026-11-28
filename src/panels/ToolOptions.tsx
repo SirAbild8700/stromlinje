@@ -13,6 +13,7 @@ export function ToolOptions() {
       activeGroupId: s.activeGroupId,
       activeWallKind: s.activeWallKind,
       wallThicknessMm: s.wallThicknessMm,
+      wallMode: s.wallMode,
       doorWidthMm: s.doorWidthMm,
       windowWidthMm: s.windowWidthMm,
       hingeRight: s.hingeRight,
@@ -64,7 +65,17 @@ export function ToolOptions() {
             Tykkelse
             <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
           </label>
-          <span className="opt-hint">Skriv længden (fx 3600 eller 3,6m) mens du tegner, og tryk Enter.</span>
+          <span className="seg" role="group" aria-label="Tegnemåde">
+            <button className={ed.wallMode === 'linje' ? 'on' : ''} onClick={() => set({ wallMode: 'linje' })}>
+              Linje
+            </button>
+            <button className={ed.wallMode === 'rektangel' ? 'on' : ''} onClick={() => set({ wallMode: 'rektangel' })}>
+              Rektangel
+            </button>
+          </span>
+          <span className="opt-hint">
+            {ed.wallMode === 'linje' ? 'Skriv længden (fx 3600 eller 3,6m) mens du tegner, og tryk Enter.' : 'Klik to modsatte hjørner.'}
+          </span>
         </>
       );
       break;

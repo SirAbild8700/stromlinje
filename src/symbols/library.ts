@@ -163,7 +163,7 @@ const S: SymbolDef[] = [
     name: 'Stikkontakt med jord og afbryder',
     category: 'Stikkontakter',
     wallMounted: true,
-    prims: [...socketBase(true), { t: 'path', d: 'M 0.22 -0.03 L 0.48 -0.32 L 0.56 -0.25' }],
+    prims: [...socketBase(true), { t: 'path', d: 'M 0.36 0.02 L 0.58 -0.3 L 0.68 -0.22' }],
     mask: socketMask,
     defaults: { mountingHeightMm: 300, quantity: 1 },
     materialName: 'Stikkontakt m/jord og afbryder',

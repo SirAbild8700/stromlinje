@@ -311,6 +311,25 @@ input[type='checkbox'] {
   align-items: center;
   gap: 6px;
 }
+.seg {
+  display: inline-flex;
+}
+.seg button {
+  border-radius: 0;
+  padding: 3px 10px;
+}
+.seg button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.seg button:last-child {
+  border-radius: 0 5px 5px 0;
+  border-left: none;
+}
+.seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b7cbf3;
+}
 .opt-hint {
   color: var(--muted);
   font-size: 12px;

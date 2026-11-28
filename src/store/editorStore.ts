@@ -40,6 +40,8 @@ interface EditorState {
   activeCablePresetId: string;
   activeWallKind: WallKind;
   wallThicknessMm: number;
+  /** Tegn vægge som linjer (kæde) eller som rektangel (4 vægge). */
+  wallMode: 'linje' | 'rektangel';
   doorWidthMm: number;
   windowWidthMm: number;
   hingeRight: boolean;
@@ -91,6 +93,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   activeCablePresetId: 'pvik-3g1.5',
   activeWallKind: 'indervæg',
   wallThicknessMm: 110,
+  wallMode: 'linje',
   doorWidthMm: 900,
   windowWidthMm: 1200,
   hingeRight: false,
