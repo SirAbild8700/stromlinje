@@ -1,0 +1,118 @@
+import { produce, type Draft } from 'immer';
+import { create } from 'zustand';
+import { newProject } from '../model/defaults';
+import type { Project, Sheet } from '../model/types';
+
+const HISTORY_LIMIT = 200;
+
+interface ProjectState {
+  project: Project;
+  past: Project[];
+  future: Project[];
+  /** Ændret siden sidste gem. */
+  dirty: boolean;
+  filePath: string | null;
+  fileName: string | null;
+  gestureBase: Project | null;
+
+  /** Ændr projektet og læg det i fortryd-historikken. */
+  mutate: (fn: (draft: Draft<Project>) => void) => void;
+  /** Ændr projektet uden historik (bruges under træk; afsluttes med endGesture). */
+  mutateTransient: (fn: (draft: Draft<Project>) => void) => void;
+  beginGesture: () => void;
+  endGesture: () => void;
+  cancelGesture: () => void;
+  undo: () => void;
+  redo: () => void;
+  load: (project: Project, filePath: string | null, fileName: string | null) => void;
+  markSaved: (filePath: string | null, fileName: string | null) => void;
+}
+
+function touch(p: Project): Project {
+  return produce(p, (d) => {
+    d.modifiedAt = new Date().toISOString();
+  });
+}
+
+export const useProject = create<ProjectState>((set, get) => ({
+  project: newProject(),
+  past: [],
+  future: [],
+  dirty: false,
+  filePath: null,
+  fileName: null,
+  gestureBase: null,
+
+  mutate: (fn) => {
+    const { project, past } = get();
+    const next = produce(project, fn);
+    if (next === project) return;
+    set({
+      project: touch(next),
+      past: [...past, project].slice(-HISTORY_LIMIT),
+      future: [],
+      dirty: true,
+    });
+  },
+
+  mutateTransient: (fn) => {
+    const { project } = get();
+    const next = produce(project, fn);
+    if (next === project) return;
+    set({ project: next });
+  },
+
+  beginGesture: () => {
+    set({ gestureBase: get().project });
+  },
+
+  endGesture: () => {
+    const { gestureBase, project, past } = get();
+    if (!gestureBase) return;
+    if (gestureBase === project) {
+      set({ gestureBase: null });
+      return;
+    }
+    set({
+      gestureBase: null,
+      project: touch(project),
+      past: [...past, gestureBase].slice(-HISTORY_LIMIT),
+      future: [],
+      dirty: true,
+    });
+  },
+
+  cancelGesture: () => {
+    const { gestureBase } = get();
+    if (!gestureBase) return;
+    set({ project: gestureBase, gestureBase: null });
+  },
+
+  undo: () => {
+    const { past, project, future } = get();
+    if (past.length === 0) return;
+    const prev = past[past.length - 1];
+    set({ project: prev, past: past.slice(0, -1), future: [project, ...future], dirty: true });
+  },
+
+  redo: () => {
+    const { past, project, future } = get();
+    if (future.length === 0) return;
+    const next = future[0];
+    set({ project: next, past: [...past, project], future: future.slice(1), dirty: true });
+  },
+
+  load: (project, filePath, fileName) => {
+    set({ project, past: [], future: [], dirty: false, filePath, fileName, gestureBase: null });
+  },
+
+  markSaved: (filePath, fileName) => set({ dirty: false, filePath, fileName }),
+}));
+
+export function findSheet(p: Project, sheetId: string | null): Sheet | undefined {
+  return p.sheets.find((s) => s.id === sheetId);
+}
+
+export function draftSheet(d: Draft<Project>, sheetId: string | null): Draft<Sheet> | undefined {
+  return d.sheets.find((s) => s.id === sheetId);
+}

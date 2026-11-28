@@ -1,0 +1,18 @@
+import type { Sheet } from '../../model/types';
+import type { LayerId } from '../../store/editorStore';
+import { CablesLayer, DevicesLayer, DimensionsLayer, RoomsLayer, TextsLayer, UnderlayLayer, WallsLayer } from './Layers';
+
+/** Hele tegningen for et ark (uden gitter/markering). Bruges både på skærm og til udskrift. */
+export function SheetDrawing({ sheet, layers }: { sheet: Sheet; layers: Record<LayerId, boolean> }) {
+  return (
+    <>
+      {layers.underlay && <UnderlayLayer underlay={sheet.underlay} />}
+      {layers.rooms && <RoomsLayer rooms={sheet.rooms} />}
+      {layers.walls && <WallsLayer walls={sheet.walls} openings={sheet.openings} />}
+      {layers.cables && <CablesLayer cables={sheet.cables} />}
+      {layers.devices && <DevicesLayer devices={sheet.devices} />}
+      {layers.dimensions && <DimensionsLayer dimensions={sheet.dimensions} />}
+      {layers.texts && <TextsLayer texts={sheet.texts} />}
+    </>
+  );
+}

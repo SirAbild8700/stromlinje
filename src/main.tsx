@@ -1,0 +1,15 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import './styles.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+// Adgang til tilstanden fra udviklerværktøjer (F12) og automatiske tests.
+import { useProject } from './store/projectStore';
+import { useEditor } from './store/editorStore';
+(window as any).__strl = { useProject, useEditor };

@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { platform } from '../platform/platform';
+import { useEditor } from '../store/editorStore';
+
+const KEYS: [string, string][] = [
+  ['V', 'Vælg og flyt'],
+  ['H / mellemrum + træk / midterste musetast', 'Panorér'],
+  ['Musehjul', 'Zoom'],
+  ['W', 'Væg – klik punkter, skriv længde + Enter'],
+  ['D / N', 'Dør / vindue'],
+  ['U', 'Rum'],
+  ['S', 'Symbol (vælg i paletten)'],
+  ['K', 'Kabel – klik fra symbol til symbol'],
+  ['T', 'Tekst'],
+  ['M', 'Mål'],
+  ['L', 'Kalibrér plantegning'],
+  ['Esc', 'Afbryd / tilbage til Vælg'],
+  ['Enter / dobbeltklik / højreklik', 'Afslut væg, kabel eller rum'],
+  ['Shift (mens du tegner)', 'Lås vinkel til 45°'],
+  ['F8 / F9 / F3', 'Ortogonal / gitter-snap / objekt-snap'],
+  ['R / Shift+R', 'Drej valgte 90° / −90°'],
+  ['Piletaster (Shift)', 'Flyt valgte et gitterspring (10×)'],
+  ['Delete', 'Slet valgte'],
+  ['Ctrl+Z / Ctrl+Y', 'Fortryd / annuller fortryd'],
+  ['Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D', 'Kopiér / klip / sæt ind / dupliker'],
+  ['Ctrl+A', 'Vælg alt'],
+  ['Ctrl+S / Ctrl+Shift+S', 'Gem / gem som'],
+  ['Ctrl+O / Ctrl+N', 'Åbn / nyt projekt'],
+  ['Ctrl+P', 'Udskriv / gem som PDF'],
+  ['Home / Z', 'Zoom til alt / zoom til valgte'],
+];
+
+export function HelpDialog() {
+  const show = useEditor((s) => s.showHelp);
+  const [version, setVersion] = useState('');
+  useEffect(() => {
+    void platform.getVersion().then(setVersion);
+  }, []);
+  if (!show) return null;
+  const close = () => useEditor.getState().set({ showHelp: false });
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="modal wide" role="dialog" aria-label="Hjælp">
+        <h3>Strømlinje – hjælp</h3>
+        <div className="help-grid">
+          <div>
+            <h4>Kom i gang</h4>
+            <ol>
+              <li>Indlæs plantegningen (Fil → Indlæs plantegning) og angiv målestok, eller tegn væggene selv med W.</li>
+              <li>Sæt døre og vinduer i med D og N.</li>
+              <li>Tegn rum med U, og angiv rumtype (fx baderum) – det bruges til regeltjek senere.</li>
+              <li>Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.</li>
+              <li>Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.</li>
+              <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>
+              <li>Udskriv eller gem som PDF med Ctrl+P.</li>
+            </ol>
+          </div>
+          <div>
+            <h4>Tastaturgenveje</h4>
+            <table className="keys">
+              <tbody>
+                {KEYS.map(([k, v]) => (
+                  <tr key={k}>
+                    <td>
+                      <kbd>{k}</kbd>
+                    </td>
+                    <td>{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="muted small">
+          Version {version}. Projekter gemmes som .strl-filer på din computer. Ikke-gemte ændringer gemmes løbende til gendannelse.
+        </p>
+        <div className="modal-buttons">
+          <button className="primary" onClick={close}>
+            Luk
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

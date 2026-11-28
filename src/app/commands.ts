@@ -1,0 +1,395 @@
+import { getController, zoomToFit } from '../canvas/DrawingCanvas';
+import { newProject, newSheet } from '../model/defaults';
+import { newId } from '../model/ids';
+import {
+  allRefs,
+  clipboardIsEmpty,
+  copyItems,
+  deleteItems,
+  moveItems,
+  pasteItems,
+  pruneSelection,
+  rotateItems,
+  selectionBounds,
+  type Clipboard,
+} from '../model/ops';
+import type { Draft } from 'immer';
+import type { Project, Sheet } from '../model/types';
+import { parseProject, ProjectFileError, serializeProject } from '../io/projectFile';
+import { loadImage, makeUnderlay, pdfPageCount, renderPdfPage } from '../io/underlay';
+import { platform } from '../platform/platform';
+import { draftSheet, findSheet, useProject } from '../store/projectStore';
+import { useEditor } from '../store/editorStore';
+import { alertDialog, choose, confirmDialog, promptText } from '../ui/dialogs';
+
+const ed = () => useEditor.getState();
+const ps = () => useProject.getState();
+
+export function activeSheet() {
+  return findSheet(ps().project, ed().activeSheetId);
+}
+
+function mutateActiveSheet(fn: (s: Draft<Sheet>) => void) {
+  const id = ed().activeSheetId;
+  ps().mutate((d) => {
+    const s = draftSheet(d, id);
+    if (s) fn(s);
+  });
+}
+
+// --- Fil ---------------------------------------------------------------------
+
+/** Spørg om ændringer skal gemmes. Returnerer false hvis brugeren annullerer. */
+export async function confirmDiscard(): Promise<boolean> {
+  if (!ps().dirty) return true;
+  const r = await choose('Ikke gemte ændringer', `Vil du gemme ændringerne i "${ps().project.name}"?`, [
+    { id: 'cancel', label: 'Annuller' },
+    { id: 'discard', label: 'Gem ikke', danger: true },
+    { id: 'save', label: 'Gem', primary: true },
+  ]);
+  if (r === 'save') return saveProject(false);
+  return r === 'discard';
+}
+
+export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
+  ps().load(project, path, name);
+  const first = project.sheets[0];
+  ed().set({ activeSheetId: first.id, selection: [], activeGroupId: null, tool: 'select' });
+  requestAnimationFrame(() => {
+    if (first.view) ed().setViewport(first.view);
+    else zoomToFit();
+  });
+}
+
+export async function newProjectCmd() {
+  if (!(await confirmDiscard())) return;
+  const name = await promptText('Nyt projekt', 'Nyt projekt', 'Navn på projektet (fx adressen)');
+  if (name === null) return;
+  loadProjectIntoEditor(newProject(name || 'Nyt projekt'), null, null);
+  await platform.clearRecovery();
+}
+
+export async function openProjectCmd() {
+  if (!(await confirmDiscard())) return;
+  const f = await platform.openProject();
+  if (!f) return;
+  openProjectContent(f.content, f.path, f.name);
+}
+
+export async function openProjectPath(path: string) {
+  if (!(await confirmDiscard())) return;
+  const f = await platform.readProject(path);
+  if (!f) {
+    await alertDialog('Kunne ikke åbne', `Filen kunne ikke læses:\n${path}`);
+    return;
+  }
+  openProjectContent(f.content, f.path, f.name);
+}
+
+function openProjectContent(content: string, path: string, name: string) {
+  try {
+    const p = parseProject(content);
+    loadProjectIntoEditor(p, path, name);
+  } catch (e) {
+    void alertDialog('Kunne ikke åbne projektet', e instanceof ProjectFileError ? e.message : String(e));
+  }
+}
+
+function storeViews() {
+  // Gem visningen for det aktive ark, så det åbner samme sted næste gang.
+  const id = ed().activeSheetId;
+  const vp = ed().viewport;
+  const sheet = activeSheet();
+  if (!sheet) return;
+  if (sheet.view && sheet.view.x === vp.x && sheet.view.y === vp.y && sheet.view.zoom === vp.zoom) return;
+  ps().mutateTransient((d) => {
+    const s = draftSheet(d, id);
+    if (s) s.view = { ...vp };
+  });
+}
+
+export async function saveProject(saveAs: boolean): Promise<boolean> {
+  storeViews();
+  const { project, filePath } = ps();
+  const content = serializeProject(project);
+  const target = saveAs || !filePath || !window.stromlinje ? null : filePath;
+  try {
+    const r = await platform.saveProject(target, content, project.name);
+    if (!r) return false;
+    ps().markSaved(r.path, r.name);
+    await platform.clearRecovery();
+    ed().set({ statusMessage: `Gemt: ${r.name}` });
+    return true;
+  } catch (e) {
+    await alertDialog('Kunne ikke gemme', String(e));
+    return false;
+  }
+}
+
+export async function importUnderlayCmd() {
+  const sheet = activeSheet();
+  if (!sheet) return;
+  if (sheet.underlay) {
+    const ok = await confirmDialog('Erstat plantegning?', 'Arket har allerede en plantegning som underlag. Vil du erstatte den?', 'Erstat');
+    if (!ok) return;
+  }
+  const f = await platform.openUnderlay();
+  if (!f) return;
+  try {
+    let page;
+    let scaleDen: number | null = null;
+    if (f.ext === 'pdf') {
+      const n = await pdfPageCount(f.data);
+      let pageNo = 1;
+      if (n > 1) {
+        const a = await promptText('Vælg side', '1', `PDF'en har ${n} sider. Hvilken side skal bruges?`);
+        if (a === null) return;
+        pageNo = Math.min(Math.max(parseInt(a, 10) || 1, 1), n);
+      }
+      const s = await promptText(
+        'Målestok',
+        '50',
+        'Hvilken målestok er tegningen i? Skriv fx 50 for 1:50 eller 100 for 1:100. Lad feltet være tomt, hvis du vil kalibrere bagefter.',
+      );
+      if (s === null) return;
+      const v = parseFloat(s.replace(',', '.').replace(/^1:/, ''));
+      scaleDen = Number.isFinite(v) && v > 0 ? v : null;
+      ed().set({ statusMessage: 'Indlæser PDF…' });
+      page = await renderPdfPage(f.data, pageNo);
+    } else {
+      page = await loadImage(f.data, f.ext);
+    }
+    const u = makeUnderlay(page, f.name, scaleDen);
+    // Placér underlaget hvor der allerede er tegnet, ellers ved origo.
+    mutateActiveSheet((s) => {
+      s.underlay = u;
+    });
+    ed().set({ layers: { ...ed().layers, underlay: true } });
+    zoomToFit();
+    if (!u.calibrated) {
+      const go = await confirmDialog(
+        'Kalibrér plantegningen',
+        'Plantegningens målestok er ukendt. Klik på to punkter med et kendt mål (fx en væglængde), og skriv den rigtige afstand.',
+        'Kalibrér nu',
+      );
+      if (go) ed().setTool('calibrate');
+    } else {
+      ed().set({ statusMessage: `Plantegning indlæst i 1:${scaleDen}. Tjek eventuelt med Kalibrér (værktøjet L).` });
+    }
+  } catch (e) {
+    await alertDialog('Kunne ikke indlæse plantegningen', String(e));
+  }
+}
+
+export async function removeUnderlayCmd() {
+  if (!activeSheet()?.underlay) return;
+  if (!(await confirmDialog('Fjern plantegning', 'Vil du fjerne plantegningen fra dette ark?', 'Fjern'))) return;
+  mutateActiveSheet((s) => {
+    delete s.underlay;
+  });
+}
+
+// --- Rediger -------------------------------------------------------------------
+
+let clipboard: Clipboard | null = null;
+let pasteCount = 0;
+
+export function undo() {
+  getController()?.reset();
+  ps().undo();
+  ed().setSelection(pruneSelection(activeSheet(), ed().selection));
+}
+
+export function redo() {
+  getController()?.reset();
+  ps().redo();
+  ed().setSelection(pruneSelection(activeSheet(), ed().selection));
+}
+
+export function deleteSelection() {
+  const sel = ed().selection;
+  if (sel.length === 0) return;
+  mutateActiveSheet((s) => deleteItems(s, sel));
+  ed().clearSelection();
+}
+
+export function copySelection(): boolean {
+  const sheet = activeSheet();
+  const sel = ed().selection;
+  if (!sheet || sel.length === 0) return false;
+  clipboard = copyItems(sheet, sel);
+  pasteCount = 0;
+  ed().set({ statusMessage: `${sel.length} element(er) kopieret` });
+  return true;
+}
+
+export function cutSelection() {
+  if (copySelection()) deleteSelection();
+}
+
+export function paste() {
+  if (clipboardIsEmpty(clipboard)) return;
+  pasteCount++;
+  const step = (ps().project.settings.gridMm || 100) * 5 * pasteCount;
+  const groups = new Set(ps().project.groups.map((g) => g.id));
+  let refs: ReturnType<typeof pasteItems> = [];
+  mutateActiveSheet((s) => {
+    refs = pasteItems(s, clipboard!, step, step, groups);
+  });
+  ed().setSelection(refs);
+}
+
+export function duplicateSelection() {
+  const sheet = activeSheet();
+  const sel = ed().selection;
+  if (!sheet || sel.length === 0) return;
+  const clip = copyItems(sheet, sel);
+  const step = (ps().project.settings.gridMm || 100) * 5;
+  const groups = new Set(ps().project.groups.map((g) => g.id));
+  let refs: ReturnType<typeof pasteItems> = [];
+  mutateActiveSheet((s) => {
+    refs = pasteItems(s, clip, step, step, groups);
+  });
+  ed().setSelection(refs);
+}
+
+export function selectAll() {
+  const sheet = activeSheet();
+  if (sheet) ed().setSelection(allRefs(sheet));
+}
+
+export function rotateSelection(deg: number) {
+  const sel = ed().selection;
+  if (sel.length === 0) return;
+  const size = ps().project.settings.symbolSizeMm;
+  mutateActiveSheet((s) => rotateItems(s, sel, deg, size));
+}
+
+export function nudgeSelection(dx: number, dy: number) {
+  const sel = ed().selection.filter((r) => r.kind !== 'opening');
+  if (sel.length === 0) return;
+  mutateActiveSheet((s) => moveItems(s, sel, dx, dy));
+}
+
+export function zoomToSelection() {
+  const sheet = activeSheet();
+  const sel = ed().selection;
+  if (!sheet || sel.length === 0) return zoomToFit();
+  const b = selectionBounds(sheet, sel, ps().project.settings.symbolSizeMm);
+  if (!b) return;
+  const { w, h } = ed().canvasSize;
+  const z = Math.min(2, Math.min((w - 160) / Math.max(b.w, 500), (h - 160) / Math.max(b.h, 500)));
+  ed().setViewport({ x: b.x + b.w / 2 - w / z / 2, y: b.y + b.h / 2 - h / z / 2, zoom: z });
+}
+
+// --- Ark -------------------------------------------------------------------------
+
+export function switchSheet(id: string) {
+  storeViews();
+  getController()?.reset();
+  ed().setActiveSheet(id);
+  const s = findSheet(ps().project, id);
+  requestAnimationFrame(() => {
+    if (s?.view) ed().setViewport(s.view);
+    else zoomToFit();
+  });
+}
+
+export async function addSheetCmd() {
+  const n = ps().project.sheets.length + 1;
+  const name = await promptText('Nyt ark', n === 2 ? '1. sal' : `Ark ${n}`, 'Navn på arket (fx etage eller bygning)');
+  if (name === null) return;
+  const sheet = newSheet(name || `Ark ${n}`);
+  ps().mutate((d) => {
+    d.sheets.push(sheet);
+  });
+  switchSheet(sheet.id);
+}
+
+export async function renameSheetCmd(id: string) {
+  const s = findSheet(ps().project, id);
+  if (!s) return;
+  const name = await promptText('Omdøb ark', s.name);
+  if (!name) return;
+  ps().mutate((d) => {
+    const x = draftSheet(d, id);
+    if (x) x.name = name;
+  });
+}
+
+export async function duplicateSheetCmd(id: string) {
+  const s = findSheet(ps().project, id);
+  if (!s) return;
+  const copy = JSON.parse(JSON.stringify(s));
+  copy.id = newId('sheet');
+  copy.name = s.name + ' (kopi)';
+  ps().mutate((d) => {
+    const i = d.sheets.findIndex((x) => x.id === id);
+    d.sheets.splice(i + 1, 0, copy);
+  });
+  switchSheet(copy.id);
+}
+
+export async function deleteSheetCmd(id: string) {
+  const p = ps().project;
+  if (p.sheets.length <= 1) {
+    await alertDialog('Kan ikke slette', 'Et projekt skal have mindst ét ark.');
+    return;
+  }
+  const s = findSheet(p, id);
+  if (!s) return;
+  if (!(await confirmDialog('Slet ark', `Vil du slette arket "${s.name}" og alt på det?`, 'Slet'))) return;
+  const idx = p.sheets.findIndex((x) => x.id === id);
+  ps().mutate((d) => {
+    d.sheets = d.sheets.filter((x) => x.id !== id);
+  });
+  const next = ps().project.sheets[Math.max(0, idx - 1)];
+  switchSheet(next.id);
+}
+
+export function moveSheet(id: string, dir: -1 | 1) {
+  ps().mutate((d) => {
+    const i = d.sheets.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= d.sheets.length) return;
+    const [s] = d.sheets.splice(i, 1);
+    d.sheets.splice(j, 0, s);
+  });
+}
+
+// --- Grupper -----------------------------------------------------------------------
+
+export function assignGroupToSelection(groupId: string | undefined) {
+  const sel = ed().selection;
+  const devs = new Set(sel.filter((r) => r.kind === 'device').map((r) => r.id));
+  const cabs = new Set(sel.filter((r) => r.kind === 'cable').map((r) => r.id));
+  if (devs.size + cabs.size === 0) return;
+  mutateActiveSheet((s) => {
+    for (const d of s.devices) if (devs.has(d.id)) d.groupId = groupId;
+    for (const c of s.cables) if (cabs.has(c.id)) c.groupId = groupId;
+  });
+}
+
+export function selectGroupItems(groupId: string) {
+  const sheet = activeSheet();
+  if (!sheet) return;
+  ed().setSelection([
+    ...sheet.devices.filter((d) => d.groupId === groupId).map((d) => ({ kind: 'device' as const, id: d.id })),
+    ...sheet.cables.filter((c) => c.groupId === groupId).map((c) => ({ kind: 'cable' as const, id: c.id })),
+  ]);
+}
+
+export async function deleteGroupCmd(groupId: string) {
+  const g = ps().project.groups.find((x) => x.id === groupId);
+  if (!g) return;
+  if (!(await confirmDialog('Slet gruppe', `Slet gruppe ${g.number} "${g.name}"? Symboler og kabler beholdes, men mister gruppen.`, 'Slet')))
+    return;
+  ps().mutate((d) => {
+    d.groups = d.groups.filter((x) => x.id !== groupId);
+    for (const s of d.sheets) {
+      for (const dv of s.devices) if (dv.groupId === groupId) dv.groupId = undefined;
+      for (const c of s.cables) if (c.groupId === groupId) c.groupId = undefined;
+    }
+  });
+  if (ed().activeGroupId === groupId) ed().set({ activeGroupId: null });
+}

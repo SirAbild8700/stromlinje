@@ -1,0 +1,44 @@
+import { defaultSettings } from '../model/defaults';
+import type { Project } from '../model/types';
+import { PROJECT_FORMAT_VERSION } from '../model/types';
+
+export function serializeProject(p: Project): string {
+  return JSON.stringify(p);
+}
+
+export class ProjectFileError extends Error {}
+
+/** Læs og valider et projekt; udfyld manglende felter fra ældre versioner. */
+export function parseProject(text: string): Project {
+  let data: any;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new ProjectFileError('Filen er ikke et gyldigt Strømlinje-projekt (kunne ikke læses).');
+  }
+  if (!data || data.format !== 'stromlinje-project') {
+    throw new ProjectFileError('Filen er ikke et Strømlinje-projekt.');
+  }
+  if (typeof data.formatVersion !== 'number' || data.formatVersion > PROJECT_FORMAT_VERSION) {
+    throw new ProjectFileError('Projektet er gemt med en nyere version af Strømlinje. Opdater programmet for at åbne det.');
+  }
+  const def = defaultSettings();
+  const p: Project = {
+    ...data,
+    settings: { ...def, ...(data.settings ?? {}), supply: { ...def.supply, ...(data.settings?.supply ?? {}) } },
+    groups: Array.isArray(data.groups) ? data.groups : [],
+    sheets: (Array.isArray(data.sheets) ? data.sheets : []).map((s: any) => ({
+      walls: [],
+      openings: [],
+      rooms: [],
+      devices: [],
+      cables: [],
+      texts: [],
+      dimensions: [],
+      ...s,
+    })),
+  };
+  if (p.sheets.length === 0) throw new ProjectFileError('Projektet indeholder ingen ark.');
+  p.formatVersion = PROJECT_FORMAT_VERSION;
+  return p;
+}

@@ -1,0 +1,118 @@
+import { useEffect } from 'react';
+import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
+import { installKeyboard } from './app/keyboard';
+import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
+import { parseProject, serializeProject } from './io/projectFile';
+import { HelpDialog } from './panels/HelpDialog';
+import { MenuBar } from './panels/MenuBar';
+import { RightPanel } from './panels/RightPanel';
+import { StatusBar } from './panels/StatusBar';
+import { SymbolPalette } from './panels/SymbolPalette';
+import { Toolbar } from './panels/Toolbar';
+import { ToolOptions } from './panels/ToolOptions';
+import { platform } from './platform/platform';
+import { PrintDialog, PrintHost } from './print/PrintDialog';
+import { useProject } from './store/projectStore';
+import { useEditor } from './store/editorStore';
+import { DialogHost, choose } from './ui/dialogs';
+
+const AUTOSAVE_MS = 30_000;
+let bridgeListenersInstalled = false;
+
+export function App() {
+  const name = useProject((s) => s.project.name);
+  const dirty = useProject((s) => s.dirty);
+  const fileName = useProject((s) => s.fileName);
+
+  // Opstart
+  useEffect(() => {
+    const ed = useEditor.getState();
+    const p = useProject.getState().project;
+    if (!ed.activeSheetId) ed.setActiveSheet(p.sheets[0].id);
+    requestAnimationFrame(() => zoomToFit());
+    const off = installKeyboard();
+
+    (async () => {
+      const initial = await platform.getInitialFile();
+      if (initial) {
+        await openProjectPath(initial);
+        return;
+      }
+      const rec = await platform.readRecovery();
+      if (rec?.content) {
+        try {
+          const proj = parseProject(rec.content);
+          const when = new Date(rec.savedAt).toLocaleString('da-DK');
+          const r = await choose(
+            'Gendan arbejde?',
+            `Der blev fundet ikke-gemt arbejde fra ${when} ("${proj.name}"). Vil du gendanne det?`,
+            [
+              { id: 'no', label: 'Kassér' },
+              { id: 'yes', label: 'Gendan', primary: true },
+            ],
+          );
+          if (r === 'yes') {
+            loadProjectIntoEditor(proj, null, null);
+            useProject.setState({ dirty: true });
+          } else if (r === 'no') await platform.clearRecovery();
+        } catch {
+          await platform.clearRecovery();
+        }
+      }
+    })();
+
+    if (!bridgeListenersInstalled) {
+      bridgeListenersInstalled = true;
+      window.stromlinje?.onOpenFile((path) => void openProjectPath(path));
+      window.stromlinje?.onCloseRequest(async () => {
+        if (await confirmDiscard()) {
+          await platform.clearRecovery();
+          window.stromlinje?.confirmClose();
+        }
+      });
+    }
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      if (!window.stromlinje && useProject.getState().dirty) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => {
+      off();
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
+  }, []);
+
+  // Løbende gendannelses-kopi
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = useProject.getState();
+      if (s.dirty) void platform.writeRecovery(serializeProject(s.project));
+    }, AUTOSAVE_MS);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${dirty ? '• ' : ''}${fileName ?? name} – Strømlinje`;
+  }, [name, dirty, fileName]);
+
+  return (
+    <div className="app">
+      <MenuBar />
+      <div className="main">
+        <aside className="left-panel">
+          <Toolbar />
+          <SymbolPalette />
+        </aside>
+        <div className="center">
+          <ToolOptions />
+          <DrawingCanvas />
+        </div>
+        <RightPanel />
+      </div>
+      <StatusBar />
+      <DialogHost />
+      <HelpDialog />
+      <PrintDialog />
+      <PrintHost />
+    </div>
+  );
+}

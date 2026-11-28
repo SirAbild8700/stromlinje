@@ -1,0 +1,136 @@
+import { CABLE_PRESETS, WALL_KINDS } from '../model/catalog';
+import { useProject } from '../store/projectStore';
+import { useEditor } from '../store/editorStore';
+import { getSymbol } from '../symbols/library';
+import { SymbolIcon } from '../canvas/render/SymbolGlyph';
+import { NumberInput } from './fields';
+
+export function ToolOptions() {
+  const tool = useEditor((s) => s.tool);
+  const ed = useEditor();
+  const groups = useProject((s) => s.project.groups);
+  const set = ed.set;
+  const groupSelect = (
+    <label className="opt">
+      Gruppe
+      <select value={ed.activeGroupId ?? ''} onChange={(e) => set({ activeGroupId: e.target.value || null })} onKeyDown={(e) => e.stopPropagation()}>
+        <option value="">(ingen)</option>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.number} – {g.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  let content = null;
+  switch (tool) {
+    case 'wall':
+      content = (
+        <>
+          <label className="opt">
+            Vægtype
+            <select
+              value={ed.activeWallKind}
+              onChange={(e) => {
+                const k = WALL_KINDS.find((x) => x.id === e.target.value)!;
+                set({ activeWallKind: k.id, wallThicknessMm: k.thicknessMm });
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {WALL_KINDS.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="opt">
+            Tykkelse
+            <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
+          </label>
+          <span className="opt-hint">Skriv længden (fx 3600 eller 3,6m) mens du tegner, og tryk Enter.</span>
+        </>
+      );
+      break;
+    case 'door':
+    case 'window':
+      content = (
+        <>
+          <label className="opt">
+            Bredde
+            <NumberInput
+              value={tool === 'door' ? ed.doorWidthMm : ed.windowWidthMm}
+              unit="mm"
+              min={100}
+              width={90}
+              onChange={(v) => set(tool === 'door' ? { doorWidthMm: v ?? 900 } : { windowWidthMm: v ?? 1200 })}
+            />
+          </label>
+          {tool === 'door' && (
+            <label className="opt">
+              <input type="checkbox" checked={ed.hingeRight} onChange={(e) => set({ hingeRight: e.target.checked })} /> Hængsel i modsat side (F)
+            </label>
+          )}
+        </>
+      );
+      break;
+    case 'device': {
+      const sym = getSymbol(ed.activeSymbolId);
+      content = (
+        <>
+          <span className="opt">
+            <SymbolIcon symbolId={sym.id} size={24} /> {sym.name}
+          </span>
+          {groupSelect}
+          <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer</span>
+        </>
+      );
+      break;
+    }
+    case 'cable':
+      content = (
+        <>
+          <label className="opt">
+            Kabel
+            <select value={ed.activeCablePresetId} onChange={(e) => set({ activeCablePresetId: e.target.value })} onKeyDown={(e) => e.stopPropagation()}>
+              {CABLE_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {groupSelect}
+          <label className="opt">
+            <input type="checkbox" checked={ed.showCableLabels} onChange={(e) => set({ showCableLabels: e.target.checked })} /> Vis kabelbetegnelser
+          </label>
+        </>
+      );
+      break;
+    case 'text':
+      content = (
+        <label className="opt">
+          Størrelse
+          <NumberInput
+            value={ed.textSizeMm ?? useProject.getState().project.settings.textSizeMm}
+            unit="mm"
+            min={20}
+            width={90}
+            onChange={(v) => set({ textSizeMm: v ?? null })}
+          />
+        </label>
+      );
+      break;
+    case 'select':
+      content = (
+        <span className="opt-hint">
+          Klik for at vælge · Shift+klik tilføjer · træk for at markere (højre→venstre tager alt, der røres) · R drejer · Delete sletter
+        </span>
+      );
+      break;
+    default:
+      content = null;
+  }
+  return <div className="tool-options">{content}</div>;
+}

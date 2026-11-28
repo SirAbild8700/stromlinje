@@ -1,0 +1,323 @@
+import { memo } from 'react';
+import { cableSpecLabel } from '../../model/catalog';
+import { dimensionGeometry } from '../../model/dimension';
+import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, scale, sub } from '../../model/geometry';
+import { openingGeometry } from '../../model/walls';
+import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
+import { getSymbol } from '../../symbols/library';
+import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, groupColor, sw, useRenderCtx } from './context';
+import { SymbolGlyph } from './SymbolGlyph';
+
+const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
+
+export const UnderlayLayer = memo(function UnderlayLayer({ underlay }: { underlay?: Underlay }) {
+  if (!underlay || !underlay.visible) return null;
+  const u = underlay;
+  return (
+    <image
+      href={u.dataUrl}
+      x={u.x}
+      y={u.y}
+      width={u.widthPx * u.mmPerPx}
+      height={u.heightPx * u.mmPerPx}
+      opacity={u.opacity}
+      transform={u.rotationDeg ? `rotate(${u.rotationDeg} ${u.x} ${u.y})` : undefined}
+      preserveAspectRatio="none"
+      style={{ imageRendering: 'auto' }}
+    />
+  );
+});
+
+export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] }) {
+  const ctx = useRenderCtx();
+  const ts = ctx.settings.textSizeMm;
+  return (
+    <g>
+      {rooms.map((r) => {
+        if (r.points.length < 3) return null;
+        const c = polygonCentroid(r.points);
+        const lp = r.labelOffset ? add(c, r.labelOffset) : c;
+        const area = polygonArea(r.points) / 1e6;
+        return (
+          <g key={r.id}>
+            <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt} stroke="none" />
+            <text x={lp.x} y={lp.y - ts * 0.15} fontSize={ts} textAnchor="middle" fill={INK} fontWeight={600} style={FONT}>
+              {r.name}
+            </text>
+            <text x={lp.x} y={lp.y + ts * 1.05} fontSize={ts * 0.75} textAnchor="middle" fill="#555" style={FONT}>
+              {formatNumber(area, 1)} m²{r.type !== 'almindeligt' ? ` · ${r.type}` : ''}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
+const WALL_FILL: Record<string, string> = { ydervæg: '#6b7079', indervæg: '#9aa0a8', letvæg: '#c3c7cd' };
+
+export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls: Wall[]; openings: Opening[] }) {
+  const ctx = useRenderCtx();
+  const outline = sw(ctx, 12, 1.2);
+  const byWall = new Map<string, Wall>(walls.map((w) => [w.id, w]));
+  return (
+    <g>
+      <g strokeLinecap="square">
+        {walls.map((w) => (
+          <line key={w.id} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={INK} strokeWidth={w.thicknessMm + outline * 2} />
+        ))}
+      </g>
+      <g strokeLinecap="square">
+        {/* Tykke vægge tegnes sidst, så tynde vægge ikke ses inde i dem. */}
+        {[...walls]
+          .sort((a, b) => a.thicknessMm - b.thicknessMm)
+          .map((w) => (
+            <line key={w.id} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={WALL_FILL[w.kind] ?? '#999'} strokeWidth={w.thicknessMm} />
+          ))}
+      </g>
+      {openings.map((o) => {
+        const w = byWall.get(o.wallId);
+        return w ? <OpeningShape key={o.id} wall={w} opening={o} /> : null;
+      })}
+    </g>
+  );
+});
+
+export function OpeningShape({ wall, opening, stroke = INK }: { wall: Wall; opening: Opening; stroke?: string }) {
+  const ctx = useRenderCtx();
+  const g = openingGeometry(wall, opening);
+  const h = g.halfThickness + sw(ctx, 12, 1.2) + 0.5;
+  const n = g.normal;
+  const corners = [add(g.start, scale(n, h)), add(g.end, scale(n, h)), add(g.end, scale(n, -h)), add(g.start, scale(n, -h))];
+  const thin = sw(ctx, 8, 1);
+  const pts = corners.map((p) => `${p.x},${p.y}`).join(' ');
+  const jamb = (p: { x: number; y: number }) => {
+    const a = add(p, scale(n, g.halfThickness));
+    const b = add(p, scale(n, -g.halfThickness));
+    return <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={stroke} strokeWidth={thin} />;
+  };
+  let detail = null;
+  if (opening.kind === 'dør') {
+    const side = opening.swingRight ? 1 : -1;
+    const hingeBase = opening.hingeRight ? g.end : g.start;
+    const otherBase = opening.hingeRight ? g.start : g.end;
+    const H = add(hingeBase, scale(n, side * g.halfThickness));
+    const J = add(otherBase, scale(n, side * g.halfThickness));
+    const L = add(H, scale(n, side * opening.widthMm));
+    const r = dist(H, J);
+    const sweep = cross(sub(L, H), sub(J, H)) > 0 ? 1 : 0;
+    detail = (
+      <g fill="none" stroke={stroke}>
+        <line x1={H.x} y1={H.y} x2={L.x} y2={L.y} strokeWidth={sw(ctx, 14, 1.2)} />
+        <path d={`M ${L.x} ${L.y} A ${r} ${r} 0 0 ${sweep} ${J.x} ${J.y}`} strokeWidth={thin} strokeDasharray={ctx.mode === 'print' ? '40 30' : undefined} />
+      </g>
+    );
+  } else if (opening.kind === 'vindue') {
+    const off = g.halfThickness * 0.35;
+    const a1 = add(g.start, scale(n, off));
+    const b1 = add(g.end, scale(n, off));
+    const a2 = add(g.start, scale(n, -off));
+    const b2 = add(g.end, scale(n, -off));
+    const o1 = add(g.start, scale(n, g.halfThickness));
+    const o2 = add(g.end, scale(n, g.halfThickness));
+    const i1 = add(g.start, scale(n, -g.halfThickness));
+    const i2 = add(g.end, scale(n, -g.halfThickness));
+    detail = (
+      <g stroke={stroke} strokeWidth={thin}>
+        <line x1={o1.x} y1={o1.y} x2={o2.x} y2={o2.y} />
+        <line x1={i1.x} y1={i1.y} x2={i2.x} y2={i2.y} />
+        <line x1={a1.x} y1={a1.y} x2={b1.x} y2={b1.y} />
+        <line x1={a2.x} y1={a2.y} x2={b2.x} y2={b2.y} />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <polygon points={pts} fill={PAPER} stroke="none" />
+      {jamb(g.start)}
+      {jamb(g.end)}
+      {detail}
+    </g>
+  );
+}
+
+export const CablesLayer = memo(function CablesLayer({ cables }: { cables: Cable[] }) {
+  return (
+    <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+      {cables.map((c) => (
+        <CableShape key={c.id} cable={c} />
+      ))}
+    </g>
+  );
+});
+
+export function cableDash(c: Cable, width: number): string | undefined {
+  if (c.spec.kind === 'data' || c.spec.kind === 'antenne') return `${width * 4} ${width * 2.5}`;
+  if (c.spec.kind === 'svagstrøm') return `${width * 1.5} ${width * 2}`;
+  if (c.routing === 'i jord') return `${width * 6} ${width * 2} ${width} ${width * 2}`;
+  if (c.routing === 'på overflade' || c.routing === 'på kabelbakke') return undefined;
+  return undefined;
+}
+
+export function CableShape({ cable: c, color, widthMul = 1 }: { cable: Cable; color?: string; widthMul?: number }) {
+  const ctx = useRenderCtx();
+  if (c.points.length < 2) return null;
+  const w = sw(ctx, 16, 1.6) * widthMul;
+  const stroke = color ?? groupColor(ctx, c.groupId, DEFAULT_CABLE);
+  const d = c.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+  let label = null;
+  if (ctx.showCableLabels && !color) {
+    // Etiket på det længste stykke.
+    let best = 1;
+    let bestLen = 0;
+    for (let i = 1; i < c.points.length; i++) {
+      const l = dist(c.points[i - 1], c.points[i]);
+      if (l > bestLen) (bestLen = l), (best = i);
+    }
+    const a = c.points[best - 1];
+    const b = c.points[best];
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    let ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    if (ang > 90) ang -= 180;
+    if (ang <= -90) ang += 180;
+    const ts = ctx.settings.textSizeMm * 0.6;
+    label = (
+      <text
+        x={mid.x}
+        y={mid.y - ts * 0.5}
+        fontSize={ts}
+        fill={stroke}
+        stroke="none"
+        textAnchor="middle"
+        transform={`rotate(${ang} ${mid.x} ${mid.y})`}
+        style={FONT}
+      >
+        {c.label || cableSpecLabel(c.spec)}
+      </text>
+    );
+  }
+  return (
+    <g>
+      <path d={d} stroke={stroke} strokeWidth={w} strokeDasharray={cableDash(c, w)} fill="none" />
+      {label}
+    </g>
+  );
+}
+
+export const DevicesLayer = memo(function DevicesLayer({ devices }: { devices: Device[] }) {
+  return (
+    <g>
+      {devices.map((d) => (
+        <DeviceShape key={d.id} device={d} />
+      ))}
+    </g>
+  );
+});
+
+export function DeviceShape({ device: d, color }: { device: Device; color?: string }) {
+  const ctx = useRenderCtx();
+  const size = ctx.settings.symbolSizeMm;
+  const stroke = color ?? groupColor(ctx, d.groupId, INK);
+  const unit = sw(ctx, size * 0.055, 1.3) / size;
+  const group = d.groupId ? ctx.groups.get(d.groupId) : undefined;
+  const tag = [group?.number, d.label].filter(Boolean).join(' · ');
+  const ts = size * 0.4;
+  return (
+    <g>
+      <SymbolGlyph symbolId={d.symbolId} x={d.x} y={d.y} rotationDeg={d.rotationDeg} mirrored={d.mirrored} size={size} color={stroke} strokeUnit={unit} />
+      {tag && !color && (
+        <text x={d.x + size * 0.45} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} style={FONT}>
+          {tag}
+        </text>
+      )}
+    </g>
+  );
+}
+
+export const TextsLayer = memo(function TextsLayer({ texts }: { texts: TextNote[] }) {
+  return (
+    <g>
+      {texts.map((t) => (
+        <TextShape key={t.id} text={t} />
+      ))}
+    </g>
+  );
+});
+
+export function TextShape({ text: t, color = INK }: { text: TextNote; color?: string }) {
+  const lines = t.text.split('\n');
+  const lh = t.sizeMm * 1.2;
+  const y0 = t.y - ((lines.length - 1) * lh) / 2;
+  return (
+    <text
+      x={t.x}
+      y={y0}
+      fontSize={t.sizeMm}
+      fill={color}
+      textAnchor="middle"
+      dominantBaseline="central"
+      transform={t.rotationDeg ? `rotate(${t.rotationDeg} ${t.x} ${t.y})` : undefined}
+      style={FONT}
+    >
+      {lines.map((l, i) => (
+        <tspan key={i} x={t.x} dy={i === 0 ? 0 : lh}>
+          {l || ' '}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+export const DimensionsLayer = memo(function DimensionsLayer({ dimensions }: { dimensions: Dimension[] }) {
+  return (
+    <g>
+      {dimensions.map((d) => (
+        <DimensionShape key={d.id} dim={d} />
+      ))}
+    </g>
+  );
+});
+
+export function DimensionShape({ dim: d, color = INK }: { dim: Dimension; color?: string }) {
+  const ctx = useRenderCtx();
+  const g = dimensionGeometry(d);
+  const w = sw(ctx, 8, 1);
+  const ts = ctx.settings.textSizeMm * 0.75;
+  const ext = Math.sign(d.offsetMm || 1) * ts * 0.4;
+  const e1 = add(g.p1, scale(g.normal, ext));
+  const e2 = add(g.p2, scale(g.normal, ext));
+  const tick = ts * 0.35;
+  const tdir = { x: (g.dir.x + g.normal.x) * Math.SQRT1_2, y: (g.dir.y + g.normal.y) * Math.SQRT1_2 };
+  const tk = (p: { x: number; y: number }) => (
+    <line x1={p.x - tdir.x * tick} y1={p.y - tdir.y * tick} x2={p.x + tdir.x * tick} y2={p.y + tdir.y * tick} strokeWidth={w * 1.8} />
+  );
+  const rad = (g.angleDeg * Math.PI) / 180;
+  const up = { x: Math.sin(rad), y: -Math.cos(rad) };
+  const labelPos = add(g.mid, scale(up, ts * 0.6));
+  return (
+    <g stroke={color} fill="none">
+      <line x1={d.a.x} y1={d.a.y} x2={e1.x} y2={e1.y} strokeWidth={w} />
+      <line x1={d.b.x} y1={d.b.y} x2={e2.x} y2={e2.y} strokeWidth={w} />
+      <line x1={g.p1.x} y1={g.p1.y} x2={g.p2.x} y2={g.p2.y} strokeWidth={w} />
+      {tk(g.p1)}
+      {tk(g.p2)}
+      <text
+        x={labelPos.x}
+        y={labelPos.y}
+        fontSize={ts}
+        fill={color}
+        stroke="none"
+        textAnchor="middle"
+        dominantBaseline="central"
+        transform={`rotate(${g.angleDeg} ${labelPos.x} ${labelPos.y})`}
+        style={FONT}
+      >
+        {formatNumber(Math.round(g.length))}
+      </text>
+    </g>
+  );
+}
+
+export function isWallMountedSymbol(symbolId: string) {
+  return getSymbol(symbolId).wallMounted;
+}

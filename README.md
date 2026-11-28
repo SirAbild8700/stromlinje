@@ -1,0 +1,57 @@
+# Strømlinje
+
+Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det kan du tegne plantegning og el-installation, holde styr på grupper og kabler og udskrive det hele som PDF. Alt gemmes lokalt på din computer.
+
+## Installation
+
+1. Gå til **Releases** i dette repository og hent den nyeste `Stromlinje-Setup-x.y.z.exe`.
+   - Mellem udgivelserne ligger den nyeste test-installation under **Actions**: åbn den seneste kørsel og hent `Stromlinje-installation`.
+2. Kør filen. Programmet er ikke kodesigneret, så Windows viser "Windows beskyttede din pc". Klik **Flere oplysninger** og derefter **Kør alligevel**.
+3. Projekter gemmes som `.strl`-filer. Dobbeltklik på en `.strl`-fil åbner den i Strømlinje.
+
+## Det kan programmet nu (fase 1: tegning)
+
+- **Plantegning**
+  - Indlæs en PDF eller et billede som underlag. Angiv målestokken (fx 1:50), eller kalibrér ved at klikke på et kendt mål.
+  - Du kan også tegne vægge selv. Skriv længden (fx `3600` eller `3,6m`) mens du tegner, og tryk Enter.
+- **Døre, vinduer og rum** med rumtype, fx baderum, køkken eller udendørs. Areal beregnes automatisk.
+- **Ca. 50 installationssymboler**:
+  - stikkontakter, afbrydere, belysning, tavler og dåser
+  - data og svagstrøm, sikkerhed, varme og apparater
+  - Vægsymboler sætter sig selv på væggen.
+- **Kabler** tegnes fra symbol til symbol og følger med, når symbolerne flyttes. For hvert kabel kan du angive:
+  - type, ledere og tværsnit
+  - føringsvej og installationsmetode (A1–G)
+  - fastgørelse og afstand mellem fastgørelser
+  - omgivelsestemperatur, samlet førte kredse og varmeisolering
+  - Længden beregnes med lodret tillæg og spild.
+- **Grupper** med sikring (MCB/RCBO/smeltesikring, karakteristik, mærkestrøm), RCD og fase. Symboler og kabler farves efter gruppe.
+- **Flere ark** (etager/bygninger), tekst og mål.
+- **Redigering:** fortryd/gentag, kopiér/sæt ind, flyt, drej og markér med træk.
+- **Gem løbende:** ikke-gemt arbejde gemmes jævnligt, så det kan gendannes efter et nedbrud.
+- **Udskriv/PDF** i A4/A3 med målestok, signaturforklaring og gruppeoversigt.
+
+Tryk **F1** i programmet for at se alle tastaturgenveje.
+
+## Plan
+
+| Fase | Indhold | Status |
+| --- | --- | --- |
+| 1 | Tegning | ✅ første version |
+| 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | planlagt |
+| 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | planlagt |
+| 4 | Priser: links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, manuelle priser, total, ordre delt pr. grossist | planlagt |
+| 5 | Dokumentation og tilbud | planlagt |
+| senere | Byggemarkeder (Lavprisel, Jem & Fix, Harald Nyborg) | senere |
+
+## Udvikling
+
+```bash
+npm install
+npm run dev          # brugerfladen i en browser på http://localhost:5173
+npm start            # byg og start skrivebordsprogrammet
+npm test             # automatiske tests
+npm run dist:win     # byg Windows-installation (kræver Windows eller wine)
+```
+
+GitHub bygger Windows-installationen automatisk ved hvert push til `main`. Når der pushes et tag `vX.Y.Z`, oprettes en udgivelse under Releases.

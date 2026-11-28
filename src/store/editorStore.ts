@@ -1,0 +1,128 @@
+import { create } from 'zustand';
+import type { ItemKind, ItemRef, Point, WallKind } from '../model/types';
+
+export type ToolId =
+  | 'select'
+  | 'pan'
+  | 'wall'
+  | 'door'
+  | 'window'
+  | 'room'
+  | 'device'
+  | 'cable'
+  | 'text'
+  | 'dimension'
+  | 'calibrate';
+
+export interface Viewport {
+  /** Verdens-koordinat i øverste venstre hjørne af lærredet. */
+  x: number;
+  y: number;
+  /** Skærm-pixel pr. verdens-mm. */
+  zoom: number;
+}
+
+export type LayerId = 'underlay' | 'grid' | 'rooms' | 'walls' | 'cables' | 'devices' | 'texts' | 'dimensions';
+
+export type RightPanelTab = 'egenskaber' | 'grupper' | 'projekt';
+
+interface EditorState {
+  activeSheetId: string | null;
+  tool: ToolId;
+  selection: ItemRef[];
+  viewport: Viewport;
+  canvasSize: { w: number; h: number };
+  snapGrid: boolean;
+  snapObjects: boolean;
+  ortho: boolean;
+  layers: Record<LayerId, boolean>;
+  activeSymbolId: string;
+  activeCablePresetId: string;
+  activeWallKind: WallKind;
+  wallThicknessMm: number;
+  doorWidthMm: number;
+  windowWidthMm: number;
+  hingeRight: boolean;
+  /** Tekststørrelse for nye tekster (null = projektets standard). */
+  textSizeMm: number | null;
+  activeGroupId: string | null;
+  /** Farv kabler og symboler efter gruppe. */
+  colorByGroup: boolean;
+  /** Vis kabelbetegnelse ved kablerne. */
+  showCableLabels: boolean;
+  rightTab: RightPanelTab;
+  cursorWorld: Point | null;
+  statusMessage: string | null;
+  showHelp: boolean;
+  showPrint: boolean;
+
+  setTool: (tool: ToolId) => void;
+  setSelection: (sel: ItemRef[]) => void;
+  addToSelection: (refs: ItemRef[]) => void;
+  toggleSelection: (ref: ItemRef) => void;
+  clearSelection: () => void;
+  setViewport: (vp: Viewport) => void;
+  setCanvasSize: (w: number, h: number) => void;
+  setActiveSheet: (id: string) => void;
+  set: (partial: Partial<EditorState>) => void;
+  toggleLayer: (id: LayerId) => void;
+}
+
+export const useEditor = create<EditorState>((set, get) => ({
+  activeSheetId: null,
+  tool: 'select',
+  selection: [],
+  viewport: { x: -1000, y: -1000, zoom: 0.08 },
+  canvasSize: { w: 800, h: 600 },
+  snapGrid: true,
+  snapObjects: true,
+  ortho: false,
+  layers: {
+    underlay: true,
+    grid: true,
+    rooms: true,
+    walls: true,
+    cables: true,
+    devices: true,
+    texts: true,
+    dimensions: true,
+  },
+  activeSymbolId: 'stik-2j',
+  activeCablePresetId: 'pvik-3g1.5',
+  activeWallKind: 'indervæg',
+  wallThicknessMm: 110,
+  doorWidthMm: 900,
+  windowWidthMm: 1200,
+  hingeRight: false,
+  textSizeMm: null,
+  activeGroupId: null,
+  colorByGroup: true,
+  showCableLabels: false,
+  rightTab: 'egenskaber',
+  cursorWorld: null,
+  statusMessage: null,
+  showHelp: false,
+  showPrint: false,
+
+  setTool: (tool) => set({ tool, statusMessage: null }),
+  setSelection: (selection) => set({ selection }),
+  addToSelection: (refs) => {
+    const cur = get().selection;
+    const key = (r: ItemRef) => r.kind + ':' + r.id;
+    const seen = new Set(cur.map(key));
+    set({ selection: [...cur, ...refs.filter((r) => !seen.has(key(r)))] });
+  },
+  toggleSelection: (ref) => {
+    const cur = get().selection;
+    const exists = cur.some((r) => r.kind === ref.kind && r.id === ref.id);
+    set({ selection: exists ? cur.filter((r) => !(r.kind === ref.kind && r.id === ref.id)) : [...cur, ref] });
+  },
+  clearSelection: () => set({ selection: [] }),
+  setViewport: (viewport) => set({ viewport }),
+  setCanvasSize: (w, h) => set({ canvasSize: { w, h } }),
+  setActiveSheet: (id) => set({ activeSheetId: id, selection: [] }),
+  set: (partial) => set(partial),
+  toggleLayer: (id) => set({ layers: { ...get().layers, [id]: !get().layers[id] } }),
+}));
+
+export const isSelected = (sel: ItemRef[], kind: ItemKind, id: string) => sel.some((r) => r.kind === kind && r.id === id);

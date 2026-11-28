@@ -1,0 +1,52 @@
+# Strømlinje – noter til udvikling
+
+Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren er elektriker og bruger det til egne hobbyprojekter, fx renovering af eget hus. Ejeren skriver ikke selv kode: Claude bygger og retter alt.
+
+## Aftaler med ejeren
+- Al tekst i brugerfladen er på **dansk**. Kode og identifikatorer er på engelsk, kommentarer må gerne være på dansk.
+- Programmet kører **kun lokalt på Windows**. Ingen server, ingen konti, og data bliver på maskinen.
+- Faser:
+  1. tegning (færdig v0.1)
+  2. tavle-/gruppeskema, materialeliste, dimensionering
+  3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste
+  4. priser
+  5. dokumentation og tilbud
+  - Byggemarkeder kommer senere.
+- **Regeltjek:**
+  - Ejeren har teksterne (BEK 1082 og DS/HD 60364) og uploader dem, når vi når dertil.
+  - Hver regel får kort beskrivelse, henvisning til afsnit og redigerbare værdier.
+  - Reglerne står som "ikke verificeret", indtil ejeren har tjekket dem mod standarden.
+  - Standardteksten må ikke kopieres ind i programmet.
+  - Der skal være automatiske tjek, hvor data findes, og en tjekliste til resten. Fastgørelse af kabler skal kunne tjekkes i detaljer.
+- **Priser:**
+  - Ejeren har login hos Lemvigh-Müller, Solar og Brdr. Dahl.
+  - Første mål er direkte links til varen (via EL-nr) og manuel indtastning af priser, der giver en total.
+  - Ordren skal kunne deles op pr. grossist; ejeren har gratis fragt fra grossisterne.
+- Ingen kopiering af eltegn.dk's kode, grafik eller navn.
+
+## Kommandoer
+- `npm run dev`: Vite på :5173. Brugerfladen virker i browser; platformlaget falder tilbage til upload/download.
+- `npm test` (vitest), `npm run typecheck`, `npm run build` (typecheck + vite + esbuild af electron/).
+- `npm start`: start Electron lokalt. I containeren: `xvfb-run -a ./node_modules/electron/dist/electron --no-sandbox . --selftest`.
+- Windows-installationen bygges i GitHub Actions (`.github/workflows/build.yml`). Et tag `vX.Y.Z` laver en Release. NSIS kræver wine på Linux.
+
+## Arkitektur
+- `src/model/`: rene datatyper og funktioner.
+  - `types.ts` er projektformatet. Alle koordinater er virkelige mm, y nedad.
+  - `ops.ts` (flyt/slet/kopiér/drej), `hittest.ts`, `walls.ts`, `cable.ts` (længde), `catalog.ts` (kabeltyper, installationsmetoder osv.).
+- `src/store/`:
+  - `projectStore.ts`: zustand + immer, fortryd via snapshots. Brug `mutate` til ændringer og `beginGesture`/`mutateTransient`/`endGesture` ved træk.
+  - `editorStore.ts`: værktøj, markering, visning, lag.
+- `src/canvas/`:
+  - `DrawingCanvas.tsx`: SVG, zoom/pan.
+  - `controller.ts`: al musestyring pr. værktøj.
+  - `render/`: lag, der også bruges til udskrift (RenderContext mode 'screen' | 'print').
+- `src/symbols/library.ts`: symboler i enhedskoordinater. +y peger ind mod væggen for vægmonterede symboler.
+- `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.
+- `src/platform/`: Electron-bro (`window.stromlinje`) med browser-fallback.
+- `electron/main.ts`:
+  - Filer serveres via den egne protokol `app://bundle/`.
+  - User-Agent skal være ASCII (ellers fejler protokollen pga. "ø").
+  - Rummer IPC til fil-dialoger, gendannelse og `--selftest`.
+- Projektfil: JSON med `format: 'stromlinje-project'` og `formatVersion`. Ændres formatet, skal `parseProject` migrere ældre filer.
+- `window.__strl` giver adgang til stores fra DevTools (F12) og Playwright-tests.

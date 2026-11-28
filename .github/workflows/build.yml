@@ -1,0 +1,57 @@
+name: Byg Windows-installation
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:web
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Byg installationsfil
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stromlinje-installation
+          path: release/Stromlinje-Setup-*.exe
+          if-no-files-found: error
+      - name: Røgtest af programmet
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path release/win-unpacked -Filter *.exe | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--selftest' -PassThru -Wait -RedirectStandardOutput selftest.txt
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "Røgtest fejlede (exit $($p.ExitCode))" }
+      - name: Udgiv version
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/Stromlinje-Setup-*.exe
+          name: Strømlinje ${{ github.ref_name }}
+          body_path: CHANGELOG.md
