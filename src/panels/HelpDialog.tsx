@@ -9,6 +9,7 @@ const KEYS: [string, string][] = [
   ['W', 'Væg – klik punkter, skriv længde + Enter'],
   ['D / N', 'Dør / vindue'],
   ['U', 'Rum – klik inde mellem væggene (eller tegn hjørnerne)'],
+  ['P', 'Rumplan – rum ud fra indvendige mål (klik ved siden af et rum for at tilføje det næste)'],
   ['S', 'Symbol (vælg i paletten)'],
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],
@@ -50,6 +51,11 @@ export function HelpDialog() {
             <h4>Kom i gang</h4>
             <ol>
               <li>Indlæs plantegningen (Fil → Indlæs plantegning) og angiv målestok, eller tegn væggene selv med W.</li>
+              <li>
+                Har du målt rummene op indvendigt, så brug Rumplan (P): skriv hvert rums mål (fx 4,1 x 2,3) og hvilken side af det forrige rum, det
+                ligger på. Programmet tegner væggene og retter tykkelserne, så de indvendige mål passer. Udvendige mål og kendte vægtykkelser kan
+                skrives i fanen Rumplan.
+              </li>
               <li>Sæt døre og vinduer i med D og N.</li>
               <li>Tryk U og klik inde mellem væggene for at oprette et rum. Angiv rumtype (fx baderum) – det bruges til regeltjekket.</li>
               <li>Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.</li>

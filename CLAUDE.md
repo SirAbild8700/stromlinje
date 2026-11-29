@@ -6,7 +6,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - Al tekst i brugerfladen er på **dansk**. Kode og identifikatorer er på engelsk, kommentarer må gerne være på dansk.
 - Programmet kører **kun lokalt på Windows**. Ingen server, ingen konti, og data bliver på maskinen.
 - Faser:
-  1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2)
+  1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2) + rumplan ud fra indvendige mål (v0.6)
   2. tavle-/gruppeskema, materialeliste, dimensionering (v0.3)
   3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste (v0.4)
   4. priser
@@ -30,6 +30,11 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Shelly (indbygning, Pro DIN, energimålere) og Zigbee/Hue/IKEA.
   - Funktioner: placere og forbinde, tekniske tjek og materialeliste. Ingen opsætningsplan/eksport.
   - Moduler vises som mærke på værtssymbolet.
+- **Rumplan** (besluttet nov. 2026):
+  - Indvendige mål tastes rum for rum på tegningen og rettes i en tabel (fanen Rumplan).
+  - Udvendige mål kan angives; så beregnes ydervæggen.
+  - Forskelle lægges på indervæggene. Kendte vægtykkelser (og ydervæggen) kan låses.
+  - L-formede rum skal kunne laves.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -60,6 +65,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Alle højderegler: gulvkote pr. ark, væg-/dør-/vindueshøjder, montagehøjde, føringshøjde.
   - Vægsymbolets fysiske punkt = tegningens midte + ½ symbolstørrelse ind mod væggen.
   - Kabellængden (`cable.ts`) bruger højderne, når arket gives med.
+- `src/plan/`: rumplan (v0.6) – rum ud fra indvendige mål.
+  - `Sheet.plan` (RoomPlan): rum (bredde × dybde, evt. L-del `ext`), links (side n/s/e/w, flugtning, vægtype, låst tykkelse), standard inder-/ydervæg, udvendige mål, `rectangular`.
+  - `solve.ts`: vægtet mindste kvadrater. Hårde ligninger: mål, flugtning, låste vægge, facader (kun yderste sider) og udvendige mål. Bløde: vægtykkelse ≈ standard. Naboer findes automatisk. Med udvendige mål og ulåst ydervæg: trin 1 finder ydervæggen med indervægge på standard, trin 2 lægger resten på indervæggene.
+  - `generate.ts` (`applyPlan`): vægbånd langs rummenes sider i et komprimeret gitter; hvert vægfelt tilhører én væg (ingen overlap). Genbruger væg-id'er, flytter døre/vinduer, symboler, kabler, tekster og mål med rummene (`plan.cells` = sidste løsning). Rum-polygoner = foreningen af rummets rektangler.
+  - `actions.ts`: `mutatePlan` (ændring + applyPlan i ét fortryd-trin), dialogens store, hit-test til værktøjet 'plan'.
+  - Planens vægge har `fromPlan`; de kan ikke slettes/drejes/trækkes i endepunkter. Flyttes én, flyttes hele planen. Sletning af et planrum fjerner det fra planen (`ops.deleteItems`).
 - `src/view3d/`: three.js, lazy-loaded.
   - `build.ts` bygger objekter pr. element; 3D-enheder er meter, y op, plan-y → z.
   - `Scene3D.ts` genbruger objekter, hvis afhængighederne er de samme referencer (immer), og står for valg og træk (gesture → mutateTransient → endGesture).

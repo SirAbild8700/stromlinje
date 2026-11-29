@@ -103,6 +103,16 @@ export function ToolOptions() {
         </>
       );
       break;
+    case 'plan':
+      content = (
+        <>
+          <label className="opt">
+            <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
+          </label>
+          <span className="opt-hint">Klik ved siden af et rum for at sætte et nyt rum ind dér. Klik i et rum for at rette målene. Indstillinger i fanen Rumplan.</span>
+        </>
+      );
+      break;
     case 'door':
     case 'window':
       content = (

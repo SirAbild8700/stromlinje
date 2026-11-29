@@ -10,6 +10,7 @@ import { TablesPage } from './pages/TablesPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { MenuBar } from './panels/MenuBar';
 import { RightPanel } from './panels/RightPanel';
+import { PlanRoomDialog } from './panels/PlanRoomDialog';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolPalette } from './panels/SymbolPalette';
 import { Toolbar } from './panels/Toolbar';
@@ -144,6 +145,7 @@ export function App() {
         <RightPanel />
       </div>
       {section === 'tegning' && <StatusBar />}
+      <PlanRoomDialog />
       <DialogHost />
       <HelpDialog />
       <PrintDialog />

@@ -10,7 +10,8 @@ export function handlesForSelection(sheet: Sheet | undefined, selection: ItemRef
   switch (r.kind) {
     case 'wall': {
       const w = sheet.walls.find((x) => x.id === r.id);
-      if (w) {
+      // Vægge fra rumplanen styres af målene.
+      if (w && !(sheet.plan && w.fromPlan)) {
         out.push({ kind: 'wall-a', id: w.id, index: 0, at: w.a });
         out.push({ kind: 'wall-b', id: w.id, index: 1, at: w.b });
       }
@@ -23,6 +24,7 @@ export function handlesForSelection(sheet: Sheet | undefined, selection: ItemRef
     }
     case 'room': {
       const rm = sheet.rooms.find((x) => x.id === r.id);
+      if (rm && sheet.plan?.rooms.some((pr) => pr.roomId === rm.id)) break;
       rm?.points.forEach((p, i) => out.push({ kind: 'room-vertex', id: rm.id, index: i, at: p }));
       break;
     }

@@ -1,4 +1,5 @@
 import type { Draft } from 'immer';
+import { formatM, usePlanDialog } from '../plan/actions';
 import {
   assignGroupToSelection,
   deleteSelection,
@@ -108,7 +109,7 @@ export function PropertiesPanel() {
       {kind === 'cable' && <CableProps items={items as Cable[]} sheet={sheet} />}
       {kind === 'wall' && <WallProps items={items as Wall[]} sheet={sheet} />}
       {kind === 'opening' && <OpeningProps items={items as Opening[]} sheet={sheet} />}
-      {kind === 'room' && <RoomProps items={items as Room[]} />}
+      {kind === 'room' && <RoomProps items={items as Room[]} sheet={sheet} />}
       {kind === 'text' && <TextProps items={items as TextNote[]} />}
       {kind === 'dimension' && <DimensionProps items={items as Dimension[]} />}
     </div>
@@ -635,6 +636,44 @@ function WallProps({ items, sheet }: { items: Wall[]; sheet: Sheet }) {
   const up = (fn: (w: Draft<Wall>, s: Draft<Sheet>) => void) => updateItems<Wall>('wall', ids, fn);
   const lengthMm = items.length === 1 ? dist(items[0].a, items[0].b) : undefined;
   const openings = sheet.openings.filter((o) => ids.includes(o.wallId)).length;
+  const plan = sheet.plan;
+  if (plan && items.every((w) => plan.wallIds.includes(w.id))) {
+    const one = items.length === 1 ? items[0] : null;
+    return (
+      <>
+        <p className="note">Væggen er lavet ud fra rumplanen. Tykkelse og placering beregnes ud fra rummenes indvendige mål.</p>
+        {one && (
+          <table className="kv">
+            <tbody>
+              <tr>
+                <td>Vægtype</td>
+                <td>{WALL_KINDS.find((k) => k.id === one.kind)?.label ?? one.kind}</td>
+              </tr>
+              <tr>
+                <td>Tykkelse</td>
+                <td>{formatNumber(Math.round(one.thicknessMm))} mm</td>
+              </tr>
+              <tr>
+                <td>Længde</td>
+                <td>{formatNumber(Math.round(lengthMm ?? 0))} mm</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+        <Field label="Højde">
+          <NumberInput
+            value={common(items, (w) => w.heightMm)}
+            unit="mm"
+            allowEmpty
+            min={100}
+            placeholder={String(useProject.getState().project.settings.ceilingHeightMm)}
+            onChange={(v) => up((w) => void (w.heightMm = v))}
+          />
+        </Field>
+        <button onClick={() => useEditor.getState().set({ rightTab: 'rumplan' })}>Åbn rumplanen</button>
+      </>
+    );
+  }
   return (
     <>
       <Field label="Vægtype">
@@ -779,9 +818,19 @@ function OpeningProps({ items, sheet }: { items: Opening[]; sheet: Sheet }) {
 
 // --- Rum, tekst, mål ---------------------------------------------------------------
 
-function RoomProps({ items }: { items: Room[] }) {
+function RoomProps({ items, sheet }: { items: Room[]; sheet: Sheet }) {
   const ids = items.map((i) => i.id);
-  const up = (fn: (r: Draft<Room>) => void) => updateItems<Room>('room', ids, fn);
+  const up = (fn: (r: Draft<Room>) => void) =>
+    updateItems<Room>('room', ids, (r, s) => {
+      fn(r);
+      // Rum fra rumplanen: navn og type gemmes også i planen.
+      const pr = s.plan?.rooms.find((p) => p.roomId === r.id);
+      if (pr) {
+        pr.name = r.name;
+        pr.type = r.type;
+      }
+    });
+  const planRoom = items.length === 1 ? sheet.plan?.rooms.find((p) => p.roomId === items[0].id) : undefined;
   const area = items.reduce((s, r) => s + polygonArea(r.points), 0) / 1e6;
   const perimeter = items.length === 1 ? polylineLength([...items[0].points, items[0].points[0]]) : null;
   return (
@@ -815,7 +864,16 @@ function RoomProps({ items }: { items: Room[] }) {
           )}
         </tbody>
       </table>
-      <p className="muted small">Træk i hjørnerne for at ændre rummet. Alt+klik på et hjørne fjerner det.</p>
+      {planRoom ? (
+        <>
+          <p className="note">
+            Rummet er en del af rumplanen: indvendigt {formatM(planRoom.widthMm)} × {formatM(planRoom.depthMm)} m.
+          </p>
+          <button onClick={() => usePlanDialog.getState().open({ mode: 'edit', roomId: planRoom.id })}>Ret mål…</button>
+        </>
+      ) : (
+        <p className="muted small">Træk i hjørnerne for at ændre rummet. Alt+klik på et hjørne fjerner det.</p>
+      )}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { TOOL_KEYS } from '../panels/Toolbar';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { isDialogOpen } from '../ui/dialogs';
+import { isPlanDialogOpen } from '../plan/actions';
 import {
   copySelection,
   cutSelection,
@@ -30,7 +31,7 @@ function isTyping(e: KeyboardEvent): boolean {
 export function installKeyboard(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     const ed = useEditor.getState();
-    if (isDialogOpen() || ed.showPrint) return;
+    if (isDialogOpen() || isPlanDialogOpen() || ed.showPrint) return;
     if (ed.showHelp) {
       if (e.key === 'Escape' || e.key === 'F1') ed.set({ showHelp: false });
       return;
@@ -167,10 +168,7 @@ export function installKeyboard(): () => void {
       return;
     }
     const tool = TOOL_KEYS[k];
-    if (tool && !e.shiftKey) {
-      ed.setTool(tool);
-      if (tool !== 'select') ed.set({ rightTab: ed.rightTab });
-    }
+    if (tool && !e.shiftKey) ed.setTool(tool);
   };
   const onKeyUp = (e: KeyboardEvent) => getController()?.keyUp(e);
   window.addEventListener('keydown', onKeyDown);

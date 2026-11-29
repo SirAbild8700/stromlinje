@@ -14,6 +14,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Plantegning**
   - Indlæs en PDF eller et billede som underlag. Angiv målestokken (fx 1:50), eller kalibrér ved at klikke på et kendt mål.
   - Du kan også tegne vægge selv. Skriv længden (fx `3600` eller `3,6m`) mens du tegner, og tryk Enter.
+- **Rumplan ud fra indvendige mål:** skriv rummenes mål (fx `4,1 x 2,3`) og hvor de ligger i forhold til hinanden. Programmet tegner væggene og retter vægtykkelserne, så de indvendige mål passer. Udvendige mål og kendte vægtykkelser kan angives.
 - **Døre, vinduer og rum** med rumtype, fx baderum, køkken eller udendørs. Areal beregnes automatisk.
 - **Ca. 50 installationssymboler**:
   - stikkontakter, afbrydere, belysning, tavler og dåser

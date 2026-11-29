@@ -39,16 +39,32 @@ export function parseProject(text: string): Project {
       overrides: data.materials?.overrides && typeof data.materials.overrides === 'object' ? data.materials.overrides : {},
       extra: Array.isArray(data.materials?.extra) ? data.materials.extra : [],
     },
-    sheets: (Array.isArray(data.sheets) ? data.sheets : []).map((s: any) => ({
-      walls: [],
-      openings: [],
-      rooms: [],
-      devices: [],
-      cables: [],
-      texts: [],
-      dimensions: [],
-      ...s,
-    })),
+    sheets: (Array.isArray(data.sheets) ? data.sheets : []).map((s: any) => {
+      const sheet = {
+        walls: [],
+        openings: [],
+        rooms: [],
+        devices: [],
+        cables: [],
+        texts: [],
+        dimensions: [],
+        ...s,
+      };
+      // Rumplan (v0.6): skal have lister; ellers fjernes den.
+      if (sheet.plan) {
+        const pl = sheet.plan;
+        if (!pl || typeof pl !== 'object' || !Array.isArray(pl.rooms)) delete sheet.plan;
+        else {
+          pl.links = Array.isArray(pl.links) ? pl.links : [];
+          pl.wallIds = Array.isArray(pl.wallIds) ? pl.wallIds : [];
+          pl.origin = pl.origin && typeof pl.origin.x === 'number' ? pl.origin : { x: 0, y: 0 };
+          pl.interiorMm = typeof pl.interiorMm === 'number' ? pl.interiorMm : 110;
+          pl.exteriorMm = typeof pl.exteriorMm === 'number' ? pl.exteriorMm : 350;
+          pl.rectangular = pl.rectangular !== false;
+        }
+      }
+      return sheet;
+    }),
   };
   if (p.sheets.length === 0) throw new ProjectFileError('Projektet indeholder ingen ark.');
   p.formatVersion = PROJECT_FORMAT_VERSION;

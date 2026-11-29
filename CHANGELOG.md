@@ -1,5 +1,22 @@
 # Ændringer
 
+## 0.6.0 – rumplan ud fra indvendige mål
+
+- **Nyt værktøj Rumplan (P):**
+  - Skriv hvert rums indvendige mål, fx `4,1 x 2,3` (meter) eller `4100 x 2300` (mm).
+  - Klik ved siden af et rum for at sætte det næste rum ind på den side (øst, syd, vest eller nord). Vælg om det flugter foroven/forneden, til venstre/højre, midt for eller er forskudt.
+  - Klik i et rum for at rette målene eller slette det.
+  - L-formede rum: en ekstra del på en af siderne uden væg imellem.
+- **Vægtykkelserne beregnes:**
+  - Programmet tegner væggene og retter tykkelserne, så de indvendige mål passer præcist.
+  - Rum, der ligger op ad hinanden, findes automatisk – også når de ikke er sat ind ved siden af hinanden.
+  - Kender du en vægs tykkelse, kan den låses. Så tager de andre vægge forskellen.
+  - Husets udvendige mål kan angives. Så beregnes ydervæggens tykkelse, og resten af forskellen lægges på indervæggene. Ydervæggen kan også låses.
+  - Advarsler, hvis en væg bliver meget tynd eller tyk, eller hvis målene ikke kan gå op.
+- **Indholdet flytter med:** symboler, kabler, tekster, døre og vinduer følger deres rum, når et mål rettes.
+- **Fanen Rumplan** i højre side viser rum, vægge mellem rum med beregnet tykkelse, ydervæg og udvendige mål. Mål og tykkelser vises også på tegningen.
+- Rumplanens vægge og rum kan flyttes samlet. De kan frigøres til almindelige vægge, hvis du vil rette dem i hånden.
+
 ## 0.5.0 – smarthome (Shelly, Zigbee, Hue/IKEA)
 
 - **Smarthome-moduler i symbolerne:**

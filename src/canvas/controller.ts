@@ -15,6 +15,8 @@ import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { promptText } from '../ui/dialogs';
+import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
+import { SIDE_NAME } from '../plan/actions';
 import { handlesForSelection, hitHandle } from './handles';
 import type { Handle, Preview, PreviewShape } from './preview';
 import { parseLengthInput, snapPoint } from './snap';
@@ -127,6 +129,63 @@ export class ToolController {
     return this.pts.length > 0 || this.drag.mode !== 'none';
   }
 
+  // --- Rumplan -------------------------------------------------------------
+
+  private planPreview(p: Point) {
+    const plan = this.sheet?.plan;
+    if (!plan || plan.rooms.length === 0) {
+      const at = this.snap(p).point;
+      this.setStatus('Klik hvor det første rum skal ligge (rummets nordvestlige hjørne – øverst til venstre).');
+      return this.api.setPreview({ shapes: [{ t: 'marker', at }, { t: 'label', at, text: 'Første rum' }] });
+    }
+    const hit = planHit(plan, p);
+    if (!hit) {
+      this.setStatus('Klik ved siden af et rum for at sætte et nyt rum ind på den side, eller klik i et rum for at rette det.');
+      return this.api.setPreview(null);
+    }
+    const rect = (r: { x: number; y: number; w: number; d: number }) => [
+      { x: r.x, y: r.y },
+      { x: r.x + r.w, y: r.y },
+      { x: r.x + r.w, y: r.y + r.d },
+      { x: r.x, y: r.y + r.d },
+    ];
+    if (hit.kind === 'cell') {
+      const r = cellRects(plan).get(hit.cellId)!;
+      this.setStatus(`Klik for at rette ${roomName(plan, hit.cellId)}.`);
+      return this.api.setPreview({
+        shapes: [
+          { t: 'polyline', points: rect(r), closed: true, color: '#1d5fd1', width: 2.5 },
+          { t: 'label', at: p, text: `${roomName(plan, hit.cellId)} ${formatM(r.w)} × ${formatM(r.d)}` },
+        ],
+      });
+    }
+    const last = usePlanDialog.getState().last;
+    const g = ghostRect(plan, hit.cellId, hit.side, last.w, last.d)!;
+    const where = `${SIDE_NAME[hit.side].split(' (')[0]} ${roomName(plan, hit.cellId)}`;
+    this.setStatus(`Klik for at sætte et nyt rum ind ${where}.`);
+    return this.api.setPreview({
+      shapes: [
+        { t: 'polyline', points: rect(g), closed: true, color: '#1d5fd1', dashed: true, width: 2 },
+        { t: 'label', at: { x: g.x + g.w / 2, y: g.y + g.d / 2 }, text: `+ Nyt rum ${where}` },
+      ],
+    });
+  }
+
+  private planClick(e: PointerInfo) {
+    const plan = this.sheet?.plan;
+    const dlg = usePlanDialog.getState();
+    if (!plan || plan.rooms.length === 0) {
+      const at = this.snap(e.world).point;
+      dlg.open({ mode: 'new', origin: { x: Math.round(at.x), y: Math.round(at.y) } });
+      return;
+    }
+    const hit = planHit(plan, e.world);
+    if (!hit) return;
+    this.api.setPreview(null);
+    if (hit.kind === 'cell') dlg.open({ mode: 'edit', roomId: hit.roomId });
+    else dlg.open({ mode: 'new', anchor: { cellId: hit.cellId, side: hit.side } });
+  }
+
   // --- Pointer --------------------------------------------------------------
 
   pointerDown(e: PointerInfo, screen: { x: number; y: number }) {
@@ -162,6 +221,8 @@ export class ToolController {
         return this.dimensionClick(e);
       case 'calibrate':
         return void this.calibrateClick(e);
+      case 'plan':
+        return this.planClick(e);
     }
   }
 
@@ -193,6 +254,8 @@ export class ToolController {
         return this.calibratePreview(e.world);
       case 'text':
         return this.api.setPreview({ shapes: [{ t: 'marker', at: e.world }] });
+      case 'plan':
+        return this.planPreview(e.world);
       default:
         return;
     }

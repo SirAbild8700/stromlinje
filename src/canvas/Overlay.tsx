@@ -3,6 +3,7 @@ import { normalizeRect } from '../model/geometry';
 import { idsOf, textBounds } from '../model/ops';
 import type { ItemRef, Sheet } from '../model/types';
 import { smartLinks } from '../smart/links';
+import { formatM, solutionFor } from '../plan/actions';
 import { openingGeometry } from '../model/walls';
 import { CableShape, DeviceShape, DimensionShape, OpeningShape, TextShape } from './render/Layers';
 import { SELECT, sw, useRenderCtx } from './render/context';
@@ -256,6 +257,69 @@ function SmartLinkLines({ sheet, selection }: { sheet: Sheet; selection: ItemRef
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** Rumplan: indvendige mål i rummene og beregnede vægtykkelser (kun på skærmen). */
+export function PlanOverlay({ sheet }: { sheet: Sheet }) {
+  const ctx = useRenderCtx();
+  const plan = sheet.plan;
+  if (!plan || plan.rooms.length === 0) return null;
+  const z = ctx.zoom;
+  const sol = solutionFor(plan);
+  const fs = 11 / z;
+  const font = { fontFamily: 'system-ui, sans-serif' };
+  return (
+    <g pointerEvents="none">
+      {plan.rooms.map((r) => {
+        const c = sol.cells.get(r.id);
+        if (!c) return null;
+        const bad = sol.warnings.some((w) => w.roomId === r.id && w.level !== 'info');
+        return (
+          <g key={r.id}>
+            <rect x={c.x} y={c.y} width={c.w} height={c.d} fill="none" stroke="#1d5fd1" strokeOpacity={0.5} strokeWidth={1.2 / z} strokeDasharray={`${6 / z} ${4 / z}`} />
+            {/* Mål langs nord- og vestsiden */}
+            <text x={c.x + c.w / 2} y={c.y + fs * 1.4} fontSize={fs} fill={bad ? '#b42318' : '#1d5fd1'} textAnchor="middle" style={font}>
+              {formatM(r.widthMm)}
+            </text>
+            <text
+              x={c.x + fs * 1.4}
+              y={c.y + c.d / 2}
+              fontSize={fs}
+              fill={bad ? '#b42318' : '#1d5fd1'}
+              textAnchor="middle"
+              transform={`rotate(-90 ${c.x + fs * 1.4} ${c.y + c.d / 2})`}
+              style={font}
+            >
+              {formatM(r.depthMm)}
+            </text>
+          </g>
+        );
+      })}
+      {sol.links
+        .filter((l) => !l.link.open)
+        .map(({ link, thicknessMm }) => {
+          const A = sol.cells.get(link.a);
+          const B = sol.cells.get(link.b);
+          if (!A || !B) return null;
+          const horiz = link.side === 'e' || link.side === 'w';
+          const [L, R] = link.side === 'e' || link.side === 's' ? [A, B] : [B, A];
+          const at = horiz
+            ? { x: (L.x + L.w + R.x) / 2, y: (Math.max(A.y, B.y) + Math.min(A.y + A.d, B.y + B.d)) / 2 }
+            : { x: (Math.max(A.x, B.x) + Math.min(A.x + A.w, B.x + B.w)) / 2, y: (L.y + L.d + R.y) / 2 };
+          const warn = sol.warnings.some((w) => w.linkId === link.id && w.level !== 'info');
+          const text = `${Math.round(thicknessMm)}${link.lockedMm !== undefined ? ' 🔒' : ''}`;
+          const w = (text.length * 6.5 + 8) / z;
+          return (
+            <g key={link.id}>
+              <rect x={at.x - w / 2} y={at.y - fs * 0.8} width={w} height={fs * 1.6} rx={3 / z} fill={warn ? '#b42318' : '#1d5fd1'} fillOpacity={0.9} />
+              <text x={at.x} y={at.y} fontSize={fs} fill="#fff" textAnchor="middle" dominantBaseline="central" style={font}>
+                {text}
+              </text>
+            </g>
+          );
+        })}
     </g>
   );
 }

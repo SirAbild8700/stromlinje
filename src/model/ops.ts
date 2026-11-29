@@ -2,6 +2,7 @@ import type { Draft } from 'immer';
 import { boundsOfPoints, rotate, unionRect, type Rect } from './geometry';
 import { newId } from './ids';
 import { clampOpeningOffset } from './walls';
+import { applyPlan, removePlanRoom } from '../plan/generate';
 import type { Cable, Device, Dimension, ItemRef, Opening, Point, Room, Sheet, TextNote, Wall } from './types';
 
 type S = Sheet | Draft<Sheet>;
@@ -72,6 +73,18 @@ export function moveItems(sheet: Draft<Sheet>, refs: ItemRef[], dx: number, dy: 
   const cables = idsOf(refs, 'cable');
   const texts = idsOf(refs, 'text');
   const dims = idsOf(refs, 'dimension');
+  // Rumplanen flyttes samlet, hvis en af dens vægge eller rum flyttes.
+  const plan = sheet.plan;
+  if (plan) {
+    const pw = new Set(plan.wallIds);
+    const pr = new Set(plan.rooms.map((r) => r.roomId).filter((x): x is string => !!x));
+    if ([...walls].some((id) => pw.has(id)) || [...rooms].some((id) => pr.has(id))) {
+      pw.forEach((id) => walls.add(id));
+      pr.forEach((id) => rooms.add(id));
+      mv(plan.origin, dx, dy);
+      if (plan.cells) for (const c of Object.values(plan.cells)) mv(c, dx, dy);
+    }
+  }
   for (const w of sheet.walls) if (walls.has(w.id)) (mv(w.a, dx, dy), mv(w.b, dx, dy));
   for (const r of sheet.rooms) if (rooms.has(r.id)) r.points.forEach((p) => mv(p, dx, dy));
   for (const t of sheet.texts) if (texts.has(t.id)) mv(t, dx, dy);
@@ -104,6 +117,17 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
   const cables = idsOf(refs, 'cable');
   const texts = idsOf(refs, 'text');
   const dims = idsOf(refs, 'dimension');
+  // Vægge fra rumplanen styres af målene; rum fra planen fjernes fra planen.
+  const plan = sheet.plan;
+  let planChanged = false;
+  if (plan) {
+    for (const id of plan.wallIds) walls.delete(id);
+    for (const pr of [...plan.rooms])
+      if (pr.roomId && rooms.has(pr.roomId)) {
+        removePlanRoom(plan, sheet as Sheet, pr.id);
+        planChanged = true;
+      }
+  }
   sheet.walls = sheet.walls.filter((w) => !walls.has(w.id));
   sheet.openings = sheet.openings.filter((o) => !openings.has(o.id) && !walls.has(o.wallId));
   sheet.rooms = sheet.rooms.filter((r) => !rooms.has(r.id));
@@ -121,6 +145,7 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
       for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.filter((id) => !devices.has(id));
       for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(inp.switchDeviceId)) inp.switchDeviceId = undefined;
     }
+  if (planChanged) applyPlan(sheet as Sheet);
 }
 
 /** Referencepunkt for et element (bruges til snap ved flytning). */
@@ -192,6 +217,13 @@ export function textBounds(t: TextNote): Rect {
 }
 
 export function rotateItems(sheet: Draft<Sheet>, refs: ItemRef[], deg: number, symbolSize: number) {
+  // Rumplanens vægge og rum styres af målene og drejes ikke.
+  const plan = sheet.plan;
+  if (plan) {
+    const fixed = new Set([...plan.wallIds, ...plan.rooms.map((r) => r.roomId ?? '')]);
+    refs = refs.filter((r) => !((r.kind === 'wall' || r.kind === 'room') && fixed.has(r.id)));
+    if (refs.length === 0) return;
+  }
   const onlyLocal = refs.every((r) => r.kind === 'device' || r.kind === 'text');
   const b = selectionBounds(sheet as Sheet, refs, symbolSize);
   if (!b) return;
@@ -270,6 +302,7 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     const id = newId('wall');
     wallMap.set(w.id, id);
     w.id = id;
+    delete w.fromPlan;
     shift(w.a);
     shift(w.b);
     sheet.walls.push(w);

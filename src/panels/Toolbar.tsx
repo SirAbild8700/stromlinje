@@ -8,6 +8,7 @@ const TOOLS: { id: ToolId; label: string; key: string }[] = [
   { id: 'door', label: 'Dør', key: 'D' },
   { id: 'window', label: 'Vindue', key: 'N' },
   { id: 'room', label: 'Rum', key: 'U' },
+  { id: 'plan', label: 'Rumplan (indvendige mål)', key: 'P' },
   { id: 'device', label: 'Symbol', key: 'S' },
   { id: 'cable', label: 'Kabel', key: 'K' },
   { id: 'text', label: 'Tekst', key: 'T' },

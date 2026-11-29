@@ -24,5 +24,11 @@ export const ICONS: Record<string, ReactNode> = {
   cable: P('M4 18c3 0 4-12 8-12s5 12 8 12M4 18h0M20 18h0'),
   text: P('M5 6h14M12 6v13M9 19h6'),
   dimension: P('M3 16h18M3 12v8M21 12v8M6 13l-3 3 3 3M18 13l3 3-3 3M9 9h6'),
+  plan: (
+    <>
+      <path d="M3 4h8v7H3zM13 4h8v10h-8zM3 13h8v7H3z" fill="currentColor" opacity={0.15} />
+      {P('M3 4h8v7H3zM13 4h8v10h-8zM3 13h8v7H3zM15 18h4M17 16v4')}
+    </>
+  ),
   calibrate: P('M4 20L20 4M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2'),
 };

@@ -1423,3 +1423,96 @@ button.link {
   display: flex;
   flex-direction: column;
 }
+
+/* Rumplan */
+.plan-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+.plan-fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 10px 10px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan-fieldset legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.modal-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12.5px;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.plan-table th {
+  text-align: left;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 2px 4px;
+}
+.plan-table td {
+  padding: 4px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.plan-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.plan-table tr.clickable {
+  cursor: pointer;
+}
+.plan-table tr.clickable:hover td {
+  background: var(--accent-soft);
+}
+.plan-table tr.warn td {
+  background: #fdecea;
+}
+.plan-result {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+.plan-warnings {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plan-warnings li.fejl {
+  color: #b42318;
+}
+.plan-warnings li.advarsel {
+  color: #9a5b00;
+}
+.plan-warnings li.info {
+  color: var(--muted);
+}
+.plan-steps {
+  padding-left: 18px;
+  margin: 0;
+  line-height: 1.5;
+}
+.plan-panel .ok {
+  color: #127a3a;
+  margin: 0;
+}
+.note {
+  margin: 0;
+  font-size: 12.5px;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  line-height: 1.4;
+}

@@ -129,6 +129,67 @@ export interface Sheet {
   view?: { x: number; y: number; zoom: number };
   /** Gulvkote i mm (højde over stueetagens gulv). Bruges til at stable etager i 3D. */
   elevationMm?: number;
+  /** Rumplan: rum med indvendige mål, som vægge og rum beregnes ud fra. */
+  plan?: RoomPlan;
+}
+
+export type PlanSide = 'n' | 's' | 'e' | 'w';
+export type PlanAlign = 'start' | 'end' | 'center' | 'offset' | 'free';
+
+export interface PlanRoom {
+  id: Id;
+  name: string;
+  type: RoomType;
+  /** Indvendig bredde (vandret på tegningen, vest–øst), mm. */
+  widthMm: number;
+  /** Indvendig dybde (lodret på tegningen, nord–syd), mm. */
+  depthMm: number;
+  /** L-form: et ekstra rektangel ud fra en af siderne (uden væg imellem). */
+  ext?: {
+    side: PlanSide;
+    /** Længde langs siden (mm). */
+    lengthMm: number;
+    /** Hvor langt det stikker ud (mm). */
+    depthMm: number;
+    align: 'start' | 'end';
+  };
+  /** Id på det rum på arket, der er lavet ud fra planen. */
+  roomId?: Id;
+}
+
+/** Placering af et rum (b) i forhold til et andet (a), med væggen imellem. */
+export interface PlanLink {
+  id: Id;
+  /** Celle-id: rummets id, eller rummets id + ':ext' for L-tilbygningen. */
+  a: string;
+  b: string;
+  side: PlanSide;
+  align: PlanAlign;
+  offsetMm?: number;
+  wallKind: WallKind;
+  /** Låst tykkelse (mm). Hvis undefined: beregnes. */
+  lockedMm?: number;
+}
+
+export interface RoomPlan {
+  rooms: PlanRoom[];
+  links: PlanLink[];
+  /** Standard tykkelse for indervægge (mm) – bruges som udgangspunkt. */
+  interiorMm: number;
+  /** Ydervæggenes tykkelse (mm). Beregnes, hvis udvendige mål er angivet og den ikke er låst. */
+  exteriorMm: number;
+  exteriorLocked?: boolean;
+  /** Husets udvendige mål (mm), hvis kendt. */
+  outerWidthMm?: number;
+  outerDepthMm?: number;
+  /** Huset er rektangulært udvendigt (facaderne flugter). */
+  rectangular: boolean;
+  /** Placering af første rums indvendige nordvestlige hjørne. */
+  origin: Point;
+  /** Vægge lavet ud fra planen (erstattes ved hver opdatering). */
+  wallIds: Id[];
+  /** Rummenes indvendige rektangler ved seneste opdatering (til at flytte indhold med). */
+  cells?: Record<string, { x: number; y: number; w: number; d: number }>;
 }
 
 export interface Underlay {
@@ -155,6 +216,8 @@ export type WallKind = 'ydervæg' | 'indervæg' | 'letvæg';
 
 export interface Wall {
   id: Id;
+  /** Væggen er lavet ud fra rumplanen. */
+  fromPlan?: boolean;
   a: Point;
   b: Point;
   thicknessMm: number;

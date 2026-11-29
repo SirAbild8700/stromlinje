@@ -5,7 +5,7 @@ import { useEditor, type Viewport } from '../store/editorStore';
 import { ToolController, type PointerInfo } from './controller';
 import { Grid } from './Grid';
 import { handlesForSelection } from './handles';
-import { PreviewOverlay, SelectionOverlay } from './Overlay';
+import { PlanOverlay, PreviewOverlay, SelectionOverlay } from './Overlay';
 import type { Preview } from './preview';
 import { RenderContext, type RenderCtx } from './render/context';
 import { SheetDrawing } from './render/SheetDrawing';
@@ -27,6 +27,7 @@ const CURSORS: Record<string, string> = {
   text: 'text',
   dimension: 'crosshair',
   calibrate: 'crosshair',
+  plan: 'copy',
 };
 
 export function zoomToFit(padding = 60) {
@@ -68,6 +69,7 @@ export function DrawingCanvas() {
   const showCableLabels = useEditor((s) => s.showCableLabels);
   const showWallLengths = useEditor((s) => s.showWallLengths);
   const smartPick = useEditor((s) => s.smartPick);
+  const showPlan = useEditor((s) => s.tool === 'plan' || s.rightTab === 'rumplan');
   const sheet = findSheet(project, activeSheetId);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [panning, setPanning] = useState(false);
@@ -228,6 +230,7 @@ export function DrawingCanvas() {
           <g transform={transform}>
             {layers.grid && <Grid vp={vp} w={canvasSize.w} h={canvasSize.h} gridMm={project.settings.gridMm} />}
             {sheet && <SheetDrawing sheet={sheet} layers={layers} />}
+            {sheet && showPlan && <PlanOverlay sheet={sheet} />}
             {sheet && <SelectionOverlay sheet={sheet} selection={selection} handles={handles} />}
             <PreviewOverlay preview={preview} />
           </g>

@@ -249,8 +249,12 @@ export function redo() {
 export function deleteSelection() {
   const sel = ed().selection;
   if (sel.length === 0) return;
+  const plan = activeSheet()?.plan;
+  const planWalls = plan ? sel.filter((r) => r.kind === 'wall' && plan.wallIds.includes(r.id)).length : 0;
   mutateActiveSheet((s) => deleteItems(s, sel));
   ed().clearSelection();
+  if (planWalls > 0 && planWalls === sel.length)
+    ed().set({ statusMessage: 'Vægge fra rumplanen styres af rummenes mål. Ret eller slet rummet i fanen Rumplan.' });
 }
 
 export function copySelection(): boolean {

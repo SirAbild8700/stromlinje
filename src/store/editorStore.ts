@@ -12,7 +12,8 @@ export type ToolId =
   | 'cable'
   | 'text'
   | 'dimension'
-  | 'calibrate';
+  | 'calibrate'
+  | 'plan';
 
 export interface Viewport {
   /** Verdens-koordinat i øverste venstre hjørne af lærredet. */
@@ -24,7 +25,7 @@ export interface Viewport {
 
 export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'cables' | 'devices' | 'texts' | 'dimensions';
 
-export type RightPanelTab = 'egenskaber' | 'grupper' | 'projekt';
+export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 
 export type ViewMode = '2d' | 'split' | '3d';
 
@@ -141,7 +142,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setTool: (tool) => {
     // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.
     const viewMode = get().viewMode === '3d' && tool !== 'select' && tool !== 'pan' ? 'split' : get().viewMode;
-    set({ tool, statusMessage: null, viewMode });
+    set({ tool, statusMessage: null, viewMode, ...(tool === 'plan' ? { rightTab: 'rumplan' as const } : {}) });
   },
   setSelection: (selection) => set({ selection }),
   addToSelection: (refs) => {
