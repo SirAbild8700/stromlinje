@@ -1056,6 +1056,8 @@ export class ToolController {
 
 export function guessRoomType(name: string): import('../model/types').RoomType {
   const n = name.toLowerCase();
+  if (/badekar/.test(n)) return 'badekar';
+  if (/brusebassin|brusekar|bruseniche/.test(n)) return 'brusebassin';
   if (/bad|toilet|wc/.test(n)) return 'baderum';
   if (/køkken|kokken|alrum/.test(n)) return 'køkken';
   if (/bryggers|vaskerum/.test(n)) return 'bryggers';

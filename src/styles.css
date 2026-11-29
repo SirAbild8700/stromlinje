@@ -1235,3 +1235,118 @@ button.link {
   color: #555;
   font-size: 8pt;
 }
+
+/* Regeltjek */
+.page-tabs {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rule-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rule-card.rule-fejl {
+  border-color: #f0b9b9;
+}
+.rule-card.rule-advarsel {
+  border-color: #f1d39b;
+}
+.rule-card.rule-ikke-relevant,
+.rule-card.rule-slået-fra {
+  opacity: 0.7;
+}
+.rule-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: var(--panel-2);
+  text-align: left;
+  padding: 8px 10px;
+}
+.rule-title {
+  font-weight: 600;
+  flex: 1;
+}
+.rule-ref {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rule-toggle {
+  color: var(--muted);
+  width: 12px;
+}
+.rule-body {
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rule-about {
+  margin: 0;
+  color: #3a404a;
+  line-height: 1.45;
+}
+.findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.findings li {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  gap: 8px;
+  align-items: start;
+  line-height: 1.4;
+}
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.checklist li {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef0f3;
+  align-items: start;
+}
+.checklist li.cl-ok .cl-text > span:first-child {
+  color: #1c6b34;
+}
+.checklist li.cl-mangler .cl-text > span:first-child {
+  color: #a81f1f;
+}
+.checklist li.cl-ikke-relevant {
+  opacity: 0.6;
+}
+.cl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.45;
+}
+.cl-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cl-actions input {
+  flex: 1;
+}
+
+.checked-note {
+  margin: 2px 0 0;
+  color: #1c6b34;
+}

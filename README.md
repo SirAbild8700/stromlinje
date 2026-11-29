@@ -50,6 +50,19 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
   - værdierne fra DS/HD 60364, som beregningerne bruger
   - de skal gennemgås og markeres som verificeret mod din egen udgave af standarden
 
+## Regeltjek (fase 3)
+
+- **Automatiske tjek** efter BEK 1082 og DS/HD 60364 (DS-håndbog 183:2019) ud fra det, der er tegnet og angivet:
+  - RCD
+  - stikkontakter og grupper i boligen
+  - baderum (områder 0/1/2 og IP)
+  - kabelføring og fastgørelse
+  - jordkabler
+  - elbil og gulvvarme
+  - dimensionering
+- **Tjekliste** til det, der ikke kan ses på tegningen.
+- Udskrift/PDF af det hele.
+
 Tryk **F1** i programmet for at se alle tastaturgenveje.
 
 ## Plan
@@ -59,7 +72,7 @@ Tryk **F1** i programmet for at se alle tastaturgenveje.
 | 1 | Tegning | ✅ første version |
 | 1b | 3D-visning med redigering | ✅ v0.2 |
 | 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | ✅ v0.3 |
-| 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | planlagt |
+| 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | ✅ v0.4 |
 | 4 | Priser: links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, manuelle priser, total, ordre delt pr. grossist | planlagt |
 | 5 | Dokumentation og tilbud | planlagt |
 | senere | Byggemarkeder (Lavprisel, Jem & Fix, Harald Nyborg) | senere |

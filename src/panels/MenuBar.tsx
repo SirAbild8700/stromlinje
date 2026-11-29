@@ -27,6 +27,7 @@ const LAYER_LABELS: Record<LayerId, string> = {
   underlay: 'Plantegning (underlag)',
   grid: 'Gitter',
   rooms: 'Rum',
+  zones: 'Områder i baderum (0, 1, 2)',
   walls: 'Vægge, døre og vinduer',
   cables: 'Kabler',
   devices: 'Symboler',
@@ -169,6 +170,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: 'tegning', label: 'Tegning' },
   { id: 'tavle', label: 'Tavle' },
   { id: 'materialer', label: 'Materialeliste' },
+  { id: 'regler', label: 'Regeltjek' },
   { id: 'tabeller', label: 'Tabelværdier' },
 ];
 

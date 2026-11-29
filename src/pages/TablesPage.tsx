@@ -12,8 +12,9 @@ export function TablesPage() {
         <h2>Tabelværdier til dimensionering</h2>
       </div>
       <div className="banner">
-        Værdierne er indtastet efter DS/HD 60364 (IEC 60364) så godt som muligt, men uden adgang til standardteksten. Gå dem igennem med din
-        udgave af standarden, ret dem hvor det er nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes på denne computer og gælder alle
+        Værdierne er sammenholdt med DS-håndbog 183:2019 (DS/HD 60364) og BEK 1082, hvor de står der. Enkelte værdier (udløsestrømme for sikringer,
+        I2 og afstande mellem fastgørelser) står ikke i standarden og skal tjekkes mod producentens data. Gå tabellerne igennem, ret dem hvor det er
+        nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes på denne computer og gælder alle
         projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b>
       </div>
       {DEFAULT_TABLES.map((t) => (
@@ -35,6 +36,11 @@ function TableCard({ table: t, verifiedAt, modified }: { table: NumTable; verifi
             Kilde: {t.source}
             {t.description ? ` · ${t.description}` : ''}
           </p>
+          {t.checked ? (
+            <p className="small checked-note">Værdierne er sammenholdt med {t.checked} (af Claude) – mangler din verificering.</p>
+          ) : (
+            <p className="small warn">Står ikke i DS 183 – tjek mod producentens data.</p>
+          )}
         </div>
         <div className="btn-row">
           {verifiedAt ? (

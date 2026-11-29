@@ -58,6 +58,7 @@ export function HelpDialog() {
               <li>Se det hele i 3D med knapperne 2D / 2D | 3D / 3D øverst til højre. Træk i symboler og kabler i 3D for at ændre højder.</li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
+              <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>
             </ol>
           </div>
           <div>

@@ -5,9 +5,11 @@ import { cableRouteHeight, deviceCenterFromMountPoint, deviceHeight, deviceIntoW
 import { syncCablesToDevice } from '../model/ops';
 import type { Group, ItemRef, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
+import type { BathZone } from '../calc/zones';
 import {
   M,
   Materials,
+  buildBathZone,
   SELECT_COLOR,
   buildCable,
   buildDevice,
@@ -28,6 +30,8 @@ export interface SceneState {
   rooms: boolean;
   labels: boolean;
   snapGrid: boolean;
+  zones: boolean;
+  bathZones: Map<string, BathZone[]>;
 }
 
 export interface SceneCallbacks {
@@ -190,6 +194,11 @@ export class Scene3D {
         const col = color(d.groupId, INK);
         put(`d:${d.id}`, [d, settings, elev, g, col], () => buildDevice(d, settings, elev, col, this.mats, sid));
       }
+      if (state.zones)
+        for (const z of state.bathZones.get(sheet.id) ?? []) {
+          const key = `z:${z.id}`;
+          put(key, [JSON.stringify([z.zone1, z.zone2, z.heightMm]), elev], () => buildBathZone(z.zone1, z.zone2, z.heightMm, elev));
+        }
       for (const c of sheet.cables) {
         const from = c.fromDeviceId ? sheet.devices.find((x) => x.id === c.fromDeviceId) : undefined;
         const to = c.toDeviceId ? sheet.devices.find((x) => x.id === c.toDeviceId) : undefined;

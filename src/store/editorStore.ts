@@ -22,14 +22,14 @@ export interface Viewport {
   zoom: number;
 }
 
-export type LayerId = 'underlay' | 'grid' | 'rooms' | 'walls' | 'cables' | 'devices' | 'texts' | 'dimensions';
+export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'cables' | 'devices' | 'texts' | 'dimensions';
 
 export type RightPanelTab = 'egenskaber' | 'grupper' | 'projekt';
 
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'materialer' | 'tabeller';
+export type Section = 'tegning' | 'tavle' | 'materialer' | 'regler' | 'tabeller';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */
@@ -38,6 +38,7 @@ export interface View3DOptions {
   allFloors: boolean;
   rooms: boolean;
   labels: boolean;
+  zones: boolean;
 }
 
 interface EditorState {
@@ -100,6 +101,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     underlay: true,
     grid: true,
     rooms: true,
+    zones: true,
     walls: true,
     cables: true,
     devices: true,
@@ -125,7 +127,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   showPrint: false,
   viewMode: '2d',
   section: 'tegning',
-  view3d: { xray: false, allFloors: false, rooms: true, labels: true },
+  view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true },
 
   setTool: (tool) => {
     // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.
@@ -145,7 +147,11 @@ export const useEditor = create<EditorState>((set, get) => ({
     set({ selection: exists ? cur.filter((r) => !(r.kind === ref.kind && r.id === ref.id)) : [...cur, ref] });
   },
   clearSelection: () => set({ selection: [] }),
-  setViewport: (viewport) => set({ viewport }),
+  setViewport: (viewport) => {
+    // Beskyt mod ugyldig zoom (fx fra et skjult lærred).
+    if (!(viewport.zoom > 0) || !Number.isFinite(viewport.zoom) || !Number.isFinite(viewport.x) || !Number.isFinite(viewport.y)) return;
+    set({ viewport });
+  },
   setCanvasSize: (w, h) => set({ canvasSize: { w, h } }),
   setActiveSheet: (id) => set({ activeSheetId: id, selection: [] }),
   set: (partial) => set(partial),

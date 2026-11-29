@@ -1,5 +1,42 @@
 # Ændringer
 
+## 0.4.0 – fase 3: regeltjek efter BEK 1082 og DS/HD 60364
+
+- Ny side **Regeltjek** med automatiske tjek og tjekliste. Reglerne er beskrevet med egne ord med henvisning til paragraf og afsnit.
+- **Automatiske tjek:**
+  - RCD ≤ 30 mA (BEK § 35, 411.3.3 og 411.3.4) og forbud mod RCD type AC i boliger (§ 53)
+  - tavlens placering (§ 55)
+  - dimensionering (433.1, 525, 411.4.4)
+  - sikring foran stikkontakter (§ 45) og stikkontakter med jord (§ 47)
+  - antal grupper (§ 56), stikkontakter pr. rum og i køkken (§ 57)
+  - baderum (7-701): områder 0/1/2, tilladt materiel, IPX4/IPX7 og RCD på alle kredse
+  - mindste tværsnit (524), skjult føring vandret/lodret i vægge (522.8.8)
+  - fastgørelse med afstande (522.8.4/5 og producentens anvisning) og kabler i jord (§ 41)
+  - ladestandere (7-722) og gulvvarme (7-753)
+- Hvert fund har en **Vis**-knap, der viser elementet på tegningen. Regler kan slås fra pr. projekt med en begrundelse.
+- **Tjekliste** med ca. 40 punkter, der ikke kan ses på tegningen (fastgørelse, gennemføringer, mærkning, udligning i bad, jordkabler, elbil, ændringer, verifikation). Status og noter gemmes i projektet.
+- **Udskriv/PDF** af regeltjek og tjekliste.
+- **Badezoner:**
+  - Tegn badekar eller brusebassin som rum af den type, eller placér symbolet **Bruser** (bruser uden bassin).
+  - Område 1 og 2 vises i 2D og som gennemsigtige rumfang i 3D.
+- **Nye felter:**
+  - bygningsoplysninger (ny/ændring, boligtype, BBR-areal)
+  - stikkontaktens mærkestrøm og SELV/PELV
+  - jordkablets dybde og beskyttelse
+- **Tabelværdier rettet efter DS-håndbog 183:2019:**
+  - strømværdier for metode D1 og D2
+  - egne tabeller for aluminium og tværsnit op til 300 mm²
+  - fulde temperaturtabeller
+  - I2-tabel
+  - regelparametre (BEK 1082 og 7-701)
+  - Tidligere egne rettelser til de gamle tabeller nulstilles.
+- **Beregningen rettet efter DS/HD 60364-4-41:**
+  - 0,4 s gælder grupper op til 63 A med stikkontakter og 32 A med fast tilsluttet materiel
+  - kravet er Zs × Ia ≤ U₀
+  - RCD tæller som fejlbeskyttelse (Ia = IΔn)
+  - kabler i varmeisolering regnes efter metode A1/A2 i stedet for en faktor
+- Rettet: "Vis" fra en anden side kunne få programmet til at hænge (zoom før tegnefladen havde fået sin størrelse).
+
 ## 0.3.0 – fase 2: tavle, dimensionering og materialeliste
 
 - Nye sider øverst: **Tegning**, **Tavle**, **Materialeliste** og **Tabelværdier**.

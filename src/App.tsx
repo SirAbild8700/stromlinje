@@ -5,6 +5,7 @@ import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
 import { parseProject, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
+import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { MenuBar } from './panels/MenuBar';
@@ -112,6 +113,11 @@ export function App() {
       {section === 'materialer' && (
         <div className="main page-wrap">
           <MaterialsPage />
+        </div>
+      )}
+      {section === 'regler' && (
+        <div className="main page-wrap">
+          <RulesPage />
         </div>
       )}
       {section === 'tabeller' && (

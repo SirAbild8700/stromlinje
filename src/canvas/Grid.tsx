@@ -2,9 +2,10 @@ import { memo } from 'react';
 import type { Viewport } from '../store/editorStore';
 
 export const Grid = memo(function Grid({ vp, w, h, gridMm }: { vp: Viewport; w: number; h: number; gridMm: number }) {
-  if (gridMm <= 0) return null;
+  if (gridMm <= 0 || !(vp.zoom > 0) || !Number.isFinite(vp.zoom)) return null;
   let step = gridMm;
-  while (step * vp.zoom < 9) step *= step === gridMm && gridMm % 1 === 0 ? 5 : 2;
+  for (let i = 0; i < 60 && step * vp.zoom < 9; i++) step *= step === gridMm && gridMm % 1 === 0 ? 5 : 2;
+  if (step * vp.zoom < 9) return null;
   const major = step * 10;
   const x0 = Math.floor(vp.x / step) * step;
   const y0 = Math.floor(vp.y / step) * step;

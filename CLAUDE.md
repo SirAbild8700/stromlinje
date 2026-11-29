@@ -8,12 +8,14 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - Faser:
   1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2)
   2. tavle-/gruppeskema, materialeliste, dimensionering (v0.3)
-  3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste
+  3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste (v0.4)
   4. priser
   5. dokumentation og tilbud
   - Byggemarkeder kommer senere.
 - **Regeltjek:**
-  - Ejeren har teksterne (BEK 1082 og DS/HD 60364) og uploader dem, når vi når dertil.
+  - Ejeren uploadede BEK 1082 og DS-håndbog 183:2019 (DS/HD 60364-serien, bind 1+2) i nov. 2026.
+  - Filerne ligger IKKE i repo'et og må ikke lægges der (ophavsret).
+  - Tal i tabellerne er sammenholdt med dem; reglerne er skrevet med egne ord.
   - Hver regel får kort beskrivelse, henvisning til afsnit og redigerbare værdier.
   - Reglerne står som "ikke verificeret", indtil ejeren har tjekket dem mod standarden.
   - Standardteksten må ikke kopieres ind i programmet.
@@ -65,7 +67,16 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
     - Værdierne er indtastet efter bedste viden og er IKKE verificeret, før ejeren markerer dem.
   - `dimension.ts`: beregning pr. gruppe (Ib, Iz, spændingsfald via korteste vej fra tavle, Zs/Ik/Ia) og checks med henvisninger.
   - `materials.ts`: materialeliste og CSV.
-- `src/pages/`: Tavle, Materialeliste og Tabelværdier (`editorStore.section`). Tegnegenveje er slået fra uden for tegnesiden.
+  - `izData.ts`: strømværdier genereret fra DS 183, tabel B.52.2–B.52.13 (Cu/Al, A1…D2 og E).
+  - `zones.ts`: områder 0/1/2 i baderum (701.30).
+    - Badekar/brusebassin er rum af typen 'badekar'/'brusebassin'; symbolet 'bruser' betyder bruser uden bassin.
+    - Zonerne klippes af baderummets polygon (konveks).
+  - `rules.ts`: automatiske regler (id, område, henvisning, egne ord).
+    - `runRules` giver fund med `items` til "Vis".
+    - Regelparametre ligger i tabellen 'regel-parametre' (RP-indeks).
+  - `checklist.ts`: manuelle tjeklistepunkter med `when`-betingelse. Status gemmes i `project.checklist`.
+  - Regler kan slås fra pr. projekt via `project.ruleOverrides`.
+- `src/pages/`: Tavle, Materialeliste, Regeltjek og Tabelværdier (`editorStore.section`). Tegnegenveje er slået fra uden for tegnesiden.
 - Udskrift: `printDocument()` (dokumentsider, der flyder over flere sider) og arkudskrift. I Electron sættes vinduets baggrund hvid under printToPDF (ellers bliver margener grå).
 - `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.
 - `src/platform/`: Electron-bro (`window.stromlinje`) med browser-fallback.

@@ -25,7 +25,14 @@ export function parseProject(text: string): Project {
   const def = defaultSettings();
   const p: Project = {
     ...data,
-    settings: { ...def, ...(data.settings ?? {}), supply: { ...def.supply, ...(data.settings?.supply ?? {}) } },
+    settings: {
+      ...def,
+      ...(data.settings ?? {}),
+      supply: { ...def.supply, ...(data.settings?.supply ?? {}) },
+      building: { ...def.building!, ...(data.settings?.building ?? {}) },
+    },
+    checklist: data.checklist && typeof data.checklist === 'object' ? data.checklist : {},
+    ruleOverrides: data.ruleOverrides && typeof data.ruleOverrides === 'object' ? data.ruleOverrides : {},
     groups: Array.isArray(data.groups) ? data.groups : [],
     rcdUnits: Array.isArray(data.rcdUnits) ? data.rcdUnits : [],
     materials: {

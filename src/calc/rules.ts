@@ -278,7 +278,9 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       return;
     }
     const order: CheckLevel[] = ['fejl', 'advarsel', 'info', 'ok'];
-    const status = res.reduce<CheckLevel>((acc, f) => (order.indexOf(f.level) < order.indexOf(acc) ? f.level : acc), 'ok');
+    let status = res.reduce<CheckLevel>((acc, f) => (order.indexOf(f.level) < order.indexOf(acc) ? f.level : acc), 'ok');
+    // Rene oplysninger ved siden af OK-fund gør ikke reglen til "info".
+    if (status === 'info' && res.some((f) => f.level === 'ok')) status = 'ok';
     runs.push({ rule, status, findings: res });
   };
 

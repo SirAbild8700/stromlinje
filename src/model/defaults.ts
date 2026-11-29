@@ -12,6 +12,7 @@ export function defaultSettings(): ProjectSettings {
     wastePercent: 10,
     gridMm: 100,
     supply: { system: 'TN-C-S', voltageV: 230, phases: 3 },
+    building: { installation: 'ny', kind: 'enfamiliehus' },
   };
 }
 
@@ -43,6 +44,8 @@ export function newProject(name = 'Nyt projekt'): Project {
     groups: [],
     rcdUnits: [],
     materials: { overrides: {}, extra: [] },
+    checklist: {},
+    ruleOverrides: {},
   };
 }
 

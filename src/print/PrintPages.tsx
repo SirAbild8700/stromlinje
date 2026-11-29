@@ -25,6 +25,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
     underlay: options.underlay,
     grid: false,
     rooms: true,
+    zones: false,
     walls: true,
     cables: true,
     devices: true,

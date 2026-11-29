@@ -15,6 +15,7 @@ import {
   INSTALL_METHODS,
   IP_RATINGS,
   ROOM_TYPES,
+  ROOM_TYPE_LABEL,
   ROUTING_DEFAULT_FASTENING,
   ROUTING_DEFAULT_METHOD,
   WALL_KINDS,
@@ -261,6 +262,29 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           <Check checked={!!common(items, (d) => d.mirrored)} onChange={(v) => up((d) => void (d.mirrored = v))} label="Spejlvend" />
         </Field>
       </div>
+      {(symbolId?.startsWith('stik-') || !symbolId) && (
+        <div className="row2">
+          <Field label="Mærkestrøm (stikkontakt)" hint="BEK 1082 § 45 – tom: 13 A antages">
+            <Select
+              value={common(items, (d) => d.props.ratedCurrentA) ?? 0}
+              options={[
+                { value: 0, label: '(13 A antaget)' },
+                { value: 10, label: '10 A' },
+                { value: 13, label: '13 A' },
+                { value: 16, label: '16 A' },
+                { value: 32, label: '32 A' },
+              ]}
+              onChange={(v) => upProp('ratedCurrentA', v || undefined)}
+            />
+          </Field>
+          <Field label="Forsyning">
+            <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="SELV/PELV" />
+          </Field>
+        </div>
+      )}
+      {symbolId && !symbolId.startsWith('stik-') && (
+        <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
+      )}
       <Section title="Produkt (til materialeliste)">
         <Field label="EL-nummer">
           <TextInput value={common(items, (d) => d.props.elNumber) ?? ''} onChange={(v) => upProp('elNumber', v.trim() || undefined)} placeholder="fx 1234567" />
@@ -430,6 +454,27 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
             onChange={(v) => up((c) => void (c.routeHeightMm = v))}
           />
         </Field>
+        {routing === 'i jord' && (
+          <div className="row2">
+            <Field label="Dybde under terræn" hint="BEK 1082 § 41">
+              <NumberInput value={common(items, (c) => c.burialDepthMm)} unit="mm" allowEmpty min={0} onChange={(v) => up((c) => void (c.burialDepthMm = v))} />
+            </Field>
+            <Field label="Beskyttelse">
+              <Select
+                value={common(items, (c) => c.groundProtection) ?? ''}
+                options={[
+                  { value: '', label: '—' },
+                  { value: 'rør', label: 'Rør' },
+                  { value: 'U-profil', label: 'U-profil' },
+                  { value: 'dækplade', label: 'Dækplade' },
+                  { value: 'markeringsbånd', label: 'Kun markeringsbånd' },
+                  { value: 'ingen', label: 'Ingen' },
+                ]}
+                onChange={(v) => up((c) => void (c.groundProtection = (v || undefined) as Cable['groundProtection']))}
+              />
+            </Field>
+          </div>
+        )}
         <Check
           checked={!!common(items, (c) => c.inThermalInsulation)}
           onChange={(v) => up((c) => void (c.inThermalInsulation = v || undefined))}
@@ -742,8 +787,8 @@ function RoomProps({ items }: { items: Room[] }) {
       <Field label="Navn">
         <TextInput value={common(items, (r) => r.name) ?? ''} onChange={(v) => up((r) => void (r.name = v))} />
       </Field>
-      <Field label="Rumtype" hint="Bruges senere til regeltjek (fx baderum og udendørs)">
-        <Select value={common(items, (r) => r.type)} options={ROOM_TYPES.map((t) => ({ value: t, label: t }))} onChange={(v) => up((r) => void (r.type = v))} />
+      <Field label="Rumtype" hint="Bruges til regeltjek. Tegn badekar/brusebassin som rum af den type inde i baderummet.">
+        <Select value={common(items, (r) => r.type)} options={ROOM_TYPES.map((t) => ({ value: t, label: ROOM_TYPE_LABEL[t] ?? t }))} onChange={(v) => up((r) => void (r.type = v))} />
       </Field>
       <Field label="Loftshøjde">
         <NumberInput

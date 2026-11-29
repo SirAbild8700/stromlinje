@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { cableSpecLabel } from '../../model/catalog';
+import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
 import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, scale, sub } from '../../model/geometry';
 import { openingGeometry } from '../../model/walls';
@@ -38,6 +38,15 @@ export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] })
         const c = polygonCentroid(r.points);
         const lp = r.labelOffset ? add(c, r.labelOffset) : c;
         const area = polygonArea(r.points) / 1e6;
+        if (ZONE_ROOM_TYPES.has(r.type))
+          return (
+            <g key={r.id}>
+              <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type]} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1)} />
+              <text x={lp.x} y={lp.y} fontSize={ts * 0.6} textAnchor="middle" dominantBaseline="central" fill="#1d5d99" fontWeight={600} style={FONT}>
+                {r.name}
+              </text>
+            </g>
+          );
         return (
           <g key={r.id}>
             <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt} stroke="none" />

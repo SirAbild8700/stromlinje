@@ -33,7 +33,8 @@ export function zoomToFit(padding = 60) {
   const ed = useEditor.getState();
   const project = useProject.getState().project;
   const sheet = findSheet(project, ed.activeSheetId);
-  const { w, h } = ed.canvasSize;
+  const w = ed.canvasSize.w > 200 ? ed.canvasSize.w : 1000;
+  const h = ed.canvasSize.h > 200 ? ed.canvasSize.h : 700;
   const b = sheet ? sheetContentBounds(sheet, project.settings.symbolSizeMm, ed.layers.underlay) : null;
   if (!b || b.w + b.h === 0) {
     const zoom = Math.min(w, h) / 12000;

@@ -327,3 +327,29 @@ export function buildCable(c: Cable, sheet: Sheet, settings: ProjectSettings, el
   g.add(mesh);
   return tag(g, { kind: 'cable', id: c.id, sheetId });
 }
+
+/** Område 1 og 2 i baderum som gennemsigtige rumfang (DS/HD 60364-7-701). */
+export function buildBathZone(zone1: Point[], zone2: Point[] | null, heightMm: number, elev: number): THREE.Object3D {
+  const g = new THREE.Group();
+  const prism = (poly: Point[], color: string, opacity: number) => {
+    if (poly.length < 3) return;
+    const shape = new THREE.Shape(poly.map((p) => new THREE.Vector2(p.x * M, -p.y * M)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: heightMm * M, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    mat.userData.owned = true;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = elev * M;
+    mesh.renderOrder = 6;
+    mesh.raycast = () => {};
+    g.add(mesh);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.6 }));
+    (edges.material as THREE.Material).userData.owned = true;
+    edges.position.y = elev * M;
+    edges.raycast = () => {};
+    g.add(edges);
+  };
+  if (zone2) prism(zone2, '#3d8fd6', 0.07);
+  prism(zone1, '#2370b5', 0.16);
+  return g;
+}

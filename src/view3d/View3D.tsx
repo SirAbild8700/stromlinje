@@ -3,6 +3,8 @@ import { switchSheet } from '../app/commands';
 import { platform } from '../platform/platform';
 import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
+import { tablesFrom, useTables } from '../calc/tables';
+import { bathZones } from '../calc/zones';
 import { Scene3D, type SceneState } from './Scene3D';
 
 export default function View3D() {
@@ -50,8 +52,11 @@ export default function View3D() {
 
     const collect = (): SceneState => {
       const ed = useEditor.getState();
+      const project = useProject.getState().project;
+      const T = tablesFrom(useTables.getState());
       return {
-        project: useProject.getState().project,
+        project,
+        bathZones: new Map(project.sheets.map((sh) => [sh.id, bathZones(project, sh, T)])),
         activeSheetId: ed.activeSheetId,
         selection: ed.selection,
         colorByGroup: ed.colorByGroup,
@@ -70,6 +75,7 @@ export default function View3D() {
       });
     };
     const un1 = useProject.subscribe((s, p) => s.project !== p.project && schedule());
+    const un3 = useTables.subscribe(() => schedule());
     const un2 = useEditor.subscribe(
       (s, p) =>
         (s.selection !== p.selection ||
@@ -87,6 +93,7 @@ export default function View3D() {
     return () => {
       un1();
       un2();
+      un3();
       ro.disconnect();
       scene.dispose();
       sceneRef.current = null;
@@ -115,6 +122,9 @@ export default function View3D() {
             Alle etager
           </button>
         )}
+        <button className={'toggle' + (opts.zones ? ' on' : '')} onClick={() => setOpt({ zones: !opts.zones })} title="Område 0, 1 og 2 i baderum">
+          Badezoner
+        </button>
         <button className={'toggle' + (opts.rooms ? ' on' : '')} onClick={() => setOpt({ rooms: !opts.rooms })}>
           Rum
         </button>

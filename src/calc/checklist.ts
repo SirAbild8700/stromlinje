@@ -1,0 +1,108 @@
+/**
+ * Tjekliste til de krav, som programmet ikke kan se på tegningen.
+ * Teksterne er skrevet med egne ord og henviser til BEK 1082 og DS/HD 60364.
+ */
+import type { Project } from '../model/types';
+
+export type ChecklistArea =
+  | 'Tavle og mærkning'
+  | 'Kabler og fastgørelse'
+  | 'Forbindelser og jording'
+  | 'Bad og bruser'
+  | 'Jordkabler'
+  | 'Særlige installationer'
+  | 'Bolig'
+  | 'Ændringer af eksisterende installation'
+  | 'Verifikation';
+
+export interface ChecklistItem {
+  id: string;
+  area: ChecklistArea;
+  text: string;
+  ref: string;
+  /** Hvornår punktet er relevant. Mangler: altid. */
+  when?: (p: Project) => boolean;
+}
+
+const hasRouting = (p: Project, r: string) => p.sheets.some((s) => s.cables.some((c) => c.routing === r));
+const hasSymbol = (p: Project, pred: (id: string) => boolean) => p.sheets.some((s) => s.devices.some((d) => pred(d.symbolId)));
+const hasRoom = (p: Project, t: string) => p.sheets.some((s) => s.rooms.some((r) => r.type === t));
+const isDwelling = (p: Project) => (p.settings.building?.kind ?? 'enfamiliehus') !== 'andet';
+const isChange = (p: Project) => p.settings.building?.installation === 'ændring';
+
+export const CHECKLIST: ChecklistItem[] = [
+  // Tavle og mærkning
+  { id: 'tavle-plads', area: 'Tavle og mærkning', text: 'Er tavlen over 1 m bred eller høj, er der mindst 1 m fri plads foran den i hele bredden og op til mindst 2 m.', ref: 'BEK 1082 § 29' },
+  { id: 'tavle-maerkning', area: 'Tavle og mærkning', text: 'Koblings- og beskyttelsesudstyr er mærket entydigt med, hvilke dele af installationen det betjener (gruppefortegnelse).', ref: 'BEK 1082 §§ 30 og 36, stk. 2' },
+  { id: 'tavle-maks-in', area: 'Tavle og mærkning', text: 'Ved hver overstrømsbeskyttelse er største tilladte mærkestrøm (eller indstilling) mærket holdbart.', ref: 'BEK 1082 § 31' },
+  { id: 'adskillelse', area: 'Tavle og mærkning', text: 'Hele installationen og hver strømkreds kan afbrydes og adskilles fra alle spændingsførende ledere.', ref: 'BEK 1082 § 33; DS/HD 60364-4-46' },
+  { id: 'advarselsskilte', area: 'Tavle og mærkning', text: 'Der er opsat advarselsskilte, hvor det er nødvendigt af sikkerhedsgrunde.', ref: 'BEK 1082 § 36, stk. 1' },
+  { id: 'tn-c', area: 'Tavle og mærkning', text: 'Efter første tavle/fordelingspunkt er PE og N adskilt (ikke TN-C i bygningen).', ref: 'BEK 1082 § 28' },
+
+  // Kabler og fastgørelse
+  { id: 'fast-understoettet', area: 'Kabler og fastgørelse', text: 'Kabler, der ikke er understøttet i hele længden, er fastgjort med passende mellemrum efter producentens anvisning, så de ikke beskadiges af egen vægt.', ref: 'DS/HD 60364-5-52, 522.8.4; BEK 1082 § 18, stk. 2' },
+  { id: 'fast-lodret', area: 'Kabler og fastgørelse', text: 'Lodrette forløb er fastgjort, så kablerne ikke udsættes for skadeligt træk fra egen vægt.', ref: 'DS/HD 60364-5-52, 522.8.5' },
+  { id: 'fast-materiel', area: 'Kabler og fastgørelse', text: 'Fastgørelsesmateriellet (clips, bøjler, binder) beskadiger ikke kablerne, og kabelbæringer har ingen skarpe kanter.', ref: 'DS/HD 60364-5-52, 522.8.11 og 522.8.12' },
+  { id: 'boejeradius', area: 'Kabler og fastgørelse', text: 'Alle bøjninger har så stor radius, at kabler og afslutninger ikke beskadiges.', ref: 'DS/HD 60364-5-52, 522.8.3' },
+  { id: 'gulv-loft', area: 'Kabler og fastgørelse', text: 'Kabler under gulve og over lofter ligger, så de ikke beskadiges af gulv, loft eller deres fastgørelser.', ref: 'DS/HD 60364-5-52, 522.6.3' },
+  { id: 'gennemfoering', area: 'Kabler og fastgørelse', text: 'Kabler gennem faste skillevægge er beskyttet mod mekanisk beskadigelse (rør, bøsning eller lignende).', ref: 'DS/HD 60364-5-52, 522.8.14' },
+  { id: 'roer-foer-traek', area: 'Kabler og fastgørelse', text: 'Rør og lukkede kanaler i konstruktioner var færdigmonteret, før kablerne blev trukket. Der er ikke brugt silikoneholdigt glidemiddel.', ref: 'DS/HD 60364-5-52, 522.8.1 og 522.8.2' },
+  { id: 'nedhaengt', area: 'Kabler og fastgørelse', text: 'Fast installation til nedhængte armaturer er udført med bøjelige ledere (medmindre der hverken er vibration eller bevægelse).', ref: 'DS/HD 60364-5-52, 522.7.2' },
+  { id: 'kapsling-bibeholdt', area: 'Kabler og fastgørelse', text: 'Materiellets kapslingsklasse er bibeholdt efter indføring af kabler.', ref: 'DS/HD 60364-5-52, 522.6.4' },
+  { id: 'braendspredning', area: 'Kabler og fastgørelse', text: 'Gennemføringer i brandadskillelser er tætnet, så brandmodstanden bevares.', ref: 'DS/HD 60364-5-52, 527' },
+  { id: 'naerfoering', area: 'Kabler og fastgørelse', text: 'Afstand til andre installationer (vand, varme, gas, data) er passende, så de ikke påvirker hinanden.', ref: 'BEK 1082 §§ 21–22; DS/HD 60364-5-52, 528' },
+
+  // Forbindelser og jording
+  { id: 'forbindelser', area: 'Forbindelser og jording', text: 'Alle samlinger giver varig kontakt, har tilstrækkelig mekanisk styrke og sidder i egnede kapslinger, der er tilgængelige for eftersyn.', ref: 'BEK 1082 §§ 23 og 37; DS/HD 60364-5-52, 526' },
+  { id: 'afslutning', area: 'Forbindelser og jording', text: 'Ved tilslutningssteder slutter den faste installation i en dåse, roset, afbryder, stikkontakt eller lukket forbindelsesrum.', ref: 'BEK 1082 § 38' },
+  { id: 'groen-gul', area: 'Forbindelser og jording', text: 'Beskyttelseslederen er grøn/gul, og grøn/gul bruges kun til beskyttelsesleder.', ref: 'BEK 1082 § 39' },
+  { id: 'hovedjord', area: 'Forbindelser og jording', text: 'Der er en hovedjordklemme med udligningsforbindelser, jordingsleder og beskyttelsesledere.', ref: 'BEK 1082 § 40; DS/HD 60364-5-54' },
+  { id: 'lampeudtag', area: 'Forbindelser og jording', text: 'Lampeudtag til ikke-fastmonterede armaturer har faste klemmer, DCL eller lampestik/stikkontakt.', ref: 'BEK 1082 § 58', when: (p) => hasSymbol(p, (id) => id.startsWith('lampe')) },
+
+  // Bad og bruser
+  { id: 'bad-udligning', area: 'Bad og bruser', text: 'Der er lokal supplerende potentialudligning, der forbinder beskyttelseslederen med tilgængelige fremmede ledende dele (fx metalrør).', ref: 'DS/HD 60364-7-701, 701.415.2', when: (p) => hasRoom(p, 'baderum') },
+  { id: 'bad-kabeldybde', area: 'Bad og bruser', text: 'Kabler i vægge, der afgrænser område 0, 1 og 2, ligger på overfladen eller mindst 5 cm inde i væggen (ellers med RCD 30 mA og PE, jordet metalkappe eller mekanisk beskyttelse).', ref: 'DS/HD 60364-7-701, 701.512.3', when: (p) => hasRoom(p, 'baderum') },
+  { id: 'bad-omraade1-kabel', area: 'Bad og bruser', text: 'Kabler til materiel i område 1 er ført lodret fra oven eller vandret gennem væggen bag apparatet (over karret), eller nedefra/gennem tilstødende væg (under karret).', ref: 'DS/HD 60364-7-701, 701.512.3 a)', when: (p) => hasRoom(p, 'baderum') },
+  { id: 'bad-gulvvarme', area: 'Bad og bruser', text: 'Gulvvarme i baderum har metalkappe, metalkapsling eller finmasket net forbundet til beskyttelseslederen (separat strømkreds må ikke bruges).', ref: 'DS/HD 60364-7-701, 701.753', when: (p) => hasRoom(p, 'baderum') && hasSymbol(p, (id) => id === 'gulvvarme') },
+
+  // Jordkabler
+  { id: 'jord-roed', area: 'Jordkabler', text: 'Dækplader, rør og U-profiler af plast og markeringsbånd er røde. Dækplader mindst 100 mm brede og bånd mindst 25 mm brede og 0,3 mm tykke, med teksten ELKABEL (mindst 10 mm høje bogstaver, højst 200 mm mellem teksterne).', ref: 'BEK 1082 § 42', when: (p) => hasRouting(p, 'i jord') },
+  { id: 'jord-opfoering', area: 'Jordkabler', text: 'Kabler, der føres op af jorden, er beskyttet over og under jorden med jern-/stålrør, kabeljern eller plastrør for mindst 0,6 MPa.', ref: 'BEK 1082 § 41, stk. 4', when: (p) => hasRouting(p, 'i jord') },
+
+  // Særlige installationer
+  { id: 'elbil-ladestroem', area: 'Særlige installationer', text: 'Ladestanderens maksimale ladestrøm kan kun ændres med nøgle eller værktøj.', ref: 'DS/HD 60364-7-722, 722.311', when: (p) => hasSymbol(p, (id) => id === 'elbil') },
+  { id: 'elbil-alle-poler', area: 'Særlige installationer', text: 'RCD’en til ladestanderen afbryder alle spændingsførende ledere.', ref: 'DS/HD 60364-7-722, 722.531.3.1', when: (p) => hasSymbol(p, (id) => id === 'elbil') },
+  { id: 'varme-skaerm', area: 'Særlige installationer', text: 'Varmekabler/-måtter uden fabriksmonteret jordet skærm har fået et jordet metalnet (højst 30 mm masker i gulv/loft).', ref: 'DS/HD 60364-7-753, 753.411.1', when: (p) => hasSymbol(p, (id) => id === 'gulvvarme') },
+  { id: 'varme-rcd-forsinket', area: 'Særlige installationer', text: 'RCD’en til varmeenhederne er ikke tidsforsinket, og kredsene er opdelt, så normal lækstrøm ikke giver unødig udkobling.', ref: 'DS/HD 60364-7-753, 753.411.1 og 753.415.1.1', when: (p) => hasSymbol(p, (id) => id === 'gulvvarme') },
+
+  // Bolig
+  { id: 'bolig-placering', area: 'Bolig', text: 'Beskyttelsesudstyret sidder i den bolig, det hører til (eller i et rum, der hører til boligen, uden adgang via fællesarealer).', ref: 'BEK 1082 § 55, stk. 1 og 3', when: isDwelling },
+  { id: 'bolig-pe', area: 'Bolig', text: 'Beskyttelseslederen er ført frem til transportabelt stikkontakttilsluttet klasse I-materiel (krav i boliger opført efter 1. juli 2017).', ref: 'BEK 1082 § 54', when: isDwelling },
+  { id: 'bolig-tilledning', area: 'Bolig', text: 'Antallet og placeringen af tilslutningssteder gør unødigt lange tilledninger unødvendige.', ref: 'BEK 1082 § 50', when: isDwelling },
+
+  // Ændringer
+  { id: 'aendring-belastning', area: 'Ændringer af eksisterende installation', text: 'Eksisterende materiel, der får ekstra belastning, kan klare den, og jordings- og udligningsforbindelser er tilstrækkelige.', ref: 'BEK 1082 § 62', when: isChange },
+  { id: 'aendring-regler', area: 'Ændringer af eksisterende installation', text: 'De ændrede dele er udført efter de regler, der gælder nu.', ref: 'BEK 1082 § 25, stk. 2', when: isChange },
+  { id: 'aendring-sikkerhed', area: 'Ændringer af eksisterende installation', text: 'Ændringerne forringer ikke sikkerheden i den eksisterende installation.', ref: 'BEK 1082 § 67', when: isChange },
+  { id: 'aendring-tavle', area: 'Ændringer af eksisterende installation', text: 'Udvidelser uden for den eksisterende tavles kapsling, eller en flyttet tavle, følger de nugældende krav.', ref: 'BEK 1082 § 68', when: isChange },
+  { id: 'aendring-rcd', area: 'Ændringer af eksisterende installation', text: 'Eksisterende stikkontakter op til 16 A og andre tilslutningssteder op til 20 A er omfattet af RCD ≤ 30 mA.', ref: 'BEK 1082 § 61', when: isChange },
+
+  // Verifikation
+  { id: 'verifikation', area: 'Verifikation', text: 'Installationen er verificeret med eftersyn, afprøvning og rapportering, før den tages i brug.', ref: 'BEK 1082 § 75; DS/HD 60364-6' },
+];
+
+export const CHECKLIST_AREAS: ChecklistArea[] = [
+  'Tavle og mærkning',
+  'Kabler og fastgørelse',
+  'Forbindelser og jording',
+  'Bad og bruser',
+  'Jordkabler',
+  'Særlige installationer',
+  'Bolig',
+  'Ændringer af eksisterende installation',
+  'Verifikation',
+];
+
+export function applicableChecklist(p: Project): ChecklistItem[] {
+  return CHECKLIST.filter((i) => !i.when || i.when(p));
+}

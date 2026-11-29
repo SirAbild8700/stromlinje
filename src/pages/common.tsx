@@ -17,8 +17,8 @@ export function UnverifiedBanner({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <div className="banner warn-banner">
-      <b>Tabelværdierne er ikke verificeret.</b> Beregningerne bruger værdier fra DS/HD 60364 indtastet efter bedste viden ({count} tabel
-      {count === 1 ? '' : 'ler'} mangler). Tjek dem mod din udgave af standarden under{' '}
+      <b>Tabelværdierne er ikke verificeret af dig endnu</b> ({count} tabel{count === 1 ? '' : 'ler'} mangler). Værdierne er sammenholdt med DS 183,
+      men gennemgå dem under{' '}
       <button className="link" onClick={() => useEditor.getState().set({ section: 'tabeller' })}>
         Tabelværdier
       </button>

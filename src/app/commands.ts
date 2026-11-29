@@ -278,8 +278,12 @@ export function zoomToSelection() {
   const b = selectionBounds(sheet, sel, ps().project.settings.symbolSizeMm);
   if (!b) return;
   const { w, h } = ed().canvasSize;
-  const z = Math.min(2, Math.min((w - 160) / Math.max(b.w, 500), (h - 160) / Math.max(b.h, 500)));
-  ed().setViewport({ x: b.x + b.w / 2 - w / z / 2, y: b.y + b.h / 2 - h / z / 2, zoom: z });
+  // Lærredet kan være skjult (størrelse 1) lige efter et sideskift – brug så en rimelig standard.
+  const W = w > 200 ? w : 1000;
+  const H = h > 200 ? h : 700;
+  const raw = Math.min((W - 160) / Math.max(b.w, 3000), (H - 160) / Math.max(b.h, 3000));
+  const z = Math.max(0.002, Math.min(2, Number.isFinite(raw) ? raw : 0.05));
+  ed().setViewport({ x: b.x + b.w / 2 - W / z / 2, y: b.y + b.h / 2 - H / z / 2, zoom: z });
 }
 
 // --- Ark -------------------------------------------------------------------------
