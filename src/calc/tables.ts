@@ -220,7 +220,41 @@ const RULE_PARAMS: NumTable = {
   values: [[4], [10], [3], [2], [2], [50], [2], [2200], [1000], [350], [700], [2250], [600], [1200], [300], [400], [1.5], [3]],
 };
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA];
+/** Lavvolt-kredse (24 V DC m.fl.). */
+const LV_PARAMS: NumTable = {
+  id: 'lavvolt',
+  title: 'Lavvolt-kredse (SELV/PELV)',
+  source: 'Egne vejledende værdier. DS/HD 60364-4-41, 414 og DS/HD 60364-5-52, 528.1 giver krav til adskillelse, men ingen tal for spændingsfald i SELV-kredse.',
+  description: 'Spændingsfaldet regnes for både frem- og returleder. Brug enhedernes mindste driftsspænding, hvor den kendes.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Resistivitet Cu i lavvoltkabler (Ω·mm²/m), ca. 30 °C',
+    'Maks. spændingsfald, når enhedens mindste spænding ikke er angivet (%)',
+    'Advarsel ved belastning af forsyningen over (%)',
+    'Nærføring: afstand til 230 V-kabel, der tæller som samme føring (mm)',
+    'Nærføring: mindste fælles længde før advarsel (mm)',
+  ],
+  cols: ['Værdi'],
+  values: [[0.0185], [5], [80], [60], [300]],
+};
+
+/** Vejledende strømværdi for tynde kabler og ledninger (signal/lavvolt). */
+const LV_IZ: NumTable = {
+  id: 'iz-lavvolt',
+  title: 'Strømværdi for tynde ledere (lavvolt/signal)',
+  source: 'Vejledende værdier for fleksible ledninger og styrekabler i luft ved 30 °C – tjek kablets datablad.',
+  description: 'Bruges til at tjekke, at kablerne i lavvoltkredse kan bære strømmen fra forsyningen.',
+  rowLabel: 'mm² Cu',
+  rows: ['0,14', '0,25', '0,34', '0,5', '0,75', '1', '1,5', '2,5'],
+  cols: ['A'],
+  values: [[1], [2], [2.5], [3], [6], [10], [16], [25]],
+  unit: 'A',
+};
+export const LV_IZ_CS = [0.14, 0.25, 0.34, 0.5, 0.75, 1, 1.5, 2.5];
+
+export const LV = { rho: 0, maxDropPct: 1, loadWarnPct: 2, nearMm: 3, nearLenMm: 4 } as const;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ];
 
 export const PARAM = {
   rhoCuVd: 0,

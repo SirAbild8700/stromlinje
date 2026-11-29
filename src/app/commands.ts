@@ -92,7 +92,7 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
   ps().load(project, path, name);
   rememberRecent(path, name);
   const first = project.sheets[0];
-  ed().set({ activeSheetId: first.id, selection: [], activeGroupId: null, tool: 'select' });
+  ed().set({ activeSheetId: first.id, selection: [], activeGroupId: null, activeDcSupplyId: null, tool: 'select' });
   requestAnimationFrame(() => {
     if (first.view) ed().setViewport(first.view);
     else zoomToFit();

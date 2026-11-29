@@ -18,6 +18,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
     zoom: 1,
     settings: project.settings,
     groups: new Map(project.groups.map((g) => [g.id, g])),
+    dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
     colorByGroup: options.color,
     showCableLabels: options.cableLabels,
     showWallLengths: !!options.wallLengths,

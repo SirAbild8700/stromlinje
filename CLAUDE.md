@@ -35,6 +35,11 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Udvendige mål kan angives; så beregnes ydervæggen.
   - Forskelle lægges på indervæggene. Kendte vægtykkelser (og ydervæggen) kan låses.
   - L-formede rum skal kunne laves.
+- **Lavvolt** (besluttet nov. 2026): ejeren har en 24 V DC-forsyning til egne sensorer.
+  - Forsyningerne sidder i tavlen (DIN-skinne).
+  - Tjek: belastning, spændingsfald, adskillelse fra 230 V og materialeliste.
+  - Både færdige sensortyper og et fælles "egen enhed"-symbol.
+  - Forbindelser til styring (ESP32/PLC …), til Shelly-indgange og datakabel (bus).
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -95,6 +100,13 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
     - Regelparametre ligger i tabellen 'regel-parametre' (RP-indeks).
   - `checklist.ts`: manuelle tjeklistepunkter med `when`-betingelse. Status gemmes i `project.checklist`.
   - Regler kan slås fra pr. projekt via `project.ruleOverrides`.
+- `src/calc/dc.ts`: lavvolt (v0.7).
+  - `Project.dcSupplies` (DcSupply: spænding, mærkestrøm, SELV/PELV, gruppe, tavle, DC-sikring, virkningsgrad).
+  - Enheder/kabler har `dcSupplyId`; sensorer har `controllerId` og `props.port/currentMa/minVoltageV`. Kabler kan have `bus`.
+  - Symboler med `lowVoltage` (kategori "Lavvolt og styring"); `controller` = styring. Placering giver aktiv forsyning (`editorStore.activeDcSupplyId`), ellers den eneste.
+  - `calcDcSupply`: korteste vej fra tavlen over forsyningens kabler, strøm pr. kabel = sum bagved, spænding = U − I·2ρL/A. `dcInputW` lægges til den fødende gruppes Ib.
+  - Tabeller 'lavvolt' (LV-indeks) og 'iz-lavvolt'. Regler 'lv-*' i rules.ts; `parallelLengthMm` finder nærføring til 230 V.
+  - Shelly Plus Uni og i4 DC er `lowVoltage`-produkter (værter: styring, sensor-*, dåse). Sensor som indgang på en 230 V-Shelly giver fejl.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

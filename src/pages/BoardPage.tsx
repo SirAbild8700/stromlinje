@@ -14,7 +14,12 @@ import { useEditor } from '../store/editorStore';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge, UnverifiedBanner, fmt } from './common';
 import { SingleLine } from './SingleLine';
-import { useGroupCalcs } from './useCalc';
+import { useDcCalcs, useGroupCalcs } from './useCalc';
+import { DcSupplyEditor } from '../panels/DcSupplies';
+import { newDcSupply } from '../model/defaults';
+import { LV, tablesFrom, useTables } from '../calc/tables';
+import type { CheckLevel } from '../calc/dimension';
+import { getSymbol } from '../symbols/library';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -152,6 +157,8 @@ export function BoardPage() {
           den samlede kabellængde bruges.
         </p>
       </section>
+
+      <DcSuppliesCard project={project} />
 
       {project.groups.length > 0 && (
         <section className="card">
@@ -373,5 +380,107 @@ function BoardPrint({ project, calcs }: { project: Project; calcs: Map<string, G
       </div>
       <p className="doc-note">Beregnet med Strømlinje efter DS/HD 60364. Tabelværdier og resultater skal vurderes af en fagperson.</p>
     </div>
+  );
+}
+
+/** Lavvolt-forsyninger i tavlen (fx 24 V DC på DIN-skinne). */
+function DcSuppliesCard({ project }: { project: Project }) {
+  const calcs = useDcCalcs();
+  const tv = useTables((s) => s.values);
+  const [open, setOpen] = useState<string | null>(null);
+  const supplies = project.dcSupplies ?? [];
+  const T = tablesFrom({ values: tv, verified: {} });
+  const warnPct = T.get('lavvolt').values[LV.loadWarnPct][0];
+  const maxDrop = T.get('lavvolt').values[LV.maxDropPct][0];
+  const devName = (id: string) => {
+    for (const s of project.sheets) {
+      const d = s.devices.find((x) => x.id === id);
+      if (d) return d.label || getSymbol(d.symbolId).name;
+    }
+    return '?';
+  };
+  const add = () => {
+    const x = newDcSupply(supplies);
+    useProject.getState().mutate((d) => void (d.dcSupplies ??= []).push(x));
+    setOpen(x.id);
+  };
+  return (
+    <section className="card" data-testid="dc-card">
+      <div className="section-head">
+        <h3>Lavvolt-forsyninger</h3>
+        <button className="small" onClick={add}>
+          + Ny forsyning
+        </button>
+      </div>
+      {supplies.length === 0 ? (
+        <p className="muted">Ingen lavvolt-forsyninger. Tilføj fx en 24 V DC-strømforsyning, der sidder på DIN-skinne i tavlen.</p>
+      ) : (
+        <table className="grid-table groups-table">
+          <thead>
+            <tr>
+              <th>Navn</th>
+              <th>Forsyning</th>
+              <th>Fødes fra</th>
+              <th className="num">Last</th>
+              <th className="num">Enheder</th>
+              <th>Laveste spænding</th>
+              <th className="num">230 V-side</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {supplies.map((x) => {
+              const c = calcs.get(x.id)!;
+              const g = project.groups.find((y) => y.id === x.groupId);
+              const lowDrop = c.lowest ? ((x.outputV - c.lowest.voltageV!) / x.outputV) * 100 : 0;
+              const under = c.devices.some((d) => d.voltageV !== null && d.minV !== null && d.voltageV < d.minV);
+              const overCable = c.cables.some((r) => r.capacityA !== null && r.currentA > r.capacityA);
+              const unconnected = c.devices.filter((d) => d.voltageV === null).length;
+              let level: CheckLevel = 'ok';
+              if (c.loadPct > 100 || under || overCable) level = 'fejl';
+              else if (c.loadPct > warnPct || unconnected || !g || lowDrop > maxDrop) level = 'advarsel';
+              const isOpen = open === x.id;
+              return (
+                <Fragment key={x.id}>
+                  <tr className={'clickable' + (isOpen ? ' open' : '')} onClick={() => setOpen(isOpen ? null : x.id)}>
+                    <td>
+                      <span className="swatch inline" style={{ background: x.color }} /> <b>{x.name}</b>
+                    </td>
+                    <td>
+                      {fmt(x.outputV, 0)} V DC · {fmt(x.ratedA, 2)} A · {x.system}
+                      {x.fuseA ? ` · DC-sikring ${fmt(x.fuseA)} A` : ''}
+                    </td>
+                    <td>{g ? `${g.number} – ${g.name}` : <span className="muted">(ikke angivet)</span>}</td>
+                    <td className="num">
+                      {fmt(c.loadA, 2)} A ({fmt(c.loadPct, 0)} %)
+                    </td>
+                    <td className="num">
+                      {c.devices.length}
+                      {unconnected ? ` (${unconnected} ikke forbundet)` : ''}
+                    </td>
+                    <td>{c.lowest ? `${fmt(c.lowest.voltageV!, 2)} V ved ${devName(c.lowest.deviceId)} (${fmt(lowDrop, 1)} %)` : '–'}</td>
+                    <td className="num">{fmt(c.inputW, 0)} W</td>
+                    <td>
+                      <StatusBadge level={level} />
+                    </td>
+                  </tr>
+                  {isOpen && (
+                    <tr className="detail-row">
+                      <td colSpan={8}>
+                        <DcSupplyEditor supply={x} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <p className="muted small">
+        Spændingen regnes fra tavlen ud gennem forsyningens kabler (frem- og returleder). 230 V-side = største optagne effekt, som lægges til den
+        gruppe, der føder forsyningen. Detaljer står under Regeltjek → Lavvolt.
+      </p>
+    </section>
   );
 }

@@ -24,7 +24,8 @@ export type SymbolCategory =
   | 'Sikkerhed'
   | 'Varme og apparater'
   | 'Bad og vådrum'
-  | 'Smarthome';
+  | 'Smarthome'
+  | 'Lavvolt og styring';
 
 export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Stikkontakter',
@@ -36,6 +37,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Varme og apparater',
   'Bad og vådrum',
   'Smarthome',
+  'Lavvolt og styring',
 ];
 
 export interface SymbolDef {
@@ -52,7 +54,13 @@ export interface SymbolDef {
     ipRating?: string;
     powerW?: number;
     quantity?: number;
+    /** Lavvolt: strømforbrug (mA). */
+    currentMa?: number;
   };
+  /** Forsynes fra en lavvolt-forsyning (24 V DC m.fl.) i stedet for en 230 V-gruppe. */
+  lowVoltage?: boolean;
+  /** Styring (ESP32, PLC …), som sensorer kan tilsluttes. */
+  controller?: boolean;
   /** Kort label til materialeliste. */
   materialName?: string;
   /** Ikke el-materiel (fx bruser) – tages ikke med i materialelisten. */
@@ -100,6 +108,14 @@ const lampCross = (r: number, cy = 0): SymbolPrim[] => {
 const boxWithText = (text: string, w = 0.8, h = 0.6, size = 0.3): SymbolPrim[] => [
   { t: 'rect', x: -w / 2, y: -h / 2, w, h, fill: 'bg' },
   { t: 'text', x: 0, y: 0, text, size },
+];
+
+/** Lavvolt-enhed: afrundet kasse med tekst og en lille DC-markering. */
+const lvBox = (text: string, wall: boolean, w = 0.62, h = 0.44, size = 0.2): SymbolPrim[] => [
+  { t: 'rect', x: -w / 2, y: -h / 2, w, h, rx: 0.08, fill: 'bg' },
+  { t: 'text', x: 0, y: 0.01, text, size },
+  { t: 'path', d: `M ${-w / 2 + 0.06} ${-h / 2 + 0.06} L ${-w / 2 + 0.16} ${-h / 2 + 0.06} M ${-w / 2 + 0.06} ${-h / 2 + 0.1} L ${-w / 2 + 0.08} ${-h / 2 + 0.1} M ${-w / 2 + 0.11} ${-h / 2 + 0.1} L ${-w / 2 + 0.13} ${-h / 2 + 0.1} M ${-w / 2 + 0.15} ${-h / 2 + 0.1} L ${-w / 2 + 0.16} ${-h / 2 + 0.1}`, width: 0.02 },
+  ...(wall ? [{ t: 'path' as const, d: `M 0 ${h / 2} L 0 0.5` }] : []),
 ];
 
 const circleWithText = (text: string, r = 0.38, size = 0.32): SymbolPrim[] => [
@@ -797,6 +813,79 @@ const S: SymbolDef[] = [
     prims: circleWithText('M'),
     defaults: { quantity: 1 },
     materialName: 'Motor',
+  },
+
+  // Lavvolt og styring (24 V DC m.fl.)
+  {
+    id: 'sensor-pir',
+    name: 'Bevægelsessensor (PIR), lavvolt',
+    category: 'Lavvolt og styring',
+    wallMounted: false,
+    prims: lvBox('PIR', false),
+    defaults: { mountingHeightMm: 2400, quantity: 1, currentMa: 15 },
+    materialName: 'Bevægelsessensor 24 V',
+    lowVoltage: true,
+  },
+  {
+    id: 'sensor-temp',
+    name: 'Temperatur-/fugtsensor, lavvolt',
+    category: 'Lavvolt og styring',
+    wallMounted: true,
+    prims: lvBox('T/F', true),
+    defaults: { mountingHeightMm: 1500, quantity: 1, currentMa: 10 },
+    materialName: 'Temperatur-/fugtsensor',
+    lowVoltage: true,
+  },
+  {
+    id: 'sensor-door',
+    name: 'Dør-/vindueskontakt (magnetkontakt)',
+    category: 'Lavvolt og styring',
+    wallMounted: true,
+    prims: lvBox('MK', true),
+    defaults: { mountingHeightMm: 2000, quantity: 1, currentMa: 0 },
+    materialName: 'Magnetkontakt',
+    lowVoltage: true,
+  },
+  {
+    id: 'sensor-light',
+    name: 'Lyssensor, lavvolt',
+    category: 'Lavvolt og styring',
+    wallMounted: false,
+    prims: lvBox('LUX', false),
+    defaults: { mountingHeightMm: 2400, quantity: 1, currentMa: 10 },
+    materialName: 'Lyssensor',
+    lowVoltage: true,
+  },
+  {
+    id: 'sensor-water',
+    name: 'Vand-/lækagesensor, lavvolt',
+    category: 'Lavvolt og styring',
+    wallMounted: true,
+    prims: lvBox('VAND', true, 0.66, 0.44, 0.17),
+    defaults: { mountingHeightMm: 50, quantity: 1, currentMa: 10 },
+    materialName: 'Lækagesensor',
+    lowVoltage: true,
+  },
+  {
+    id: 'sensor-egen',
+    name: 'Egen enhed (sensor/aktuator), lavvolt',
+    category: 'Lavvolt og styring',
+    wallMounted: false,
+    prims: lvBox('S', false, 0.5, 0.44, 0.24),
+    defaults: { mountingHeightMm: 1500, quantity: 1, currentMa: 50 },
+    materialName: 'Egen sensor/enhed',
+    lowVoltage: true,
+  },
+  {
+    id: 'styring',
+    name: 'Styring (ESP32, Raspberry Pi, PLC …)',
+    category: 'Lavvolt og styring',
+    wallMounted: false,
+    prims: [...lvBox('STY', false, 0.8, 0.5, 0.2), { t: 'path', d: 'M -0.3 0.25 L -0.3 0.33 M -0.1 0.25 L -0.1 0.33 M 0.1 0.25 L 0.1 0.33 M 0.3 0.25 L 0.3 0.33', width: 0.03 }],
+    defaults: { mountingHeightMm: 1500, quantity: 1, currentMa: 100 },
+    materialName: 'Styring',
+    lowVoltage: true,
+    controller: true,
   },
 ];
 

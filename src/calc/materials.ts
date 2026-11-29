@@ -5,8 +5,8 @@ import type { ExtraMaterial, MaterialLineOverride, Project } from '../model/type
 import { getSymbol } from '../symbols/library';
 import { getProduct } from '../smart/catalog';
 
-export type MaterialCategory = 'Materiel' | 'Smarthome' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
-export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Smarthome', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
+export type MaterialCategory = 'Materiel' | 'Smarthome' | 'Lavvolt og styring' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
+export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Smarthome', 'Lavvolt og styring', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
 
 export interface MaterialLine {
   /** Stabil nøgle (bruges til rettelser og senere priser). */
@@ -36,6 +36,8 @@ interface Acc {
 
 const CLIP_METHODS = new Set(['kabelclips', 'sømclips', 'kabelbøjle', 'kabelbinder']);
 
+const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
+
 export function buildMaterials(project: Project, sheetId: string | null = null): MaterialLine[] {
   const acc = new Map<string, Acc>();
   const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '') => {
@@ -55,7 +57,8 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       const el = d.props.elNumber?.trim() ?? '';
       const name = d.props.productName?.trim() || sym.materialName || sym.name;
       const key = el ? `el:${el}` : `sym:${d.symbolId}:${name}`;
-      add(key, sym.category === 'Smarthome' ? 'Smarthome' : 'Materiel', name, 1, 'stk', sym.name, el);
+      const cat: MaterialCategory = sym.category === 'Smarthome' ? 'Smarthome' : sym.lowVoltage ? 'Lavvolt og styring' : 'Materiel';
+      add(key, cat, name, 1, 'stk', sym.name, el);
     }
     for (const d of sheet.devices)
       for (const m of d.smart ?? []) {
@@ -88,6 +91,12 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       else if (p.type === 'motorværn') add(`motor:${p.ratingA}`, 'Tavle', `Motorværn ${p.ratingA} A`, 1, 'stk', 'gruppe');
       if (!g.rcdUnitId && g.rcd.present && p.type !== 'RCBO')
         add(`rcd-egen:${g.rcd.ratingMa}:${g.rcd.type}`, 'Tavle', `Fejlstrømsafbryder ${g.rcd.ratingMa} mA type ${g.rcd.type}`, 1, 'stk', 'gruppe med egen RCD');
+    }
+    for (const x of project.dcSupplies ?? []) {
+      const el = x.elNumber?.trim() ?? '';
+      const name = x.productName?.trim() || `Strømforsyning ${fmtNum(x.outputV)} V DC ${fmtNum(x.ratedA)} A, DIN-skinne`;
+      add(el ? `el:${el}` : `psu:${name}`, 'Tavle', name, 1, 'stk', 'lavvolt-forsyning', el);
+      if (x.fuseA) add(`dcfuse:${x.fuseA}`, 'Tavle', `Sikring ${fmtNum(x.fuseA)} A til DC-side`, 1, 'stk', 'lavvolt-forsyning');
     }
     for (const r of project.rcdUnits ?? []) {
       add(`rcd:${r.ratingA}:${r.ratingMa}:${r.type}:${r.poles}`, 'Tavle', `Fejlstrømsafbryder ${r.ratingA} A ${r.ratingMa} mA type ${r.type} ${r.poles}-polet`, 1, 'stk', 'fejlstrømsafbryder');

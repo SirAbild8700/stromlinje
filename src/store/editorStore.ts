@@ -81,7 +81,9 @@ interface EditorState {
   view3d: View3DOptions;
   section: Section;
   /** Vælg et symbol på tegningen til en smarthome-kanal eller -indgang. */
-  smartPick: { hostId: string; moduleId: string; target: 'last' | 'indgang'; index: number } | null;
+  smartPick: { hostId: string; moduleId: string; target: 'last' | 'indgang' | 'styring' | 'sensor'; index: number } | null;
+  /** Lavvolt-forsyning, som nye lavvolt-symboler og -kabler får. */
+  activeDcSupplyId: string | null;
 
   setTool: (tool: ToolId) => void;
   setSelection: (sel: ItemRef[]) => void;
@@ -137,6 +139,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   viewMode: '2d',
   section: 'tegning',
   smartPick: null,
+  activeDcSupplyId: null,
   view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true },
 
   setTool: (tool) => {

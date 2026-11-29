@@ -6,6 +6,8 @@ export interface CablePreset {
   spec: CableSpec;
 }
 
+const lv = (type: string, cores: number, cs: number): CableSpec => ({ type, cores, crossSectionMm2: cs, hasEarth: false, conductor: 'Cu', kind: 'svagstrøm' });
+
 const power = (type: string, cores: number, cs: number, hasEarth = true): CableSpec => ({
   type,
   cores,
@@ -49,11 +51,22 @@ export const CABLE_PRESETS: CablePreset[] = [
     label: 'Svagstrøm 2x0,8',
     spec: { type: 'Svagstrøm', cores: 2, crossSectionMm2: 0.5, hasEarth: false, conductor: 'Cu', kind: 'svagstrøm' },
   },
+  // Lavvolt (24 V DC) og bus
+  { id: 'liyy-2x0.5', label: 'LiYY 2x0,5 (24 V)', spec: lv('LiYY', 2, 0.5) },
+  { id: 'liyy-2x0.75', label: 'LiYY 2x0,75 (24 V)', spec: lv('LiYY', 2, 0.75) },
+  { id: 'liyy-4x0.5', label: 'LiYY 4x0,5 (24 V + signal)', spec: lv('LiYY', 4, 0.5) },
+  { id: 'liycy-4x0.5', label: 'LiYCY 4x0,5 skærmet (24 V + RS485)', spec: lv('LiYCY', 4, 0.5) },
+  { id: 'h05vv-f-2x1.5', label: 'H05VV-F 2x1,5 (24 V, lange føringer)', spec: lv('H05VV-F', 2, 1.5) },
+  { id: 'jysty-2x2x0.8', label: 'J-Y(St)Y 2x2x0,8 (bus)', spec: { ...lv('J-Y(St)Y', 4, 0.5), kind: 'data' } },
 ];
 
-export const CABLE_TYPES = ['PVIK', 'NOIKLX', 'H07V-U', 'H07V-K', 'H07RN-F', 'N1XV', 'NYM-J', 'PFXP', 'Cat6 U/UTP', 'Coax', 'Svagstrøm'];
+export const CABLE_TYPES = ['PVIK', 'NOIKLX', 'H07V-U', 'H07V-K', 'H07RN-F', 'N1XV', 'NYM-J', 'PFXP', 'Cat6 U/UTP', 'Coax', 'Svagstrøm', 'LiYY', 'LiYCY', 'H05VV-F', 'J-Y(St)Y'];
 
-export const CROSS_SECTIONS = [0.25, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120];
+export const BUS_TYPES = ['1-Wire', 'RS485/Modbus', 'I2C', 'CAN', 'Ethernet', 'Digitalt signal', 'Analogt signal', 'Andet'] as const;
+
+export const CONTROLLER_TYPES = ['ESP32', 'ESP8266', 'Arduino', 'Raspberry Pi', 'PLC', 'Shelly Plus Uni', 'Andet'];
+
+export const CROSS_SECTIONS = [0.14, 0.25, 0.34, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120];
 
 export const CABLE_ROUTINGS: CableRouting[] = [
   'skjult i væg',

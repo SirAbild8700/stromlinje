@@ -12,6 +12,7 @@ export type ChecklistArea =
   | 'Jordkabler'
   | 'Særlige installationer'
   | 'Smarthome'
+  | 'Lavvolt (SELV/PELV)'
   | 'Bolig'
   | 'Ændringer af eksisterende installation'
   | 'Verifikation';
@@ -30,6 +31,7 @@ const hasSymbol = (p: Project, pred: (id: string) => boolean) => p.sheets.some((
 const hasRoom = (p: Project, t: string) => p.sheets.some((s) => s.rooms.some((r) => r.type === t));
 const isDwelling = (p: Project) => (p.settings.building?.kind ?? 'enfamiliehus') !== 'andet';
 const isChange = (p: Project) => p.settings.building?.installation === 'ændring';
+const hasLv = (p: Project) => (p.dcSupplies?.length ?? 0) > 0 || p.sheets.some((s) => s.devices.some((d) => d.dcSupplyId));
 const hasSmart = (p: Project) => p.sheets.some((s) => s.devices.some((d) => (d.smart?.length ?? 0) > 0 || d.symbolId.startsWith('smart-')));
 
 export const CHECKLIST: ChecklistItem[] = [
@@ -85,6 +87,15 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: 'smart-net', area: 'Smarthome', text: 'Wi-Fi-dækningen er god ved alle Shelly-moduler, og Zigbee-nettet har nok strømforsynede enheder til at nå alle enheder.', ref: '—', when: hasSmart },
   { id: 'smart-ct', area: 'Smarthome', text: 'Strømtransformere til energimåling sidder om den rigtige leder og vender rigtigt, og de kan ikke berøres i tavlen.', ref: 'Producentens vejledning; BEK 1082 § 6', when: (p) => p.sheets.some((s) => s.devices.some((d) => d.smart?.some((m) => m.productId.includes('em')))) },
 
+  // Lavvolt (SELV/PELV)
+  { id: 'lv-kilde', area: 'Lavvolt (SELV/PELV)', text: 'Lavvolt-forsyningerne er sikkerhedstransformere eller strømforsyninger med sikker adskillelse (fx mærket EN 61558-2-6 eller EN 61558-2-16).', ref: 'DS/HD 60364-4-41, 414.3', when: hasLv },
+  { id: 'lv-tavle', area: 'Lavvolt (SELV/PELV)', text: 'I tavlen er lavvoltledere og -klemmer adskilt fra 230 V (egen klemrække, skillevæg eller ledere isoleret for 230 V), også ved relæer og moduler med begge spændinger.', ref: 'DS/HD 60364-4-41, 414.4.1 og 414.4.2', when: hasLv },
+  { id: 'lv-daaser', area: 'Lavvolt (SELV/PELV)', text: 'Lavvoltkabler og 230 V-kabler deler ikke dåser, rør eller kanaler – eller lavvoltkablerne har kappe og isolation for 230 V, eller der er skillevæg.', ref: 'DS/HD 60364-4-41, 414.4.2; DS/HD 60364-5-52, 528.1', when: hasLv },
+  { id: 'lv-jord', area: 'Lavvolt (SELV/PELV)', text: 'SELV-kredse er ikke forbundet til jord eller beskyttelsesleder (heller ikke udsatte dele). PELV-kredse er jordet som planlagt.', ref: 'DS/HD 60364-4-41, 414.4.1 og 414.4.4', when: hasLv },
+  { id: 'lv-overstroem', area: 'Lavvolt (SELV/PELV)', text: 'DC-siden er beskyttet mod overbelastning: forsyningens strømbegrænsning eller en DC-sikring passer til det tyndeste kabel.', ref: 'DS/HD 60364-4-43, 433.1', when: hasLv },
+  { id: 'lv-maerkning', area: 'Lavvolt (SELV/PELV)', text: 'Lavvolt-forsyningerne er mærket i tavlen (navn, spænding, hvad de forsyner) og står i gruppefortegnelsen under den gruppe, der føder dem.', ref: 'BEK 1082 §§ 30 og 36', when: hasLv },
+  { id: 'lv-stik', area: 'Lavvolt (SELV/PELV)', text: 'Eventuelle stik til lavvoltkredsene kan ikke sættes i stikkontakter til andre spændinger, og SELV-stik har ingen jordkontakt.', ref: 'DS/HD 60364-4-41, 414.4.3', when: hasLv },
+
   // Bolig
   { id: 'bolig-placering', area: 'Bolig', text: 'Beskyttelsesudstyret sidder i den bolig, det hører til (eller i et rum, der hører til boligen, uden adgang via fællesarealer).', ref: 'BEK 1082 § 55, stk. 1 og 3', when: isDwelling },
   { id: 'bolig-pe', area: 'Bolig', text: 'Beskyttelseslederen er ført frem til transportabelt stikkontakttilsluttet klasse I-materiel (krav i boliger opført efter 1. juli 2017).', ref: 'BEK 1082 § 54', when: isDwelling },
@@ -109,6 +120,7 @@ export const CHECKLIST_AREAS: ChecklistArea[] = [
   'Jordkabler',
   'Særlige installationer',
   'Smarthome',
+  'Lavvolt (SELV/PELV)',
   'Bolig',
   'Ændringer af eksisterende installation',
   'Verifikation',

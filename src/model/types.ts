@@ -32,7 +32,35 @@ export interface Project {
   checklist?: Record<string, ChecklistEntry>;
   /** Regler, der er slået fra for dette projekt (med begrundelse). */
   ruleOverrides?: Record<string, { disabled: boolean; reason?: string }>;
+  /** Lavvolt-forsyninger (fx 24 V DC på DIN-skinne i tavlen). */
+  dcSupplies?: DcSupply[];
 }
+
+/** En lavvolt-strømforsyning (SELV/PELV) i tavlen, fx 24 V DC. */
+export interface DcSupply {
+  id: Id;
+  /** Betegnelse i tavlen, fx "PSU1". */
+  name: string;
+  /** Udgangsspænding (V DC). */
+  outputV: number;
+  /** Mærkestrøm på udgangen (A). */
+  ratedA: number;
+  color: string;
+  /** 230 V-gruppen, der føder forsyningen. */
+  groupId?: Id;
+  /** Tavlesymbolet, forsyningen sidder i (hvis der er flere tavler). */
+  boardDeviceId?: Id;
+  system: 'SELV' | 'PELV';
+  /** Sikring på DC-siden (A), hvis der er en. */
+  fuseA?: number;
+  /** Virkningsgrad (0–1) til belastningen på 230 V-siden. Standard 0,88. */
+  efficiency?: number;
+  elNumber?: string;
+  productName?: string;
+  notes?: string;
+}
+
+export type BusType = '1-Wire' | 'RS485/Modbus' | 'I2C' | 'CAN' | 'Ethernet' | 'Digitalt signal' | 'Analogt signal' | 'Andet';
 
 export interface RcdUnit {
   id: Id;
@@ -283,6 +311,10 @@ export interface Device {
   props: DeviceProps;
   /** Smarthome-moduler, der sidder i/bag symbolet (fx Shelly bag en afbryder). */
   smart?: SmartModule[];
+  /** Lavvolt: forsyningen, symbolet får strøm fra. */
+  dcSupplyId?: Id;
+  /** Lavvolt: styringen (fx ESP32/PLC), sensoren er tilsluttet. */
+  controllerId?: Id;
 }
 
 export interface SmartChannel {
@@ -327,6 +359,14 @@ export interface DeviceProps {
   ratedCurrentA?: number;
   /** Forsynet ved SELV/PELV (ekstra lav spænding). */
   selv?: boolean;
+  /** Lavvolt: strømforbrug (mA) ved forsyningsspændingen. */
+  currentMa?: number;
+  /** Lavvolt: mindste driftsspænding (V). */
+  minVoltageV?: number;
+  /** Lavvolt: indgang/port på styringen, fx "GPIO4" eller "DI3". */
+  port?: string;
+  /** Styring: type, fx ESP32, Raspberry Pi eller PLC. */
+  controllerType?: string;
 }
 
 export type CableRouting =
@@ -401,6 +441,10 @@ export interface Cable {
   burialDepthMm?: number;
   /** Jordkabel: mekanisk beskyttelse/markering – BEK 1082 § 41. */
   groundProtection?: 'rør' | 'U-profil' | 'dækplade' | 'markeringsbånd' | 'ingen';
+  /** Lavvolt: kablet fører strøm fra denne forsyning. */
+  dcSupplyId?: Id;
+  /** Lavvolt: bus/signal i kablet. */
+  bus?: BusType;
   label: string;
   notes?: string;
 }

@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.7.0 – lavvolt (24 V DC), sensorer og styringer
+
+- **Lavvolt-forsyninger i tavlen:** opret fx en 24 V DC-strømforsyning på DIN-skinne under Grupper → Lavvolt-forsyninger eller på Tavle-siden. Angiv spænding, mærkestrøm, SELV/PELV, DC-sikring, den 230 V-gruppe den fødes fra, EL-nr. og produkt.
+- **Nye symboler (Lavvolt og styring):** bevægelsessensor (PIR), temperatur/fugt, dør-/vindueskontakt, lyssensor, vand-/lækagesensor, egen enhed og styring (ESP32, Raspberry Pi, PLC …). Hver enhed har strømforbrug (mA) og mindste driftsspænding.
+- **Kabler:** nye kabeltyper til 24 V og bus (LiYY, LiYCY, H05VV-F, J-Y(St)Y). Kablerne får forsyningen, og der kan angives bus/signal (1-Wire, RS485/Modbus, I2C, CAN …).
+- **Forbindelser:** sensorer tilsluttes en styring med port/pin (fx GPIO4), og forbindelserne vises som stiplede linjer. Sensorer kan også være indgang på en Shelly – nye lavvolt-moduler: Shelly Plus Uni og Shelly i4 DC.
+- **Beregning:** belastning pr. forsyning, strøm i hvert kabel og spænding ved hver enhed (også når enhederne sidder i kæde). Forsyningens effekt lægges til den 230 V-gruppe, der føder den.
+- **Regeltjek, ny gruppe "Lavvolt (SELV/PELV)":** forsyning og tilslutning, belastning, spænding ved enhederne, kablernes strømværdi (mod forsyningens strøm eller DC-sikring) og adskillelse fra 230 V (kabler, der ligger tæt i samme rør/kanal). Lavvoltsensorer på en 230 V-indgang (fx Shelly i4) giver fejl. Lavvolt-enheder i baderummet tjekkes efter grænserne for DC.
+- **Tjekliste:** syv nye punkter om sikkerhedstransformer, adskillelse i tavle og dåser, jording af SELV/PELV, overstrøm, mærkning og stik.
+- **Materialeliste:** ny kategori "Lavvolt og styring"; forsyninger og DC-sikringer kommer under Tavle.
+- **Tabelværdier:** nye tabeller for lavvolt (resistivitet, grænse for spændingsfald, nærføring) og vejledende strømværdier for tynde ledere.
+
 ## 0.6.0 – rumplan ud fra indvendige mål
 
 - **Nyt værktøj Rumplan (P):**

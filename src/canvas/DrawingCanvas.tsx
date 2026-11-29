@@ -197,11 +197,12 @@ export function DrawingCanvas() {
       zoom: viewport.zoom,
       settings: project.settings,
       groups: new Map(project.groups.map((g) => [g.id, g])),
+    dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
       colorByGroup,
       showCableLabels,
       showWallLengths,
     }),
-    [viewport.zoom, project.settings, project.groups, colorByGroup, showCableLabels, showWallLengths],
+    [viewport.zoom, project.settings, project.groups, project.dcSupplies, colorByGroup, showCableLabels, showWallLengths],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

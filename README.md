@@ -64,6 +64,12 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Tjekliste** til det, der ikke kan ses på tegningen.
 - Udskrift/PDF af det hele.
 
+## Lavvolt (24 V DC), sensorer og styringer
+
+- Lavvolt-forsyninger i tavlen (fx 24 V DC på DIN-skinne) med spænding, mærkestrøm, SELV/PELV og den gruppe, der føder dem.
+- Symboler for sensorer (bevægelse, temperatur/fugt, dør/vindue, lys, vand) og egne enheder, plus styringer (ESP32, Raspberry Pi, PLC).
+- Programmet regner belastning og spænding ved hver sensor og tjekker kablerne og adskillelsen fra 230 V.
+
 ## Smarthome
 
 - Shelly (indbygning, Pro DIN og energimålere), Zigbee-moduler og Hue/IKEA-pærer kan lægges i symbolerne.

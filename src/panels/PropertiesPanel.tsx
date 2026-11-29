@@ -35,6 +35,7 @@ import { SYMBOL_CATEGORIES, SYMBOLS, getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 import { SmartSection } from './SmartSection';
+import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
 
 type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions';
 const COLL: Record<ItemKind, Coll> = {
@@ -178,6 +179,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
   const symbolId = common(items, (d) => d.symbolId);
   const sym = symbolId ? getSymbol(symbolId) : null;
   const connected = sheet.cables.filter((c) => items.some((d) => d.id === c.fromDeviceId || d.id === c.toDeviceId));
+  const lowVoltage = items.every((d) => getSymbol(d.symbolId).lowVoltage || d.dcSupplyId);
   return (
     <>
       {sym && (
@@ -210,9 +212,11 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           ))}
         </select>
       </Field>
-      <Field label="Gruppe">
-        <GroupSelect value={common(items, (d) => d.groupId) ?? undefined} onChange={(g) => up((d) => void (d.groupId = g))} />
-      </Field>
+      {!lowVoltage && (
+        <Field label="Gruppe">
+          <GroupSelect value={common(items, (d) => d.groupId) ?? undefined} onChange={(g) => up((d) => void (d.groupId = g))} />
+        </Field>
+      )}
       <Field label="Betegnelse" hint="Vises ved symbolet, fx 'S1' eller 'Køkken'">
         <TextInput value={common(items, (d) => d.label) ?? ''} onChange={(v) => up((d) => void (d.label = v))} />
       </Field>
@@ -284,9 +288,10 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           </Field>
         </div>
       )}
-      {symbolId && !symbolId.startsWith('stik-') && (
+      {symbolId && !symbolId.startsWith('stik-') && !lowVoltage && (
         <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
       )}
+      {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
       {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
       <Section title="Produkt (til materialeliste)">
         <Field label="EL-nummer">
@@ -325,11 +330,15 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const one = items.length === 1 ? lengths[0] : null;
   const routing = common(items, (c) => c.routing);
   const fastening = common(items, (c) => c.fastening.method);
+  const lowVoltage = items.every((c) => c.dcSupplyId || c.bus || c.spec.kind === 'svagstrøm' || c.spec.kind === 'data');
   return (
     <>
-      <Field label="Gruppe">
-        <GroupSelect value={common(items, (c) => c.groupId) ?? undefined} onChange={(g) => up((c) => void (c.groupId = g))} />
-      </Field>
+      {!items.every((c) => c.dcSupplyId) && (
+        <Field label="Gruppe">
+          <GroupSelect value={common(items, (c) => c.groupId) ?? undefined} onChange={(g) => up((c) => void (c.groupId = g))} />
+        </Field>
+      )}
+      {lowVoltage && <LowVoltageCableSection items={items} />}
       <Section title="Kabel">
         <Field label="Standardkabel">
           <select

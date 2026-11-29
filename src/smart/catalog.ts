@@ -35,6 +35,8 @@ export interface SmartProduct {
   ctCount?: number;
   ctMaxA?: number;
   phases?: 1 | 3;
+  /** Forsynes fra en lavvolt-forsyning (fx 12–24 V DC) – indgangene er lavvolt. */
+  lowVoltage?: boolean;
   note?: string;
 }
 
@@ -47,6 +49,8 @@ const P: SmartProduct[] = [
   { id: 'shelly-2pm', name: 'Shelly 2PM (Gen3/Gen4)', brand: 'Shelly', kind: 'relæ', mount: 'indbygning', radio: 'Wi-Fi', outputs: 2, inputs: 2, maxA: 10, totalA: 16, needsNeutral: true, powerMetering: true, note: 'Kan også styre rullegardin/persienne.' },
   { id: 'shelly-1l', name: 'Shelly 1L Gen3 (uden nul)', brand: 'Shelly', kind: 'relæ', mount: 'indbygning', radio: 'Wi-Fi', outputs: 1, inputs: 2, maxA: 4.1, needsNeutral: false, powerMetering: false, note: 'Kræver minimumsbelastning eller bypass ved små LED-laster.' },
   { id: 'shelly-dimmer', name: 'Shelly Dimmer Gen3', brand: 'Shelly', kind: 'dimmer', mount: 'indbygning', radio: 'Wi-Fi', outputs: 1, inputs: 2, maxW: 200, ledMaxW: 110, needsNeutral: true, powerMetering: true },
+  { id: 'shelly-plus-uni', name: 'Shelly Plus Uni (lavvolt, 2 indgange, 1-Wire)', brand: 'Shelly', kind: 'indgange', mount: 'indbygning', radio: 'Wi-Fi', outputs: 0, inputs: 2, needsNeutral: false, powerMetering: false, lowVoltage: true, note: 'Forsynes med lavvolt DC (tjek spændingsområdet i databladet). Har også 1-Wire/DHT22 og analog indgang. Udgangene er små potentialfri kontakter.' },
+  { id: 'shelly-i4-dc', name: 'Shelly i4 DC (4 indgange, lavvolt)', brand: 'Shelly', kind: 'indgange', mount: 'indbygning', radio: 'Wi-Fi', outputs: 0, inputs: 4, needsNeutral: false, powerMetering: false, lowVoltage: true, note: 'Forsynes med lavvolt DC (tjek spændingsområdet i databladet).' },
   { id: 'shelly-i4', name: 'Shelly i4 Gen3 (4 indgange)', brand: 'Shelly', kind: 'indgange', mount: 'indbygning', radio: 'Wi-Fi', outputs: 0, inputs: 4, needsNeutral: true, powerMetering: false },
   // Shelly Pro – DIN
   { id: 'shelly-pro-1pm', name: 'Shelly Pro 1PM', brand: 'Shelly', kind: 'relæ', mount: 'din', radio: 'Wi-Fi', outputs: 1, inputs: 2, maxA: 16, needsNeutral: true, powerMetering: true },
@@ -157,9 +161,11 @@ export function getProduct(id: string, overrides: Record<string, ProductOverride
 const LAMP_HOSTS = ['lampe', 'lampe-vaeg', 'spot', 'lampe-ude', 'armatur-led', 'noedlys'];
 const INWALL_HOSTS = ['afb-', 'lampe', 'spot', 'armatur-led', 'daase', 'stik-', 'emhaette', 'ventilator', 'varmepanel', 'termostat', 'vandvarmer', 'shaver', 'ringetryk'];
 const DIN_HOSTS = ['tavle', 'tavle-under'];
+const LV_HOSTS = ['styring', 'sensor-', 'daase'];
 
 export function productsForHost(symbolId: string): SmartProduct[] {
   return P.filter((p) => {
+    if (p.lowVoltage) return LV_HOSTS.some((h) => symbolId === h || symbolId.startsWith(h));
     if (p.mount === 'din') return DIN_HOSTS.includes(symbolId);
     if (p.mount === 'pære') return LAMP_HOSTS.includes(symbolId);
     return INWALL_HOSTS.some((h) => symbolId === h || symbolId.startsWith(h));
@@ -168,12 +174,12 @@ export function productsForHost(symbolId: string): SmartProduct[] {
 
 /** Symboler, en kanal kan styre. */
 export function isControllableLoad(symbolId: string): boolean {
-  return !symbolId.startsWith('afb-') && !['tavle', 'tavle-under', 'maaler', 'daase', 'daase-forgrening', 'potentialudligning', 'bruser', 'smart-kontakt', 'smart-hub', 'ringetryk'].includes(symbolId);
+  return !symbolId.startsWith('afb-') && !symbolId.startsWith('sensor-') && !['tavle', 'styring', 'tavle-under', 'maaler', 'daase', 'daase-forgrening', 'potentialudligning', 'bruser', 'smart-kontakt', 'smart-hub', 'ringetryk'].includes(symbolId);
 }
 
 /** Symboler, der kan være indgang (kontakt/tryk). */
 export function isSwitchInput(symbolId: string): boolean {
-  return symbolId.startsWith('afb-') || symbolId === 'ringetryk';
+  return symbolId.startsWith('afb-') || symbolId === 'ringetryk' || symbolId.startsWith('sensor-');
 }
 
 export function brandLetter(p: SmartProduct): string {

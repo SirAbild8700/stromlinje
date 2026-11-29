@@ -9,6 +9,7 @@ import type { Group } from '../model/types';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
+import { DcSuppliesSection } from './DcSupplies';
 
 function updateGroup(id: string, fn: (g: Draft<Group>) => void) {
   useProject.getState().mutate((d) => {
@@ -130,6 +131,7 @@ export function GroupsPanel() {
           );
         })}
       </ul>
+      <DcSuppliesSection />
     </div>
   );
 }

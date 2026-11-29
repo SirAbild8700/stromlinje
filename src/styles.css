@@ -1516,3 +1516,44 @@ button.link {
   padding: 6px 8px;
   line-height: 1.4;
 }
+
+/* Lavvolt */
+.dc-section {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.group-name small.bad {
+  color: #b42318;
+}
+.row-end {
+  display: flex;
+  justify-content: flex-end;
+}
+.lv-result {
+  margin: 0;
+  font-size: 12.5px;
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+}
+.lv-result.bad {
+  background: #fdecea;
+  color: #b42318;
+}
+.lv-sensors ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  font-size: 12.5px;
+}
+.lv-sensors li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  border-top: 1px solid var(--line);
+}

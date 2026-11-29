@@ -96,6 +96,7 @@ export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; 
           return <line key={d.id} x1={g.p1.x} y1={g.p1.y} x2={g.p2.x} y2={g.p2.y} stroke={SELECT} strokeOpacity={0.5} strokeWidth={8 / z} />;
         })}
       <SmartLinkLines sheet={sheet} selection={selection} />
+      <ControllerLinkLines sheet={sheet} selection={selection} />
       {handles.map((h, i) => (
         <rect
           key={i}
@@ -320,6 +321,35 @@ export function PlanOverlay({ sheet }: { sheet: Sheet }) {
             </g>
           );
         })}
+    </g>
+  );
+}
+
+/** Stiplede linjer mellem en valgt styring og dens sensorer (og omvendt). */
+function ControllerLinkLines({ sheet, selection }: { sheet: Sheet; selection: ItemRef[] }) {
+  const ctx = useRenderCtx();
+  const z = ctx.zoom;
+  const sel = new Set(selection.filter((r) => r.kind === 'device').map((r) => r.id));
+  if (sel.size === 0) return null;
+  const byId = new Map(sheet.devices.map((d) => [d.id, d]));
+  const pairs = sheet.devices.filter((d) => d.controllerId && (sel.has(d.id) || sel.has(d.controllerId)));
+  if (pairs.length === 0) return null;
+  return (
+    <g>
+      {pairs.map((s) => {
+        const c = byId.get(s.controllerId!);
+        if (!c) return null;
+        return (
+          <g key={s.id}>
+            <line x1={c.x} y1={c.y} x2={s.x} y2={s.y} stroke="#b4531f" strokeWidth={2 / z} strokeDasharray={`${3 / z} ${4 / z}`} />
+            {s.props.port && (
+              <text x={(c.x + s.x) / 2} y={(c.y + s.y) / 2 - 6 / z} fontSize={11 / z} fill="#b4531f" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                {s.props.port}
+              </text>
+            )}
+          </g>
+        );
+      })}
     </g>
   );
 }

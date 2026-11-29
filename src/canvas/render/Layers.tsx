@@ -6,7 +6,7 @@ import { openingGeometry, wallPolygons } from '../../model/walls';
 import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
 import { brandLetter, getProduct } from '../../smart/catalog';
-import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, groupColor, sw, useRenderCtx } from './context';
+import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, itemColor, sw, useRenderCtx } from './context';
 import { SymbolGlyph } from './SymbolGlyph';
 
 const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
@@ -207,7 +207,7 @@ export function CableShape({ cable: c, color, widthMul = 1 }: { cable: Cable; co
   const ctx = useRenderCtx();
   if (c.points.length < 2) return null;
   const w = sw(ctx, 16, 1.6) * widthMul;
-  const stroke = color ?? groupColor(ctx, c.groupId, DEFAULT_CABLE);
+  const stroke = color ?? itemColor(ctx, c, DEFAULT_CABLE);
   const d = c.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
   let label = null;
   if (ctx.showCableLabels && !color) {
@@ -261,10 +261,11 @@ export const DevicesLayer = memo(function DevicesLayer({ devices }: { devices: D
 export function DeviceShape({ device: d, color }: { device: Device; color?: string }) {
   const ctx = useRenderCtx();
   const size = ctx.settings.symbolSizeMm;
-  const stroke = color ?? groupColor(ctx, d.groupId, INK);
+  const stroke = color ?? itemColor(ctx, d, INK);
   const unit = sw(ctx, size * 0.055, 1.3) / size;
   const group = d.groupId ? ctx.groups.get(d.groupId) : undefined;
-  const tag = [group?.number, d.label].filter(Boolean).join(' · ');
+  const psu = d.dcSupplyId ? ctx.dcSupplies?.get(d.dcSupplyId) : undefined;
+  const tag = [psu?.name ?? group?.number, d.label].filter(Boolean).join(' · ');
   const ts = size * 0.4;
   return (
     <g>

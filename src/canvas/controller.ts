@@ -14,6 +14,7 @@ import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { isControllableLoad, isSwitchInput } from '../smart/catalog';
+import { isControllerSymbol, isLowVoltageSymbol } from '../calc/dc';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
 import { SIDE_NAME } from '../plan/actions';
@@ -435,6 +436,28 @@ export class ToolController {
     }
     const target = sheet.devices.find((d) => d.id === hit.id)!;
     const name = getSymbol(target.symbolId).name;
+    if (pick.target === 'styring' || pick.target === 'sensor') {
+      // Sensor ↔ styring
+      const wantController = pick.target === 'styring';
+      if (wantController ? !isControllerSymbol(target.symbolId) : !isLowVoltageSymbol(target.symbolId) || isControllerSymbol(target.symbolId)) {
+        this.setStatus(wantController ? `${name} er ikke en styring. Klik på en styring (STY).` : `${name} er ikke en lavvolt-enhed. Klik på en sensor.`);
+        return;
+      }
+      let added = true;
+      this.mutateSheet((s) => {
+        const sensor = s.devices.find((d) => d.id === (wantController ? pick.hostId : target.id));
+        const ctl = wantController ? target.id : pick.hostId;
+        if (!sensor) return;
+        if (!wantController && sensor.controllerId === ctl) {
+          sensor.controllerId = undefined;
+          added = false;
+        } else sensor.controllerId = ctl;
+      });
+      useEditor.getState().set({ smartPick: null });
+      useEditor.getState().setSelection([{ kind: 'device', id: pick.hostId }]);
+      this.setStatus(wantController ? `Tilsluttet ${name}.` : `${name} ${added ? 'er tilsluttet styringen' : 'er fjernet fra styringen'}.`);
+      return;
+    }
     if (pick.target === 'last' && !isControllableLoad(target.symbolId)) {
       this.setStatus(`${name} kan ikke styres af en kanal. Vælg fx en lampe eller et udtag.`);
       return;
@@ -976,13 +999,15 @@ export class ToolController {
       y,
       rotationDeg,
       mirrored: false,
-      groupId: ed.activeGroupId ?? undefined,
+      groupId: sym.lowVoltage ? undefined : (ed.activeGroupId ?? undefined),
+      dcSupplyId: sym.lowVoltage ? this.defaultDcSupply() : undefined,
       label: '',
       props: {
         mountingHeightMm: sym.defaults?.mountingHeightMm,
         ipRating: sym.defaults?.ipRating,
         powerW: sym.defaults?.powerW,
         quantity: sym.defaults?.quantity,
+        currentMa: sym.defaults?.currentMa,
       },
     };
   }
@@ -1029,6 +1054,14 @@ export class ToolController {
     );
   }
 
+  /** Aktiv lavvolt-forsyning – eller den eneste, hvis der kun er én. */
+  private defaultDcSupply(): string | undefined {
+    const list = this.proj.dcSupplies ?? [];
+    const a = this.ed.activeDcSupplyId;
+    if (a && list.some((x) => x.id === a)) return a;
+    return list.length === 1 ? list[0].id : undefined;
+  }
+
   private cableGroupId(toDeviceId?: string): string | undefined {
     const sheet = this.sheet;
     const g1 = this.fromDeviceId ? sheet?.devices.find((d) => d.id === this.fromDeviceId)?.groupId : undefined;
@@ -1065,6 +1098,23 @@ export class ToolController {
     const cable = newCable(pts, preset);
     cable.fromDeviceId = this.fromDeviceId;
     cable.toDeviceId = toDeviceId;
+    const kind = cable.spec.kind;
+    if (kind === 'svagstrøm' || kind === 'data') {
+      // Lavvolt-/signalkabel: forsyning i stedet for 230 V-gruppe.
+      const sheet = this.sheet;
+      const ends = [cable.fromDeviceId, toDeviceId].map((id) => sheet?.devices.find((d) => d.id === id)).filter((d): d is Device => !!d);
+      const lvEnd = ends.find((d) => d.dcSupplyId)?.dcSupplyId;
+      const anyLv = ends.some((d) => isLowVoltageSymbol(d.symbolId));
+      cable.dcSupplyId = kind === 'svagstrøm' ? (this.defaultDcSupply() ?? lvEnd) : anyLv ? (lvEnd ?? this.defaultDcSupply()) : undefined;
+      if (cable.dcSupplyId)
+        this.mutateSheet((s) => {
+          s.cables.push(cable);
+          for (const d of s.devices)
+            if ((d.id === cable.fromDeviceId || d.id === cable.toDeviceId) && isLowVoltageSymbol(d.symbolId) && !d.dcSupplyId) d.dcSupplyId = cable.dcSupplyId;
+        });
+      else this.mutateSheet((s) => void s.cables.push(cable));
+      return;
+    }
     cable.groupId = this.cableGroupId(toDeviceId);
     this.mutateSheet((s) => {
       s.cables.push(cable);

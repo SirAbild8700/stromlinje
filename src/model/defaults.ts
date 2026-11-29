@@ -1,6 +1,6 @@
 import { CABLE_PRESETS, GROUP_COLORS, ROUTING_DEFAULT_FASTENING, ROUTING_DEFAULT_METHOD } from './catalog';
 import { newId } from './ids';
-import type { Cable, Group, Point, Project, ProjectSettings, Sheet } from './types';
+import type { Cable, DcSupply, Group, Point, Project, ProjectSettings, Sheet } from './types';
 import { PROJECT_FORMAT_VERSION } from './types';
 
 export function defaultSettings(): ProjectSettings {
@@ -43,6 +43,7 @@ export function newProject(name = 'Nyt projekt'): Project {
     sheets: [newSheet('Stueetage')],
     groups: [],
     rcdUnits: [],
+    dcSupplies: [],
     materials: { overrides: {}, extra: [] },
     checklist: {},
     ruleOverrides: {},
@@ -62,6 +63,15 @@ export function newGroup(existing: Group[]): Group {
     rcd: { present: true, ratingMa: 30, type: 'A' },
     phase: 'L1',
   };
+}
+
+const DC_COLORS = ['#7b3fb3', '#0f8b7d', '#b4531f', '#3355aa', '#a03070'];
+
+export function newDcSupply(existing: DcSupply[]): DcSupply {
+  const used = new Set(existing.map((s) => s.name));
+  let n = existing.length + 1;
+  while (used.has(`PSU${n}`)) n++;
+  return { id: newId('psu'), name: `PSU${n}`, outputV: 24, ratedA: 2.5, color: DC_COLORS[(n - 1) % DC_COLORS.length], system: 'SELV', efficiency: 0.88 };
 }
 
 export function newCable(points: Point[], presetId = 'pvik-3g1.5'): Cable {

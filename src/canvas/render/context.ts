@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Group, ProjectSettings } from '../../model/types';
+import type { DcSupply, Group, ProjectSettings } from '../../model/types';
 
 export interface RenderCtx {
   mode: 'screen' | 'print';
@@ -7,6 +7,8 @@ export interface RenderCtx {
   zoom: number;
   settings: ProjectSettings;
   groups: Map<string, Group>;
+  /** Lavvolt-forsyninger (farve og navn på symboler og kabler). */
+  dcSupplies?: Map<string, DcSupply>;
   colorByGroup: boolean;
   showCableLabels: boolean;
   showWallLengths?: boolean;
@@ -34,6 +36,15 @@ export function sw(ctx: RenderCtx, mm: number, minPx = 1): number {
 export function groupColor(ctx: RenderCtx, groupId: string | undefined, fallback: string): string {
   if (!ctx.colorByGroup || !groupId) return fallback;
   return ctx.groups.get(groupId)?.color ?? fallback;
+}
+
+/** Farve for et symbol/kabel: lavvolt-forsyningens farve, ellers gruppens. */
+export function itemColor(ctx: RenderCtx, item: { groupId?: string; dcSupplyId?: string }, fallback: string): string {
+  if (ctx.colorByGroup && item.dcSupplyId) {
+    const s = ctx.dcSupplies?.get(item.dcSupplyId);
+    if (s) return s.color;
+  }
+  return groupColor(ctx, item.groupId, fallback);
 }
 
 export const ROOM_FILL: Record<string, string> = {

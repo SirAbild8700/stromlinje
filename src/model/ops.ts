@@ -139,6 +139,7 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
     if (c.fromDeviceId && devices.has(c.fromDeviceId)) c.fromDeviceId = undefined;
     if (c.toDeviceId && devices.has(c.toDeviceId)) c.toDeviceId = undefined;
   }
+  for (const d of sheet.devices) if (d.controllerId && devices.has(d.controllerId)) d.controllerId = undefined;
   // Fjern smarthome-forbindelser til slettede symboler.
   for (const d of sheet.devices)
     for (const m of d.smart ?? []) {
@@ -333,6 +334,7 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
   }
   // Smarthome-moduler: nye id'er; forbindelser til kopierede symboler følger med.
   for (const d of c.devices) {
+    if (d.controllerId) d.controllerId = devMap.get(d.controllerId) ?? d.controllerId;
     for (const m of d.smart ?? []) {
       m.id = newId('smart');
       for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.map((id) => devMap.get(id) ?? id);

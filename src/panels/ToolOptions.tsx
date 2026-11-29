@@ -27,7 +27,22 @@ export function ToolOptions() {
     })),
   );
   const groups = useProject((s) => s.project.groups);
+  const supplies = useProject((s) => s.project.dcSupplies);
+  const activeDc = useEditor((s) => s.activeDcSupplyId);
   const set = ed.set;
+  const dcSelect = (
+    <label className="opt">
+      Forsyning
+      <select value={activeDc ?? ''} onChange={(e) => set({ activeDcSupplyId: e.target.value || null })} onKeyDown={(e) => e.stopPropagation()} data-testid="dc-active">
+        <option value="">{supplies?.length === 1 ? `(${supplies[0].name})` : '(ingen)'}</option>
+        {(supplies ?? []).map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name} – {x.outputV} V DC
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const groupSelect = (
     <label className="opt">
       Gruppe
@@ -142,7 +157,8 @@ export function ToolOptions() {
           <span className="opt">
             <SymbolIcon symbolId={sym.id} size={24} /> {sym.name}
           </span>
-          {groupSelect}
+          {sym.lowVoltage ? dcSelect : groupSelect}
+          {sym.lowVoltage && !supplies?.length && <span className="opt-hint">Opret en lavvolt-forsyning under Grupper.</span>}
           <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer</span>
         </>
       );
@@ -161,7 +177,7 @@ export function ToolOptions() {
               ))}
             </select>
           </label>
-          {groupSelect}
+          {['svagstrøm', 'data'].includes(CABLE_PRESETS.find((p) => p.id === ed.activeCablePresetId)?.spec.kind ?? '') ? dcSelect : groupSelect}
           <label className="opt">
             <input type="checkbox" checked={ed.showCableLabels} onChange={(e) => set({ showCableLabels: e.target.checked })} /> Vis kabelbetegnelser
           </label>

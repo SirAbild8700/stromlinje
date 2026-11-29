@@ -3,6 +3,7 @@
  * Rene funktioner – bruges af tavlesiden, egenskabspanelet og tests.
  */
 import { cableLength } from '../model/cable';
+import { dcInputW } from './dc';
 import { cableSpecLabel } from '../model/catalog';
 import type { Cable, CircuitKind, Device, Group, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
@@ -281,7 +282,9 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   }
   const derivedKind = deriveCircuitKind(devices);
   const kind = g.circuitKind ?? derivedKind;
-  const powerW = devices.reduce((sum, d) => sum + (d.props.powerW ?? 0), 0);
+  // Lavvolt-forsyninger i tavlen, der fødes fra gruppen, regnes med deres største optagne effekt.
+  const psuW = (project.dcSupplies ?? []).filter((x) => x.groupId === g.id).reduce((sum, x) => sum + dcInputW(x), 0);
+  const powerW = devices.reduce((sum, d) => sum + (d.props.powerW ?? 0), 0) + psuW;
   const devicesWithPower = devices.filter((d) => d.props.powerW).length;
   const cosPhi = g.cosPhi ?? 1;
   const threePhase = g.phase === '3-faset';
