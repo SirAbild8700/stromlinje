@@ -21,6 +21,8 @@ import {
   cableSpecLabel,
 } from '../model/catalog';
 import { dist, formatMeters, formatNumber, polygonArea, polylineLength } from '../model/geometry';
+import { cableIz, insulationOf } from '../calc/dimension';
+import { tablesFrom, useTables } from '../calc/tables';
 import { OPENING_DEFAULTS, defaultRouteHeight, sheetElevation } from '../model/heights';
 import { clampOpeningsOnWall, syncCablesToDevice } from '../model/ops';
 import type { Cable, Device, Dimension, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
@@ -454,6 +456,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
           </Field>
         </div>
       </Section>
+      {items.length === 1 && items[0].spec.kind === 'stærkstrøm' && <CableIzInfo cable={items[0]} sheet={sheet} />}
       <Section title="Længde">
         {one ? (
           <table className="kv">
@@ -516,6 +519,65 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
       </Field>
       {items.length === 1 && <p className="muted small">Dobbeltklik på kablet for at indsætte et knækpunkt. Alt+klik på et knækpunkt fjerner det.</p>}
     </>
+  );
+}
+
+function CableIzInfo({ cable, sheet }: { cable: Cable; sheet: Sheet }) {
+  const groups = useProject((s) => s.project.groups);
+  const tables = useTables();
+  const g = groups.find((x) => x.id === cable.groupId);
+  const r = cableIz(cable, sheet.id, g, tablesFrom(tables));
+  const fmt = (n: number | null, d = 1) => (n === null ? '–' : n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const over = g && r.iz !== null && g.protection.type !== 'ingen' && g.protection.ratingA > r.iz;
+  return (
+    <Section title="Strømværdi">
+      <table className="kv">
+        <tbody>
+          <tr>
+            <td>
+              Iz₀ ({r.insulation}, {r.loaded} belastede, metode {r.method})
+            </td>
+            <td>{fmt(r.iz0)} A</td>
+          </tr>
+          <tr>
+            <td>Korrektion temp. × samlet × isolering</td>
+            <td>
+              {fmt(r.kTemp, 2)} × {fmt(r.kGroup, 2)} × {fmt(r.kInsulation, 2)}
+            </td>
+          </tr>
+          <tr className="total">
+            <td>Iz</td>
+            <td className={over ? 'warn' : undefined}>{fmt(r.iz)} A</td>
+          </tr>
+          {g && (
+            <tr>
+              <td>Gruppens sikring</td>
+              <td className={over ? 'warn' : undefined}>
+                {g.protection.ratingA} A{over ? ' – for stor!' : ''}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {r.notes.length > 0 && <p className="muted small">{r.notes.join(' ')}</p>}
+      <Field label="Isolation">
+        <Select
+          value={cable.spec.insulation ?? ''}
+          options={[
+            { value: '', label: `(automatisk: ${insulationOf({ ...cable, spec: { ...cable.spec, insulation: undefined } })})` },
+            { value: 'PVC', label: 'PVC (70 °C)' },
+            { value: 'XLPE', label: 'PEX/XLPE (90 °C)' },
+          ]}
+          onChange={(v) =>
+            updateItems<Cable>('cable', [cable.id], (c) => {
+              if (v) c.spec.insulation = v as 'PVC' | 'XLPE';
+              else delete c.spec.insulation;
+            })
+          }
+        />
+      </Field>
+      <p className="muted small">Tabelværdier fra DS/HD 60364-5-52 – se Tabelværdier for status.</p>
+    </Section>
   );
 }
 

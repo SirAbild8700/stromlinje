@@ -24,6 +24,41 @@ export interface Project {
   settings: ProjectSettings;
   sheets: Sheet[];
   groups: Group[];
+  /** Fælles fejlstrømsafbrydere i tavlen (fase 2). */
+  rcdUnits?: RcdUnit[];
+  /** Tilpasninger af materialelisten (fase 2). */
+  materials?: MaterialSettings;
+}
+
+export interface RcdUnit {
+  id: Id;
+  /** Betegnelse i tavlen, fx "RCD1". */
+  name: string;
+  ratingA: number;
+  ratingMa: number;
+  type: 'AC' | 'A' | 'F' | 'B';
+  poles: number;
+}
+
+export interface MaterialLineOverride {
+  elNumber?: string;
+  name?: string;
+  hidden?: boolean;
+}
+
+export interface ExtraMaterial {
+  id: Id;
+  elNumber: string;
+  name: string;
+  quantity: number;
+  unit: string;
+}
+
+export interface MaterialSettings {
+  /** Tilpasninger pr. automatisk linje (nøgle = linjens id). */
+  overrides: Record<string, MaterialLineOverride>;
+  /** Linjer tilføjet i hånden. */
+  extra: ExtraMaterial[];
 }
 
 export interface ProjectSettings {
@@ -205,6 +240,8 @@ export interface CableSpec {
   hasEarth: boolean;
   conductor: 'Cu' | 'Al';
   kind: 'stærkstrøm' | 'data' | 'antenne' | 'svagstrøm';
+  /** Isolationsmateriale (til strømværdi). Hvis undefined: udledes af kabeltypen. */
+  insulation?: 'PVC' | 'XLPE';
 }
 
 export interface CableFastening {
@@ -279,7 +316,17 @@ export interface Group {
   };
   phase: 'L1' | 'L2' | 'L3' | '3-faset' | '2-faset';
   notes?: string;
+  /** Kredsens art (bruges til spændingsfaldsgrænse og materialeliste). Hvis undefined: udledes af symbolerne. */
+  circuitKind?: CircuitKind;
+  /** Belastningsstrøm Ib angivet i hånden (A). Hvis undefined: beregnes af effekterne. */
+  designCurrentA?: number;
+  /** Effektfaktor (cos φ). Standard 1. */
+  cosPhi?: number;
+  /** Fælles fejlstrømsafbryder, som gruppen sidder under. */
+  rcdUnitId?: Id;
 }
+
+export type CircuitKind = 'belysning' | 'stikkontakter' | 'fast tilslutning' | 'motor' | 'varme' | 'andet';
 
 /** Alle elementtyper på et ark, til markering. */
 export type ItemKind = 'wall' | 'opening' | 'room' | 'device' | 'cable' | 'text' | 'dimension';

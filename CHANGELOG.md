@@ -1,5 +1,30 @@
 # Ændringer
 
+## 0.3.0 – fase 2: tavle, dimensionering og materialeliste
+
+- Nye sider øverst: **Tegning**, **Tavle**, **Materialeliste** og **Tabelværdier**.
+- **Tavle:**
+  - Forsyningsdata (system, U₀, Ze, stikledningssikring) og fælles fejlstrømsafbrydere (RCD), som grupperne kan sættes under.
+  - Gruppefortegnelse med beregning pr. gruppe:
+    - belastning Ib (angivet eller ud fra symbolernes effekt)
+    - strømværdi Iz for svageste kabel med korrektion for temperatur, samlet føring og varmeisolering
+    - kontrol af Ib ≤ In ≤ Iz
+    - spændingsfald fra tavlen til fjerneste symbol
+    - Zs, Ik,min og udkobling (Ia)
+    - advarsel ved stikkontakter uden RCD
+  - Hver kontrol viser tal, forklaring og henvisning til afsnit i DS/HD 60364.
+  - Enstregsskema genereres automatisk.
+  - Udskriv/PDF af gruppefortegnelse med enstregsskema.
+- **Materialeliste:**
+  - Lavet automatisk ud fra symboler, kabler (meter inkl. spild), tavlemateriel og clips beregnet ud fra fastgørelsesafstanden.
+  - EL-nr. og betegnelse kan rettes direkte, linjer kan skjules, og egne linjer kan tilføjes.
+  - CSV-eksport (til Excel og grossisternes hurtigbestilling) og udskrift/PDF. Kan vises for hele projektet eller ét ark.
+- **Tabelværdier:**
+  - Strømværdier, korrektionsfaktorer, udløsestrømme og parametre kan ses og rettes.
+  - Hver tabel markeres som verificeret, når den er tjekket mod standarden. Indtil da vises en advarsel på tavlesiden.
+- Kablets egenskaber viser strømværdien Iz og isolationsmaterialet (PVC/PEX).
+- Grupper har nu: kredsens art, belastning Ib, cos φ og valg af fælles RCD.
+
 ## 0.2.0 – 3D
 
 - Ny 3D-visning: vælg **2D**, **2D | 3D** (side om side) eller **3D** øverst til højre over tegningen.

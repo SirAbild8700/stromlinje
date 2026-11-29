@@ -3,6 +3,9 @@ import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/co
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
 import { parseProject, serializeProject } from './io/projectFile';
+import { BoardPage } from './pages/BoardPage';
+import { MaterialsPage } from './pages/MaterialsPage';
+import { TablesPage } from './pages/TablesPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { MenuBar } from './panels/MenuBar';
 import { RightPanel } from './panels/RightPanel';
@@ -26,6 +29,7 @@ export function App() {
   const dirty = useProject((s) => s.dirty);
   const fileName = useProject((s) => s.fileName);
   const viewMode = useEditor((s) => s.viewMode);
+  const section = useEditor((s) => s.section);
 
   // Opstart
   useEffect(() => {
@@ -100,7 +104,22 @@ export function App() {
   return (
     <div className="app">
       <MenuBar />
-      <div className="main">
+      {section === 'tavle' && (
+        <div className="main page-wrap">
+          <BoardPage />
+        </div>
+      )}
+      {section === 'materialer' && (
+        <div className="main page-wrap">
+          <MaterialsPage />
+        </div>
+      )}
+      {section === 'tabeller' && (
+        <div className="main page-wrap">
+          <TablesPage />
+        </div>
+      )}
+      <div className="main" style={section === 'tegning' ? undefined : { display: 'none' }}>
         <aside className="left-panel">
           <Toolbar />
           <SymbolPalette />
@@ -118,7 +137,7 @@ export function App() {
         </div>
         <RightPanel />
       </div>
-      <StatusBar />
+      {section === 'tegning' && <StatusBar />}
       <DialogHost />
       <HelpDialog />
       <PrintDialog />

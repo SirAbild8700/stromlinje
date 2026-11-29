@@ -63,6 +63,12 @@ export const platform = {
     return 'print';
   },
 
+  async saveText(content: string, suggestedName: string, ext: string): Promise<string | null> {
+    if (window.stromlinje) return window.stromlinje.saveText({ content, suggestedName, ext });
+    download(`${suggestedName}.${ext}`, content, ext === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
+    return suggestedName;
+  },
+
   async saveImage(dataUrl: string, suggestedName: string): Promise<string | null> {
     if (window.stromlinje) return window.stromlinje.saveImage({ dataUrl, suggestedName });
     const a = document.createElement('a');

@@ -65,6 +65,8 @@ export function installKeyboard(): () => void {
       return;
     }
     if (isTyping(e)) return;
+    // Tegnegenveje virker kun på tegnesiden.
+    if (ed.section !== 'tegning') return;
 
     const ctl = getController();
     if (ctl && ctl.keyDown(e)) {

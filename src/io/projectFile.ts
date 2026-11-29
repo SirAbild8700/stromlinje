@@ -27,6 +27,11 @@ export function parseProject(text: string): Project {
     ...data,
     settings: { ...def, ...(data.settings ?? {}), supply: { ...def.supply, ...(data.settings?.supply ?? {}) } },
     groups: Array.isArray(data.groups) ? data.groups : [],
+    rcdUnits: Array.isArray(data.rcdUnits) ? data.rcdUnits : [],
+    materials: {
+      overrides: data.materials?.overrides && typeof data.materials.overrides === 'object' ? data.materials.overrides : {},
+      extra: Array.isArray(data.materials?.extra) ? data.materials.extra : [],
+    },
     sheets: (Array.isArray(data.sheets) ? data.sheets : []).map((s: any) => ({
       walls: [],
       openings: [],

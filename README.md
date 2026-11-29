@@ -36,6 +36,20 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Gem løbende:** ikke-gemt arbejde gemmes jævnligt, så det kan gendannes efter et nedbrud.
 - **Udskriv/PDF** i A4/A3 med målestok, signaturforklaring og gruppeoversigt.
 
+## Tavle, beregning og materialeliste (fase 2)
+
+- **Tavle:**
+  - gruppefortegnelse med dimensionering pr. gruppe: Ib ≤ In ≤ Iz, spændingsfald, Zs/Ik og udkobling
+  - fælles fejlstrømsafbrydere og enstregsskema
+  - udskrift/PDF
+- **Materialeliste:**
+  - laves automatisk af tegningen og tavlen
+  - EL-nr. og betegnelser kan rettes, og egne linjer kan tilføjes
+  - CSV og PDF
+- **Tabelværdier:**
+  - værdierne fra DS/HD 60364, som beregningerne bruger
+  - de skal gennemgås og markeres som verificeret mod din egen udgave af standarden
+
 Tryk **F1** i programmet for at se alle tastaturgenveje.
 
 ## Plan
@@ -44,7 +58,7 @@ Tryk **F1** i programmet for at se alle tastaturgenveje.
 | --- | --- | --- |
 | 1 | Tegning | ✅ første version |
 | 1b | 3D-visning med redigering | ✅ v0.2 |
-| 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | planlagt |
+| 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | ✅ v0.3 |
 | 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | planlagt |
 | 4 | Priser: links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, manuelle priser, total, ordre delt pr. grossist | planlagt |
 | 5 | Dokumentation og tilbud | planlagt |

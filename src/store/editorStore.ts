@@ -28,6 +28,9 @@ export type RightPanelTab = 'egenskaber' | 'grupper' | 'projekt';
 
 export type ViewMode = '2d' | 'split' | '3d';
 
+/** Programmets hovedsider. */
+export type Section = 'tegning' | 'tavle' | 'materialer' | 'tabeller';
+
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */
   xray: boolean;
@@ -70,6 +73,7 @@ interface EditorState {
   showPrint: boolean;
   viewMode: ViewMode;
   view3d: View3DOptions;
+  section: Section;
 
   setTool: (tool: ToolId) => void;
   setSelection: (sel: ItemRef[]) => void;
@@ -120,6 +124,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   showHelp: false,
   showPrint: false,
   viewMode: '2d',
+  section: 'tegning',
   view3d: { xray: false, allFloors: false, rooms: true, labels: true },
 
   setTool: (tool) => {

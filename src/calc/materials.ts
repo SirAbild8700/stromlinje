@@ -1,0 +1,134 @@
+/** Materialeliste udledt af tegningen og tavlen. */
+import { cableLength } from '../model/cable';
+import { cableSpecLabel } from '../model/catalog';
+import type { ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
+import { getSymbol } from '../symbols/library';
+
+export type MaterialCategory = 'Materiel' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
+export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
+
+export interface MaterialLine {
+  /** Stabil nøgle (bruges til rettelser og senere priser). */
+  key: string;
+  category: MaterialCategory;
+  elNumber: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  /** Hvad linjen er beregnet ud fra. */
+  basis: string;
+  hidden: boolean;
+  extraId?: string;
+  /** Linjen er rettet i hånden (EL-nr eller navn). */
+  edited: boolean;
+}
+
+interface Acc {
+  key: string;
+  category: MaterialCategory;
+  elNumber: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  basis: Map<string, number>;
+}
+
+const CLIP_METHODS = new Set(['kabelclips', 'sømclips', 'kabelbøjle', 'kabelbinder']);
+
+export function buildMaterials(project: Project, sheetId: string | null = null): MaterialLine[] {
+  const acc = new Map<string, Acc>();
+  const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '') => {
+    let a = acc.get(key);
+    if (!a) {
+      a = { key, category, elNumber, name, quantity: 0, unit, basis: new Map() };
+      acc.set(key, a);
+    }
+    a.quantity += qty;
+    a.basis.set(basisLabel, (a.basis.get(basisLabel) ?? 0) + 1);
+  };
+  const sheets = project.sheets.filter((s) => !sheetId || s.id === sheetId);
+  for (const sheet of sheets) {
+    for (const d of sheet.devices) {
+      const sym = getSymbol(d.symbolId);
+      const el = d.props.elNumber?.trim() ?? '';
+      const name = d.props.productName?.trim() || sym.materialName || sym.name;
+      const key = el ? `el:${el}` : `sym:${d.symbolId}:${name}`;
+      add(key, 'Materiel', name, 1, 'stk', sym.name, el);
+    }
+    for (const c of sheet.cables) {
+      const label = cableSpecLabel(c.spec);
+      const len = cableLength(c, project.settings, sheet).totalMm / 1000;
+      add(`kabel:${label}:${c.spec.conductor}`, 'Kabler', label, len, 'm', 'kabel');
+      const f = c.fastening;
+      if (CLIP_METHODS.has(f.method) && (f.horizontalSpacingMm || f.verticalSpacingMm)) {
+        const l = cableLength(c, project.settings, sheet);
+        let n = 0;
+        if (f.horizontalSpacingMm) n += Math.ceil(l.planMm / f.horizontalSpacingMm) + 1;
+        if (f.verticalSpacingMm) n += Math.ceil(l.verticalMm / f.verticalSpacingMm);
+        else if (f.horizontalSpacingMm) n += Math.ceil(l.verticalMm / f.horizontalSpacingMm);
+        add(`fast:${f.method}:${label}`, 'Fastgørelse', `${f.method[0].toUpperCase()}${f.method.slice(1)} til ${label}`, n, 'stk', 'kabel');
+      }
+    }
+  }
+  if (!sheetId) {
+    for (const g of project.groups) {
+      const p = g.protection;
+      const poles = p.poles > 1 ? ` ${p.poles}-polet` : ' 1-polet';
+      if (p.type === 'MCB') add(`mcb:${p.curve}${p.ratingA}:${p.poles}`, 'Tavle', `Automatsikring ${p.curve}${p.ratingA}${poles}`, 1, 'stk', 'gruppe');
+      else if (p.type === 'RCBO')
+        add(`rcbo:${p.curve}${p.ratingA}:${p.poles}:${g.rcd.ratingMa}:${g.rcd.type}`, 'Tavle', `Kombiafbryder (RCBO) ${p.curve}${p.ratingA}${poles} ${g.rcd.ratingMa} mA type ${g.rcd.type}`, 1, 'stk', 'gruppe');
+      else if (p.type === 'smeltesikring') add(`fuse:${p.ratingA}:${p.curve}`, 'Tavle', `Smeltesikring ${p.ratingA} A ${p.curve || 'gG'}`, p.poles || 1, 'stk', 'gruppe');
+      else if (p.type === 'motorværn') add(`motor:${p.ratingA}`, 'Tavle', `Motorværn ${p.ratingA} A`, 1, 'stk', 'gruppe');
+      if (!g.rcdUnitId && g.rcd.present && p.type !== 'RCBO')
+        add(`rcd-egen:${g.rcd.ratingMa}:${g.rcd.type}`, 'Tavle', `Fejlstrømsafbryder ${g.rcd.ratingMa} mA type ${g.rcd.type}`, 1, 'stk', 'gruppe med egen RCD');
+    }
+    for (const r of project.rcdUnits ?? []) {
+      add(`rcd:${r.ratingA}:${r.ratingMa}:${r.type}:${r.poles}`, 'Tavle', `Fejlstrømsafbryder ${r.ratingA} A ${r.ratingMa} mA type ${r.type} ${r.poles}-polet`, 1, 'stk', 'fejlstrømsafbryder');
+    }
+  }
+  const overrides = project.materials?.overrides ?? {};
+  const lines: MaterialLine[] = [...acc.values()].map((a) => {
+    const o: MaterialLineOverride = overrides[a.key] ?? {};
+    const quantity = a.unit === 'm' ? Math.ceil(a.quantity) : a.quantity;
+    const basis = [...a.basis.entries()].map(([k, n]) => (a.unit === 'm' ? `${n} ${n === 1 ? 'kabel' : 'kabler'}` : `${n} × ${k}`)).join(', ');
+    return {
+      key: a.key,
+      category: a.category,
+      elNumber: o.elNumber ?? a.elNumber,
+      name: o.name ?? a.name,
+      quantity,
+      unit: a.unit,
+      basis,
+      hidden: !!o.hidden,
+      edited: o.elNumber !== undefined || o.name !== undefined,
+    };
+  });
+  if (!sheetId) {
+    for (const e of project.materials?.extra ?? []) lines.push(extraLine(e));
+  }
+  const order = (c: MaterialCategory) => MATERIAL_CATEGORIES.indexOf(c);
+  return lines.sort((a, b) => order(a.category) - order(b.category) || a.name.localeCompare(b.name, 'da'));
+}
+
+function extraLine(e: ExtraMaterial): MaterialLine {
+  return {
+    key: `extra:${e.id}`,
+    category: 'Andet',
+    elNumber: e.elNumber,
+    name: e.name,
+    quantity: e.quantity,
+    unit: e.unit,
+    basis: 'tilføjet i hånden',
+    hidden: false,
+    extraId: e.id,
+    edited: false,
+  };
+}
+
+/** CSV til regneark og grossisternes hurtigbestilling (semikolon, dansk Excel). */
+export function materialsCsv(lines: MaterialLine[]): string {
+  const q = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const rows = [['EL-nr', 'Betegnelse', 'Antal', 'Enhed', 'Kategori']];
+  for (const l of lines) if (!l.hidden) rows.push([l.elNumber, l.name, String(l.quantity).replace('.', ','), l.unit, l.category]);
+  return '﻿' + rows.map((r) => r.map(q).join(';')).join('\r\n') + '\r\n';
+}

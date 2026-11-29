@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { isElectron, platform } from '../platform/platform';
@@ -8,10 +8,26 @@ import { alertDialog } from '../ui/dialogs';
 import { NICE_SCALES, pageLayout, type PrintOptions } from './layout';
 import { PrintPage } from './PrintPages';
 
-const usePrintJob = create<{ job: PrintOptions | null; set: (j: PrintOptions | null) => void }>((set) => ({
+/** Udskrift af dokumentsider (tabeller), der flyder over flere sider. */
+export interface DocJob {
+  kind: 'doc';
+  name: string;
+  paper: 'A4' | 'A3';
+  landscape: boolean;
+  render: () => ReactNode;
+}
+
+type Job = (PrintOptions & { kind?: 'sheets' }) | DocJob;
+
+const usePrintJob = create<{ job: Job | null; set: (j: Job | null) => void }>((set) => ({
   job: null,
   set: (job) => set({ job }),
 }));
+
+/** Udskriv/gem som PDF en side med tabeller (gruppefortegnelse, materialeliste). */
+export function printDocument(job: Omit<DocJob, 'kind'>) {
+  usePrintJob.getState().set({ ...job, kind: 'doc' });
+}
 
 let lastOptions: Omit<PrintOptions, 'sheetIds'> = {
   paper: 'A3',
@@ -47,7 +63,7 @@ export function PrintDialog() {
     const { sheetIds: _ignored, ...rest } = o;
     lastOptions = rest;
     close();
-    usePrintJob.getState().set(o);
+    usePrintJob.getState().set({ ...o, kind: 'sheets' });
   };
 
   return (
@@ -138,7 +154,8 @@ export function PrintHost() {
     if (!job) return;
     const style = document.createElement('style');
     style.id = 'print-page-size';
-    style.textContent = `@page { size: ${job.paper} ${job.landscape ? 'landscape' : 'portrait'}; margin: 0; }`;
+    const margin = job.kind === 'doc' ? '12mm' : '0';
+    style.textContent = `@page { size: ${job.paper} ${job.landscape ? 'landscape' : 'portrait'}; margin: ${margin}; }`;
     document.head.appendChild(style);
     document.body.classList.add('printing');
     setReady(true);
@@ -171,8 +188,12 @@ export function PrintHost() {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       if (cancelled) return;
       try {
-        const sheetNames = project.sheets.filter((s) => job.sheetIds.includes(s.id)).map((s) => s.name);
-        const name = `${project.name} – ${sheetNames.length === 1 ? sheetNames[0] : 'el-tegning'}`;
+        let name: string;
+        if (job.kind === 'doc') name = job.name;
+        else {
+          const sheetNames = project.sheets.filter((s) => job.sheetIds.includes(s.id)).map((s) => s.name);
+          name = `${project.name} – ${sheetNames.length === 1 ? sheetNames[0] : 'el-tegning'}`;
+        }
         await platform.exportPdf(name, job.paper, job.landscape);
       } catch (e) {
         await alertDialog('Udskrift fejlede', String(e));
@@ -187,6 +208,7 @@ export function PrintHost() {
 
   const root = document.getElementById('print-root');
   if (!job || !root) return null;
+  if (job.kind === 'doc') return createPortal(<div className="print-doc">{job.render()}</div>, root);
   const sheets = project.sheets.filter((s) => job.sheetIds.includes(s.id));
   return createPortal(
     <>

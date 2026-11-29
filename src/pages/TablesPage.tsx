@@ -1,0 +1,132 @@
+import { useRef, useState } from 'react';
+import { DEFAULT_TABLES, getTable, isModified, useTables, type NumTable } from '../calc/tables';
+import { confirmDialog } from '../ui/dialogs';
+import { StatusBadge } from './common';
+
+export function TablesPage() {
+  const state = useTables();
+  const verifiedCount = DEFAULT_TABLES.filter((t) => state.verified[t.id]).length;
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h2>Tabelværdier til dimensionering</h2>
+      </div>
+      <div className="banner">
+        Værdierne er indtastet efter DS/HD 60364 (IEC 60364) så godt som muligt, men uden adgang til standardteksten. Gå dem igennem med din
+        udgave af standarden, ret dem hvor det er nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes på denne computer og gælder alle
+        projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b>
+      </div>
+      {DEFAULT_TABLES.map((t) => (
+        <TableCard key={t.id} table={getTable(t.id, state)} verifiedAt={state.verified[t.id]} modified={isModified(t.id, state)} />
+      ))}
+    </div>
+  );
+}
+
+function TableCard({ table: t, verifiedAt, modified }: { table: NumTable; verifiedAt?: string; modified: boolean }) {
+  const { setValue, setVerified, reset } = useTables();
+  const [open, setOpen] = useState(!verifiedAt);
+  return (
+    <section className="card">
+      <div className="section-head">
+        <div>
+          <h3>{t.title}</h3>
+          <p className="muted small">
+            Kilde: {t.source}
+            {t.description ? ` · ${t.description}` : ''}
+          </p>
+        </div>
+        <div className="btn-row">
+          {verifiedAt ? (
+            <StatusBadge level="ok" text={`Verificeret ${new Date(verifiedAt).toLocaleDateString('da-DK')}`} />
+          ) : (
+            <StatusBadge level="advarsel" text="Ikke verificeret" />
+          )}
+          {modified && <span className="badge badge-info">Rettet af dig</span>}
+          <button className="small" onClick={() => setOpen(!open)}>
+            {open ? 'Skjul' : 'Vis'}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <>
+          <div className="table-scroll">
+            <table className="grid-table compact value-table">
+              <thead>
+                <tr>
+                  <th>{t.rowLabel}</th>
+                  {t.cols.map((c) => (
+                    <th key={c} className="num">
+                      {c}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {t.rows.map((r, ri) => (
+                  <tr key={r}>
+                    <th className="row-head">{r}</th>
+                    {t.cols.map((_, ci) => (
+                      <td key={ci} className="num">
+                        <CellInput value={t.values[ri][ci]} onChange={(v) => setValue(t.id, ri, ci, v)} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="btn-row">
+            {verifiedAt ? (
+              <button onClick={() => setVerified(t.id, false)}>Fjern verificering</button>
+            ) : (
+              <button className="primary" onClick={() => setVerified(t.id, true)}>
+                Markér som verificeret
+              </button>
+            )}
+            {modified && (
+              <button
+                onClick={async () => {
+                  if (await confirmDialog('Nulstil tabel', 'Vil du nulstille tabellen til de oprindelige værdier?', 'Nulstil')) reset(t.id);
+                }}
+              >
+                Nulstil til standardværdier
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function CellInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const fmt = (v: number) => (Number.isNaN(v) ? '' : String(v).replace('.', ','));
+  const [text, setText] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  return (
+    <input
+      className="cell-input"
+      value={text ?? fmt(value)}
+      inputMode="decimal"
+      onFocus={() => setText(fmt(value))}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        if (text !== null && !cancelled.current) {
+          const v = text.trim() === '' ? NaN : parseFloat(text.replace(',', '.'));
+          if (!(Number.isNaN(v) && text.trim() !== '') && v !== value && !(Number.isNaN(v) && Number.isNaN(value))) onChange(v);
+        }
+        cancelled.current = false;
+        setText(null);
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') {
+          cancelled.current = true;
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+}

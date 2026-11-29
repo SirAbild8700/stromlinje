@@ -824,6 +824,16 @@ kbd {
     break-after: page;
     overflow: hidden;
   }
+  body.printing,
+  body.printing #print-root,
+  .print-doc {
+    background: #fff !important;
+  }
+  .print-doc {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.5pt;
+    color: #000;
+  }
   .print-page:last-child {
     page-break-after: auto;
     break-after: auto;
@@ -905,4 +915,323 @@ kbd {
 }
 .tool-options .view-switch {
   margin-left: auto;
+}
+
+/* Sider (tavle, materialer, tabeller) */
+.section-switch {
+  display: flex;
+  gap: 2px;
+  margin-left: 18px;
+  background: #eef1f5;
+  border-radius: 7px;
+  padding: 2px;
+}
+.section-switch button {
+  border: none;
+  background: transparent;
+  padding: 3px 12px;
+  border-radius: 5px;
+  font-weight: 600;
+  color: #4a515c;
+}
+.section-switch button.on {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+}
+.page-wrap {
+  overflow-y: auto;
+  display: block;
+}
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 24px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 14px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.card h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.row4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.banner {
+  background: #f2f6fd;
+  border: 1px solid #c9d8f5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  line-height: 1.5;
+}
+.warn-banner {
+  background: #fff7e8;
+  border-color: #f1d39b;
+}
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.status-line {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 8px 1px 3px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: #eef0f3;
+  color: #4a515c;
+}
+.badge-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.badge-ok {
+  background: #e3f5e8;
+  color: #1c6b34;
+}
+.badge-advarsel {
+  background: #fff1d6;
+  color: #8a5300;
+}
+.badge-fejl {
+  background: #fde4e4;
+  color: #a81f1f;
+}
+.badge-info {
+  padding-left: 8px;
+}
+.grid-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.grid-table th {
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+.grid-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef0f3;
+  vertical-align: middle;
+}
+.grid-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.grid-table.compact td,
+.grid-table.compact th {
+  padding: 3px 6px;
+}
+.grid-table input,
+.grid-table select {
+  width: 100%;
+}
+.grid-table tr.clickable {
+  cursor: pointer;
+}
+.grid-table tr.clickable:hover td {
+  background: #f6f8fb;
+}
+.grid-table tr.open td {
+  background: #eef3fd;
+}
+.grid-table tr.weakest td {
+  background: #fff7e8;
+}
+.grid-table tr.hidden-row td {
+  opacity: 0.45;
+}
+.swatch.inline {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 2px 0 0;
+  vertical-align: middle;
+}
+.detail-row > td {
+  background: #fbfcfe;
+  padding: 0;
+}
+.group-detail {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  padding: 12px 14px 16px;
+}
+.group-detail h4 {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #4a515c;
+}
+.group-detail-calc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.group-detail-edit .group-editor {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.checks li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.check-detail {
+  padding-left: 24px;
+  line-height: 1.45;
+}
+.check-ref {
+  padding-left: 24px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.single-line {
+  display: block;
+  height: auto;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.value-table .row-head {
+  text-align: left;
+  color: var(--text);
+  font-weight: 600;
+  border-bottom: 1px solid #eef0f3;
+}
+.cell-input {
+  width: 72px !important;
+  text-align: right;
+  padding: 2px 5px;
+}
+.materials-table {
+  table-layout: fixed;
+}
+.materials-table th:nth-child(1) {
+  width: 140px;
+}
+.materials-table th:nth-child(3) {
+  width: 80px;
+}
+.materials-table th:nth-child(4) {
+  width: 70px;
+}
+.materials-table th:nth-child(5) {
+  width: 240px;
+}
+.materials-table th:nth-child(6) {
+  width: 70px;
+}
+.materials-table td:nth-child(5) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Udskrift af dokumenter */
+.print-doc .doc-title {
+  font-size: 15pt;
+  margin: 0 0 2mm;
+}
+.print-doc .doc-sub {
+  margin: 0 0 5mm;
+  color: #444;
+}
+.print-doc h2 {
+  font-size: 11pt;
+  margin: 5mm 0 2mm;
+}
+.print-doc .doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.print-doc .doc-table th,
+.print-doc .doc-table td {
+  border-bottom: 0.3mm solid #bbb;
+  padding: 1.4mm 1.6mm;
+  text-align: left;
+  vertical-align: top;
+}
+.print-doc .doc-table th {
+  border-bottom: 0.5mm solid #000;
+  font-size: 8.5pt;
+}
+.print-doc .doc-table tr {
+  break-inside: avoid;
+}
+.print-doc .doc-diagram {
+  margin-top: 8mm;
+  break-inside: avoid;
+}
+.print-doc .doc-note {
+  margin-top: 6mm;
+  color: #555;
+  font-size: 8pt;
 }

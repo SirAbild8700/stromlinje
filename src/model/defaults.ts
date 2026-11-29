@@ -41,6 +41,8 @@ export function newProject(name = 'Nyt projekt'): Project {
     settings: defaultSettings(),
     sheets: [newSheet('Stueetage')],
     groups: [],
+    rcdUnits: [],
+    materials: { overrides: {}, extra: [] },
   };
 }
 

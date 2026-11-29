@@ -8,7 +8,7 @@ import { formatMeters } from '../model/geometry';
 import type { Group } from '../model/types';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
-import { Check, Field, Select, TextInput } from './fields';
+import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 
 function updateGroup(id: string, fn: (g: Draft<Group>) => void) {
   useProject.getState().mutate((d) => {
@@ -21,7 +21,8 @@ export function protectionLabel(g: Group): string {
   const p = g.protection;
   if (p.type === 'ingen') return 'ingen beskyttelse';
   const base = p.type === 'smeltesikring' ? `${p.ratingA} A ${p.curve || 'gG'}` : `${p.curve}${p.ratingA}`;
-  const rcd = g.rcd.present ? ` + RCD ${g.rcd.ratingMa} mA type ${g.rcd.type}` : '';
+  const unit = g.rcdUnitId ? useProject.getState().project.rcdUnits?.find((r) => r.id === g.rcdUnitId) : undefined;
+  const rcd = unit ? ` + ${unit.name}` : g.rcd.present ? ` + RCD ${g.rcd.ratingMa} mA type ${g.rcd.type}` : '';
   return `${p.type === 'RCBO' ? 'RCBO ' : p.type === 'smeltesikring' ? 'Sikring ' : ''}${base}${p.poles > 1 ? ` ${p.poles}-polet` : ''}${p.type === 'RCBO' ? '' : rcd}`;
 }
 
@@ -133,7 +134,8 @@ export function GroupsPanel() {
   );
 }
 
-function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: () => void }) {
+export function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: () => void }) {
+  const rcdUnits = useProject((s) => s.project.rcdUnits ?? []);
   const up = (fn: (g: Draft<Group>) => void) => updateGroup(g.id, fn);
   return (
     <div className="group-editor">
@@ -198,16 +200,40 @@ function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: () => voi
           <Select value={g.protection.poles} options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${n}-polet` }))} onChange={(v) => up((x) => void (x.protection.poles = v))} />
         </Field>
       </div>
-      <Check checked={g.rcd.present || g.protection.type === 'RCBO'} onChange={(v) => up((x) => void (x.rcd.present = v))} label="Fejlstrømsbeskyttelse (RCD)" />
-      {(g.rcd.present || g.protection.type === 'RCBO') && (
-        <div className="row2">
-          <Field label="Udløsestrøm">
-            <Select value={g.rcd.ratingMa} options={[10, 30, 100, 300].map((n) => ({ value: n, label: `${n} mA` }))} onChange={(v) => up((x) => void (x.rcd.ratingMa = v))} />
-          </Field>
-          <Field label="RCD-type">
-            <Select value={g.rcd.type} options={(['AC', 'A', 'F', 'B'] as const).map((t) => ({ value: t, label: `Type ${t}` }))} onChange={(v) => up((x) => void (x.rcd.type = v))} />
-          </Field>
-        </div>
+      {g.protection.type !== 'RCBO' && rcdUnits.length > 0 && (
+        <Field label="Fejlstrømsafbryder i tavlen">
+          <select
+            value={g.rcdUnitId ?? ''}
+            onChange={(e) => up((x) => void (x.rcdUnitId = e.target.value || undefined))}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <option value="">(ingen fælles – se nedenfor)</option>
+            {rcdUnits.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name} – {r.ratingA} A {r.ratingMa} mA type {r.type}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {!g.rcdUnitId && (
+        <>
+          <Check
+            checked={g.rcd.present || g.protection.type === 'RCBO'}
+            onChange={(v) => up((x) => void (x.rcd.present = v))}
+            label={g.protection.type === 'RCBO' ? 'Fejlstrømsbeskyttelse (indbygget i RCBO)' : 'Egen fejlstrømsbeskyttelse (RCD)'}
+          />
+          {(g.rcd.present || g.protection.type === 'RCBO') && (
+            <div className="row2">
+              <Field label="Udløsestrøm">
+                <Select value={g.rcd.ratingMa} options={[10, 30, 100, 300].map((n) => ({ value: n, label: `${n} mA` }))} onChange={(v) => up((x) => void (x.rcd.ratingMa = v))} />
+              </Field>
+              <Field label="RCD-type">
+                <Select value={g.rcd.type} options={(['AC', 'A', 'F', 'B'] as const).map((t) => ({ value: t, label: `Type ${t}` }))} onChange={(v) => up((x) => void (x.rcd.type = v))} />
+              </Field>
+            </div>
+          )}
+        </>
       )}
       <Field label="Fase">
         <Select
@@ -216,6 +242,26 @@ function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: () => voi
           onChange={(v) => up((x) => void (x.phase = v))}
         />
       </Field>
+      <Section title="Belastning">
+        <Field label="Kredsens art">
+          <Select
+            value={g.circuitKind ?? ''}
+            options={[
+              { value: '', label: '(automatisk ud fra symbolerne)' },
+              ...(['belysning', 'stikkontakter', 'fast tilslutning', 'motor', 'varme', 'andet'] as const).map((k) => ({ value: k, label: k })),
+            ]}
+            onChange={(v) => up((x) => void (x.circuitKind = (v || undefined) as Group['circuitKind']))}
+          />
+        </Field>
+        <div className="row2">
+          <Field label="Belastning Ib" hint="Tom: beregnes af symbolernes effekt">
+            <NumberInput value={g.designCurrentA} unit="A" allowEmpty min={0} onChange={(v) => up((x) => void (x.designCurrentA = v))} />
+          </Field>
+          <Field label="cos φ">
+            <NumberInput value={g.cosPhi} allowEmpty min={0.1} max={1} placeholder="1" onChange={(v) => up((x) => void (x.cosPhi = v))} />
+          </Field>
+        </div>
+      </Section>
       <Field label="Noter">
         <TextInput value={g.notes ?? ''} onChange={(v) => up((x) => void (x.notes = v || undefined))} multiline />
       </Field>

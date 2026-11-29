@@ -7,7 +7,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - Programmet kører **kun lokalt på Windows**. Ingen server, ingen konti, og data bliver på maskinen.
 - Faser:
   1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2)
-  2. tavle-/gruppeskema, materialeliste, dimensionering
+  2. tavle-/gruppeskema, materialeliste, dimensionering (v0.3)
   3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste
   4. priser
   5. dokumentation og tilbud
@@ -59,6 +59,14 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Redigering i 3D er ønsket.
   - Kabler går vandret i én føringshøjde og lodret til symbolerne.
   - Plane lofter først; skrå lofter/tagetage kommer senere.
+- `src/calc/`: fase 2.
+  - `tables.ts`: tabelværdier fra DS/HD 60364-5-52/4-41.
+    - Rettelser og "verificeret"-status gemmes i localStorage (`stromlinje.tabeller.v1`) og gælder alle projekter.
+    - Værdierne er indtastet efter bedste viden og er IKKE verificeret, før ejeren markerer dem.
+  - `dimension.ts`: beregning pr. gruppe (Ib, Iz, spændingsfald via korteste vej fra tavle, Zs/Ik/Ia) og checks med henvisninger.
+  - `materials.ts`: materialeliste og CSV.
+- `src/pages/`: Tavle, Materialeliste og Tabelværdier (`editorStore.section`). Tegnegenveje er slået fra uden for tegnesiden.
+- Udskrift: `printDocument()` (dokumentsider, der flyder over flere sider) og arkudskrift. I Electron sættes vinduets baggrund hvid under printToPDF (ellers bliver margener grå).
 - `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.
 - `src/platform/`: Electron-bro (`window.stromlinje`) med browser-fallback.
 - `electron/main.ts`:

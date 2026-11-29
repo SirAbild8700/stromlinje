@@ -197,13 +197,20 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
   if (r.canceled || !r.filePath) return null;
-  const pdf = await e.sender.printToPDF({
-    pageSize: args.pageSize,
-    landscape: args.landscape,
-    printBackground: true,
-    margins: { marginType: 'none' },
-    preferCSSPageSize: true,
-  });
+  // Sidemargener males med vinduets baggrundsfarve – sæt den til hvid under udskrift.
+  mainWindow?.setBackgroundColor('#ffffff');
+  let pdf: Buffer;
+  try {
+    pdf = await e.sender.printToPDF({
+      pageSize: args.pageSize,
+      landscape: args.landscape,
+      printBackground: true,
+      margins: { marginType: 'none' },
+      preferCSSPageSize: true,
+    });
+  } finally {
+    mainWindow?.setBackgroundColor('#f4f5f7');
+  }
   await fs.writeFile(r.filePath, pdf);
   void shell.openPath(r.filePath);
   return r.filePath;
@@ -219,6 +226,18 @@ ipcMain.handle('image:save', async (_e, args: { dataUrl: string; suggestedName: 
   });
   if (r.canceled || !r.filePath) return null;
   await fs.writeFile(r.filePath, Buffer.from(m[1], 'base64'));
+  return r.filePath;
+});
+
+ipcMain.handle('text:save', async (_e, args: { content: string; suggestedName: string; ext: string }) => {
+  const ext = /^[a-z0-9]{1,5}$/i.test(args.ext) ? args.ext : 'txt';
+  const r = await dialog.showSaveDialog(mainWindow!, {
+    title: 'Gem fil',
+    defaultPath: path.join(app.getPath('documents'), sanitize(args.suggestedName) + '.' + ext),
+    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  await fs.writeFile(r.filePath, args.content, 'utf8');
   return r.filePath;
 });
 

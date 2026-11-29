@@ -19,7 +19,7 @@ import {
 import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useEditor, type LayerId } from '../store/editorStore';
+import { useEditor, type LayerId, type Section } from '../store/editorStore';
 
 type Item = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean } | 'sep';
 
@@ -156,10 +156,37 @@ export function MenuBar() {
           )}
         </div>
       ))}
+      <SectionSwitch />
       <div className="doc-title">
         {name}
         {dirty ? ' •' : ''}
       </div>
     </header>
+  );
+}
+
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'tegning', label: 'Tegning' },
+  { id: 'tavle', label: 'Tavle' },
+  { id: 'materialer', label: 'Materialeliste' },
+  { id: 'tabeller', label: 'Tabelværdier' },
+];
+
+function SectionSwitch() {
+  const section = useEditor((s) => s.section);
+  return (
+    <nav className="section-switch" aria-label="Sider">
+      {SECTIONS.map((s) => (
+        <button
+          key={s.id}
+          className={section === s.id ? 'on' : ''}
+          aria-current={section === s.id ? 'page' : undefined}
+          onClick={() => useEditor.getState().set({ section: s.id })}
+          data-section={s.id}
+        >
+          {s.label}
+        </button>
+      ))}
+    </nav>
   );
 }

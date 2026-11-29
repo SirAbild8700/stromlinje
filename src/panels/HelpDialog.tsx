@@ -57,6 +57,7 @@ export function HelpDialog() {
               <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>
               <li>Se det hele i 3D med knapperne 2D / 2D | 3D / 3D øverst til højre. Træk i symboler og kabler i 3D for at ændre højder.</li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
+              <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
             </ol>
           </div>
           <div>
