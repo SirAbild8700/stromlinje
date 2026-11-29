@@ -63,6 +63,15 @@ export const platform = {
     return 'print';
   },
 
+  async saveImage(dataUrl: string, suggestedName: string): Promise<string | null> {
+    if (window.stromlinje) return window.stromlinje.saveImage({ dataUrl, suggestedName });
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = suggestedName + '.png';
+    a.click();
+    return a.download;
+  },
+
   async writeRecovery(content: string) {
     if (window.stromlinje) return window.stromlinje.writeRecovery(content);
     try {

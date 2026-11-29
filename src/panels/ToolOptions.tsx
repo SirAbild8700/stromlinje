@@ -1,7 +1,7 @@
 import { CABLE_PRESETS, WALL_KINDS } from '../model/catalog';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useEditor } from '../store/editorStore';
+import { useEditor, type ViewMode } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { NumberInput } from './fields';
@@ -158,5 +158,29 @@ export function ToolOptions() {
     default:
       content = null;
   }
-  return <div className="tool-options">{content}</div>;
+  return (
+    <div className="tool-options">
+      {content}
+      <ViewSwitch />
+    </div>
+  );
+}
+
+function ViewSwitch() {
+  const mode = useEditor((s) => s.viewMode);
+  const set = useEditor((s) => s.set);
+  const opts: { id: ViewMode; label: string; title: string }[] = [
+    { id: '2d', label: '2D', title: 'Kun tegningen' },
+    { id: 'split', label: '2D | 3D', title: 'Tegning og 3D side om side' },
+    { id: '3d', label: '3D', title: 'Kun 3D' },
+  ];
+  return (
+    <span className="seg view-switch" role="group" aria-label="Visning">
+      {opts.map((o) => (
+        <button key={o.id} className={mode === o.id ? 'on' : ''} title={o.title} onClick={() => set({ viewMode: o.id })} data-view={o.id}>
+          {o.label}
+        </button>
+      ))}
+    </span>
+  );
 }

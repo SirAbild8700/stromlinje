@@ -10,6 +10,7 @@ export interface StromlinjeBridge {
   readProject(path: string): Promise<FileResult | null>;
   saveProject(args: { path: string | null; content: string; suggestedName: string }): Promise<{ path: string; name: string } | null>;
   openUnderlay(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
+  saveImage(args: { dataUrl: string; suggestedName: string }): Promise<string | null>;
   exportPdf(args: { suggestedName: string; pageSize: 'A4' | 'A3'; landscape: boolean }): Promise<string | null>;
   writeRecovery(content: string): Promise<void>;
   readRecovery(): Promise<{ content: string; savedAt: string } | null>;

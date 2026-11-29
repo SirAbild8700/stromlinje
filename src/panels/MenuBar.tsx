@@ -43,6 +43,7 @@ export function MenuBar() {
       colorByGroup: s.colorByGroup,
       showCableLabels: s.showCableLabels,
       layers: s.layers,
+      viewMode: s.viewMode,
       set: s.set,
       toggleLayer: s.toggleLayer,
     })),
@@ -90,6 +91,10 @@ export function MenuBar() {
       { label: 'Vælg alt', shortcut: 'Ctrl+A', action: selectAll },
     ],
     Vis: [
+      { label: 'Kun 2D-tegning', action: () => ed.set({ viewMode: '2d' }), checked: ed.viewMode === '2d' },
+      { label: '2D og 3D side om side', action: () => ed.set({ viewMode: 'split' }), checked: ed.viewMode === 'split' },
+      { label: 'Kun 3D', action: () => ed.set({ viewMode: '3d' }), checked: ed.viewMode === '3d' },
+      'sep',
       { label: 'Zoom til alt', shortcut: 'Home', action: () => zoomToFit() },
       { label: 'Zoom til valgte', shortcut: 'Z', action: zoomToSelection },
       { label: 'Zoom ind', shortcut: '+', action: () => zoomBy(1.25) },

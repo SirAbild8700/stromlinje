@@ -209,6 +209,19 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
   return r.filePath;
 });
 
+ipcMain.handle('image:save', async (_e, args: { dataUrl: string; suggestedName: string }) => {
+  const m = /^data:image\/png;base64,(.+)$/.exec(args.dataUrl);
+  if (!m) return null;
+  const r = await dialog.showSaveDialog(mainWindow!, {
+    title: 'Gem billede',
+    defaultPath: path.join(app.getPath('pictures'), sanitize(args.suggestedName) + '.png'),
+    filters: [{ name: 'PNG-billede', extensions: ['png'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  await fs.writeFile(r.filePath, Buffer.from(m[1], 'base64'));
+  return r.filePath;
+});
+
 const recoveryPath = () => path.join(app.getPath('userData'), 'gendannelse.strl');
 
 ipcMain.handle('recovery:write', async (_e, content: string) => {

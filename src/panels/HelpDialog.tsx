@@ -28,6 +28,9 @@ const KEYS: [string, string][] = [
   ['Ctrl+O / Ctrl+N', 'Åbn / nyt projekt'],
   ['Ctrl+P', 'Udskriv / gem som PDF'],
   ['Home / Z', 'Zoom til alt / zoom til valgte'],
+  ['3D: venstre træk / højre træk / hjul', 'Drej / panorér / zoom'],
+  ['3D: træk i symbol', 'Flyt langs væggen og op/ned (Alt: kun højde)'],
+  ['3D: træk i kabel', 'Ændr føringshøjden'],
 ];
 
 export function HelpDialog() {
@@ -52,6 +55,7 @@ export function HelpDialog() {
               <li>Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.</li>
               <li>Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.</li>
               <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>
+              <li>Se det hele i 3D med knapperne 2D / 2D | 3D / 3D øverst til højre. Træk i symboler og kabler i 3D for at ændre højder.</li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
             </ol>
           </div>

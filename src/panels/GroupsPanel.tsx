@@ -50,7 +50,7 @@ export function GroupsPanel() {
       for (const c of s.cables)
         if (c.groupId === gid) {
           cables++;
-          len += cableLength(c, project.settings).totalMm;
+          len += cableLength(c, project.settings, s).totalMm;
         }
     }
     return { devices, cables, len };

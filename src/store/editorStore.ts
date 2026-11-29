@@ -26,6 +26,17 @@ export type LayerId = 'underlay' | 'grid' | 'rooms' | 'walls' | 'cables' | 'devi
 
 export type RightPanelTab = 'egenskaber' | 'grupper' | 'projekt';
 
+export type ViewMode = '2d' | 'split' | '3d';
+
+export interface View3DOptions {
+  /** Gennemsigtige vægge, så kabler i væggene kan ses. */
+  xray: boolean;
+  /** Vis alle etager stablet, ellers kun det aktive ark. */
+  allFloors: boolean;
+  rooms: boolean;
+  labels: boolean;
+}
+
 interface EditorState {
   activeSheetId: string | null;
   tool: ToolId;
@@ -57,6 +68,8 @@ interface EditorState {
   statusMessage: string | null;
   showHelp: boolean;
   showPrint: boolean;
+  viewMode: ViewMode;
+  view3d: View3DOptions;
 
   setTool: (tool: ToolId) => void;
   setSelection: (sel: ItemRef[]) => void;
@@ -106,8 +119,14 @@ export const useEditor = create<EditorState>((set, get) => ({
   statusMessage: null,
   showHelp: false,
   showPrint: false,
+  viewMode: '2d',
+  view3d: { xray: false, allFloors: false, rooms: true, labels: true },
 
-  setTool: (tool) => set({ tool, statusMessage: null }),
+  setTool: (tool) => {
+    // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.
+    const viewMode = get().viewMode === '3d' && tool !== 'select' && tool !== 'pan' ? 'split' : get().viewMode;
+    set({ tool, statusMessage: null, viewMode });
+  },
   setSelection: (selection) => set({ selection }),
   addToSelection: (refs) => {
     const cur = get().selection;

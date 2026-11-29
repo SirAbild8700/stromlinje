@@ -6,7 +6,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - Al tekst i brugerfladen er på **dansk**. Kode og identifikatorer er på engelsk, kommentarer må gerne være på dansk.
 - Programmet kører **kun lokalt på Windows**. Ingen server, ingen konti, og data bliver på maskinen.
 - Faser:
-  1. tegning (færdig v0.1)
+  1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2)
   2. tavle-/gruppeskema, materialeliste, dimensionering
   3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste
   4. priser
@@ -45,7 +45,20 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `DrawingCanvas.tsx`: SVG, zoom/pan.
   - `controller.ts`: al musestyring pr. værktøj.
   - `render/`: lag, der også bruges til udskrift (RenderContext mode 'screen' | 'print').
-- `src/symbols/library.ts`: symboler i enhedskoordinater. +y peger ind mod væggen for vægmonterede symboler.
+- `src/symbols/library.ts`: symboler i enhedskoordinater. +y peger ind mod væggen for vægmonterede symboler. `svg.ts` laver SVG-tekst til 3D-teksturer.
+- `src/model/heights.ts`:
+  - Alle højderegler: gulvkote pr. ark, væg-/dør-/vindueshøjder, montagehøjde, føringshøjde.
+  - Vægsymbolets fysiske punkt = tegningens midte + ½ symbolstørrelse ind mod væggen.
+  - Kabellængden (`cable.ts`) bruger højderne, når arket gives med.
+- `src/view3d/`: three.js, lazy-loaded.
+  - `build.ts` bygger objekter pr. element; 3D-enheder er meter, y op, plan-y → z.
+  - `Scene3D.ts` genbruger objekter, hvis afhængighederne er de samme referencer (immer), og står for valg og træk (gesture → mutateTransient → endGesture).
+  - `window.__strl3d` giver adgang i tests.
+- Brugeren valgte (nov. 2026):
+  - 3D skal bruges både til at se projektet og til at tjekke placering og kabelføring.
+  - Redigering i 3D er ønsket.
+  - Kabler går vandret i én føringshøjde og lodret til symbolerne.
+  - Plane lofter først; skrå lofter/tagetage kommer senere.
 - `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.
 - `src/platform/`: Electron-bro (`window.stromlinje`) med browser-fallback.
 - `electron/main.ts`:

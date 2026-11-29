@@ -89,6 +89,13 @@ export function DrawingCanvas() {
     controller.reset();
   }, [tool, activeSheetId, controller]);
 
+  useEffect(() => {
+    controllerInstance = controller;
+    return () => {
+      if (controllerInstance === controller) controllerInstance = null;
+    };
+  }, [controller]);
+
   // Størrelse
   useEffect(() => {
     const el = wrapRef.current;

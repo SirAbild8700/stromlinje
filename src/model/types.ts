@@ -67,6 +67,8 @@ export interface Sheet {
   dimensions: Dimension[];
   /** Senest brugte visning (gemmes så arket åbner samme sted). */
   view?: { x: number; y: number; zoom: number };
+  /** Gulvkote i mm (højde over stueetagens gulv). Bruges til at stable etager i 3D. */
+  elevationMm?: number;
 }
 
 export interface Underlay {
@@ -97,6 +99,8 @@ export interface Wall {
   b: Point;
   thicknessMm: number;
   kind: WallKind;
+  /** Væghøjde i mm. Hvis undefined: projektets loftshøjde. */
+  heightMm?: number;
 }
 
 export type OpeningKind = 'dør' | 'vindue' | 'åbning';
@@ -112,6 +116,10 @@ export interface Opening {
   hingeRight: boolean;
   /** Dør: åbner til venstre (false) eller højre (true) side af væggen. */
   swingRight: boolean;
+  /** Højde på åbningen i mm (dør: 2100, vindue: 1200 som standard). */
+  heightMm?: number;
+  /** Brystningshøjde i mm (vindue: 900, dør: 0 som standard). */
+  sillMm?: number;
 }
 
 export type RoomType =
@@ -221,6 +229,8 @@ export interface Cable {
   verticalAllowanceMm?: number;
   /** Fast længde i meter, der overstyrer beregningen. */
   lengthOverrideM?: number;
+  /** Højde over gulv for kablets vandrette føring (mm). Hvis undefined: standard ud fra føringsvej. */
+  routeHeightMm?: number;
   /** Data til dimensionering (fase 2). */
   ambientTempC?: number;
   /** Antal samlet førte kredse (til korrektionsfaktor). */

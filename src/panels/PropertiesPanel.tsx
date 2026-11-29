@@ -21,6 +21,7 @@ import {
   cableSpecLabel,
 } from '../model/catalog';
 import { dist, formatMeters, formatNumber, polygonArea, polylineLength } from '../model/geometry';
+import { OPENING_DEFAULTS, defaultRouteHeight, sheetElevation } from '../model/heights';
 import { clampOpeningsOnWall, syncCablesToDevice } from '../model/ops';
 import type { Cable, Device, Dimension, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
 import { clampOpeningOffset, wallFrame } from '../model/walls';
@@ -100,7 +101,7 @@ export function PropertiesPanel() {
         </button>
       </div>
       {kind === 'device' && <DeviceProps items={items as Device[]} sheet={sheet} />}
-      {kind === 'cable' && <CableProps items={items as Cable[]} />}
+      {kind === 'cable' && <CableProps items={items as Cable[]} sheet={sheet} />}
       {kind === 'wall' && <WallProps items={items as Wall[]} sheet={sheet} />}
       {kind === 'opening' && <OpeningProps items={items as Opening[]} sheet={sheet} />}
       {kind === 'room' && <RoomProps items={items as Room[]} />}
@@ -284,13 +285,13 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
 
 // --- Kabler ---------------------------------------------------------------------
 
-function CableProps({ items }: { items: Cable[] }) {
+function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const settings = useProject((s) => s.project.settings);
   const ids = items.map((i) => i.id);
   const up = (fn: (c: Draft<Cable>) => void) => updateItems<Cable>('cable', ids, fn);
   const spec = common(items, (c) => c.spec);
   const presetId = spec ? CABLE_PRESETS.find((p) => JSON.stringify(p.spec) === JSON.stringify(spec))?.id : undefined;
-  const lengths = items.map((c) => cableLength(c, settings));
+  const lengths = items.map((c) => cableLength(c, settings, sheet));
   const total = lengths.reduce((s, l) => s + l.totalMm, 0);
   const one = items.length === 1 ? lengths[0] : null;
   const routing = common(items, (c) => c.routing);
@@ -418,6 +419,15 @@ function CableProps({ items }: { items: Cable[] }) {
             </Field>
           </div>
         )}
+        <Field label="Føringshøjde" hint="Højde over gulv for den vandrette føring. Kablet går lodret herfra til symbolerne.">
+          <NumberInput
+            value={common(items, (c) => c.routeHeightMm)}
+            unit="mm"
+            allowEmpty
+            placeholder={routing ? String(defaultRouteHeight(routing, settings)) : 'standard'}
+            onChange={(v) => up((c) => void (c.routeHeightMm = v))}
+          />
+        </Field>
         <Check
           checked={!!common(items, (c) => c.inThermalInsulation)}
           onChange={(v) => up((c) => void (c.inThermalInsulation = v || undefined))}
@@ -455,7 +465,7 @@ function CableProps({ items }: { items: Cable[] }) {
               {!one.overridden && (
                 <>
                   <tr>
-                    <td>Lodret tillæg</td>
+                    <td>{one.verticalFromHeights ? 'Lodret op/ned til symboler' : 'Lodret tillæg'}</td>
                     <td>{formatMeters(one.verticalMm)}</td>
                   </tr>
                   <tr>
@@ -476,13 +486,13 @@ function CableProps({ items }: { items: Cable[] }) {
           </p>
         )}
         <div className="row2">
-          <Field label="Lodret tillæg i alt">
+          <Field label="Fast lodret tillæg">
             <NumberInput
               value={common(items, (c) => c.verticalAllowanceMm)}
               unit="mm"
               allowEmpty
               min={0}
-              placeholder={String(settings.verticalAllowancePerEndMm * 2)}
+              placeholder="beregnet"
               onChange={(v) => up((c) => void (c.verticalAllowanceMm = v))}
             />
           </Field>
@@ -535,6 +545,18 @@ function WallProps({ items, sheet }: { items: Wall[]; sheet: Sheet }) {
         <Field label="Tykkelse">
           <NumberInput value={common(items, (w) => w.thicknessMm)} unit="mm" min={10} onChange={(v) => up((w) => void (w.thicknessMm = v ?? 100))} />
         </Field>
+        <Field label="Højde">
+          <NumberInput
+            value={common(items, (w) => w.heightMm)}
+            unit="mm"
+            allowEmpty
+            min={100}
+            placeholder={String(useProject.getState().project.settings.ceilingHeightMm)}
+            onChange={(v) => up((w) => void (w.heightMm = v))}
+          />
+        </Field>
+      </div>
+      <div className="row2">
         {lengthMm !== undefined && (
           <Field label="Længde">
             <NumberInput
@@ -613,6 +635,28 @@ function OpeningProps({ items, sheet }: { items: Opening[]; sheet: Sheet }) {
           </Field>
         </div>
       )}
+      <div className="row2">
+        <Field label="Højde">
+          <NumberInput
+            value={common(items, (o) => o.heightMm)}
+            unit="mm"
+            allowEmpty
+            min={100}
+            placeholder={String(OPENING_DEFAULTS[common(items, (o) => o.kind) ?? 'dør'].heightMm)}
+            onChange={(v) => up((o) => void (o.heightMm = v))}
+          />
+        </Field>
+        <Field label="Brystning">
+          <NumberInput
+            value={common(items, (o) => o.sillMm)}
+            unit="mm"
+            allowEmpty
+            min={0}
+            placeholder={String(OPENING_DEFAULTS[common(items, (o) => o.kind) ?? 'dør'].sillMm)}
+            onChange={(v) => up((o) => void (o.sillMm = v))}
+          />
+        </Field>
+      </div>
       {common(items, (o) => o.kind) === 'dør' && (
         <>
           <Check checked={!!common(items, (o) => o.hingeRight)} onChange={(v) => up((o) => void (o.hingeRight = v))} label="Hængsel i modsatte side" />
@@ -713,7 +757,9 @@ function SheetProperties({ sheet }: { sheet: Sheet }) {
       if (s.underlay) fn(s.underlay);
     });
   const settings = useProject((s) => s.project.settings);
-  const cableTotal = sheet.cables.reduce((s, c) => s + cableLength(c, settings).totalMm, 0);
+  const cableTotal = sheet.cables.reduce((s, c) => s + cableLength(c, settings, sheet).totalMm, 0);
+  const project = useProject((s) => s.project);
+  const elevation = sheetElevation(project, sheet);
   return (
     <div className="props">
       <div className="props-title">
@@ -721,6 +767,15 @@ function SheetProperties({ sheet }: { sheet: Sheet }) {
       </div>
       <Field label="Navn på ark">
         <TextInput value={sheet.name} onChange={(v) => updateSheet((s) => void (s.name = v || s.name))} />
+      </Field>
+      <Field label="Gulvkote" hint="Gulvets højde over stueetagens gulv. Bruges til at stable etager i 3D.">
+        <NumberInput
+          value={sheet.elevationMm}
+          unit="mm"
+          allowEmpty
+          placeholder={String(elevation)}
+          onChange={(v) => updateSheet((s) => void (s.elevationMm = v))}
+        />
       </Field>
       <Section title="Plantegning (underlag)">
         {u ? (

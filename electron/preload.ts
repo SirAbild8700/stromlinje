@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('stromlinje', {
   saveProject: (args: unknown) => ipcRenderer.invoke('project:save', args),
   openUnderlay: () => ipcRenderer.invoke('underlay:open'),
   exportPdf: (args: unknown) => ipcRenderer.invoke('pdf:export', args),
+  saveImage: (args: unknown) => ipcRenderer.invoke('image:save', args),
   writeRecovery: (content: string) => ipcRenderer.invoke('recovery:write', content),
   readRecovery: () => ipcRenderer.invoke('recovery:read'),
   clearRecovery: () => ipcRenderer.invoke('recovery:clear'),

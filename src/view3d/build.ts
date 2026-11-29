@@ -1,0 +1,329 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ROOM_FILL } from '../canvas/render/context';
+import { formatNumber, polygonArea, polygonCentroid } from '../model/geometry';
+import { cableRouteHeight, deviceHeight, deviceIntoWall, deviceMountPoint, openingHeight, openingSill, wallHeight } from '../model/heights';
+import type { Cable, Device, Opening, Point, ProjectSettings, Room, Sheet, Wall } from '../model/types';
+import { wallFrame } from '../model/walls';
+import { getSymbol } from '../symbols/library';
+import { symbolSvgString } from '../symbols/svg';
+
+/** 3D-enheder er meter; tegningen er i mm. */
+export const M = 0.001;
+
+/** Fra plan (mm) + højde over gulv (mm) + gulvkote (mm) til 3D-punkt. */
+export function to3(p: Point, heightMm: number, elevationMm: number): THREE.Vector3 {
+  return new THREE.Vector3(p.x * M, (elevationMm + heightMm) * M, p.y * M);
+}
+
+export interface PickInfo {
+  kind: 'wall' | 'opening' | 'room' | 'device' | 'cable';
+  id: string;
+  sheetId: string;
+}
+
+// --- Fælles materialer ------------------------------------------------------
+
+export const SELECT_COLOR = new THREE.Color('#ff7a00');
+
+export class Materials {
+  wall: Record<Wall['kind'], THREE.MeshStandardMaterial> = {
+    ydervæg: new THREE.MeshStandardMaterial({ color: '#f1eee8', roughness: 0.95 }),
+    indervæg: new THREE.MeshStandardMaterial({ color: '#f8f6f2', roughness: 0.95 }),
+    letvæg: new THREE.MeshStandardMaterial({ color: '#fcfbf9', roughness: 0.95 }),
+  };
+  wallSelected = new THREE.MeshStandardMaterial({ color: '#ffd2a6', roughness: 0.9 });
+  edges = new THREE.LineBasicMaterial({ color: '#6b7079' });
+  glass = new THREE.MeshStandardMaterial({ color: '#9ec9ef', transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false });
+  plate = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+  plateSelected = new THREE.MeshStandardMaterial({ color: '#ffb066', roughness: 0.5, emissive: '#ff7a00', emissiveIntensity: 0.35 });
+  private xray = false;
+
+  setXray(on: boolean) {
+    if (this.xray === on) return;
+    this.xray = on;
+    for (const m of [...Object.values(this.wall), this.wallSelected]) {
+      m.transparent = on;
+      m.opacity = on ? 0.16 : 1;
+      m.depthWrite = !on;
+      m.needsUpdate = true;
+    }
+    this.edges.transparent = on;
+    this.edges.opacity = on ? 0.35 : 1;
+    this.edges.needsUpdate = true;
+  }
+
+  dispose() {
+    [...Object.values(this.wall), this.wallSelected, this.edges, this.glass, this.plate, this.plateSelected].forEach((m) => m.dispose());
+  }
+}
+
+// --- Teksturer ----------------------------------------------------------------
+
+const textureCache = new Map<string, THREE.Texture>();
+
+function svgTexture(key: string, svg: string, size: number): THREE.Texture {
+  const hit = textureCache.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  const img = new Image();
+  img.onload = () => {
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(img, 0, 0, size, size);
+    tex.needsUpdate = true;
+    onTextureReady?.();
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return tex;
+}
+
+/** Kaldes når en tekstur er færdigindlæst, så scenen kan tegnes igen. */
+export let onTextureReady: (() => void) | null = null;
+export function setTextureReadyCallback(cb: (() => void) | null) {
+  onTextureReady = cb;
+}
+
+export function symbolTexture(symbolId: string, color: string): THREE.Texture {
+  return svgTexture(`sym:${symbolId}:${color}`, symbolSvgString(symbolId, color, 128), 128);
+}
+
+export function textTexture(lines: string[], opts: { bold?: boolean; color?: string } = {}): { tex: THREE.Texture; aspect: number } {
+  const key = `txt:${lines.join('\n')}:${opts.bold}:${opts.color}`;
+  const fontPx = 48;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d')!;
+  ctx.font = `${opts.bold ? 700 : 500} ${fontPx}px Arial, Helvetica, sans-serif`;
+  const w = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width), 10) + 24);
+  const h = Math.ceil(lines.length * fontPx * 1.25 + 16);
+  const hit = textureCache.get(key);
+  if (hit) return { tex: hit, aspect: w / h };
+  canvas.width = w;
+  canvas.height = h;
+  const c2 = canvas.getContext('2d')!;
+  c2.fillStyle = 'rgba(255,255,255,0.82)';
+  c2.beginPath();
+  c2.roundRect(0, 0, w, h, 14);
+  c2.fill();
+  c2.fillStyle = opts.color ?? '#1b1d21';
+  c2.textAlign = 'center';
+  c2.textBaseline = 'middle';
+  lines.forEach((l, i) => {
+    c2.font = `${i === 0 && opts.bold ? 700 : 500} ${i === 0 ? fontPx : fontPx * 0.75}px Arial, Helvetica, sans-serif`;
+    c2.fillText(l, w / 2, 8 + fontPx * 1.25 * (i + 0.5));
+  });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  return { tex, aspect: w / h };
+}
+
+// --- Byggeklodser ---------------------------------------------------------------
+
+/** Kantlinjer skal ikke kunne rammes ved klik (linjer har en stor standard-tolerance). */
+function edgeLines(geo: THREE.BufferGeometry, mat: THREE.LineBasicMaterial, thresholdAngle?: number): THREE.LineSegments {
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, thresholdAngle), mat);
+  l.raycast = () => {};
+  return l;
+}
+
+function tag(obj: THREE.Object3D, pick: PickInfo) {
+  obj.traverse((o) => {
+    o.userData.pick = pick;
+  });
+  return obj;
+}
+
+function disposeObject(obj: THREE.Object3D) {
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mat = (m as any).material as THREE.Material | THREE.Material[] | undefined;
+    // Delte materialer (Materials) markeres ikke som "owned" og bortskaffes ikke her.
+    if (mat && !Array.isArray(mat) && mat.userData.owned) mat.dispose();
+  });
+}
+export { disposeObject };
+
+/** Væg som kasser, der springer døre og vinduer over. */
+export function buildWall(w: Wall, openings: Opening[], settings: ProjectSettings, elev: number, mats: Materials, sheetId: string): THREE.Object3D {
+  const g = new THREE.Group();
+  const { length, dir } = wallFrame(w);
+  const t = w.thicknessMm;
+  const H = wallHeight(w, settings);
+  const ext = t / 2;
+  const angle = Math.atan2(dir.y, dir.x);
+  const cuts = openings
+    .map((o) => ({ o, u0: o.offsetMm - o.widthMm / 2, u1: o.offsetMm + o.widthMm / 2, h0: openingSill(o), h1: Math.min(H, openingSill(o) + openingHeight(o)) }))
+    .sort((a, b) => a.u0 - b.u0);
+  const boxes: { u0: number; u1: number; h0: number; h1: number }[] = [];
+  let u = -ext;
+  for (const c of cuts) {
+    if (c.u0 > u) boxes.push({ u0: u, u1: c.u0, h0: 0, h1: H });
+    if (c.h0 > 0) boxes.push({ u0: c.u0, u1: c.u1, h0: 0, h1: c.h0 });
+    if (c.h1 < H) boxes.push({ u0: c.u0, u1: c.u1, h0: c.h1, h1: H });
+    u = Math.max(u, c.u1);
+  }
+  if (length + ext > u) boxes.push({ u0: u, u1: length + ext, h0: 0, h1: H });
+  const geoms: THREE.BufferGeometry[] = [];
+  for (const b of boxes) {
+    if (b.u1 - b.u0 < 0.5 || b.h1 - b.h0 < 0.5) continue;
+    const geo = new THREE.BoxGeometry((b.u1 - b.u0) * M, (b.h1 - b.h0) * M, t * M);
+    geo.translate(((b.u0 + b.u1) / 2) * M, ((b.h0 + b.h1) / 2) * M, 0);
+    geoms.push(geo);
+  }
+  if (geoms.length) {
+    const merged = mergeGeometries(geoms, false)!;
+    geoms.forEach((x) => x.dispose());
+    const mesh = new THREE.Mesh(merged, mats.wall[w.kind] ?? mats.wall.indervæg);
+    mesh.userData.baseMaterial = mesh.material;
+    const edges = edgeLines(merged, mats.edges, 30);
+    g.add(mesh, edges);
+  }
+  // Glas i vinduer
+  for (const c of cuts) {
+    if (c.o.kind !== 'vindue') continue;
+    const geo = new THREE.PlaneGeometry((c.u1 - c.u0) * M, (c.h1 - c.h0) * M);
+    geo.translate(((c.u0 + c.u1) / 2) * M, ((c.h0 + c.h1) / 2) * M, 0);
+    const glass = new THREE.Mesh(geo, mats.glass);
+    glass.renderOrder = 2;
+    g.add(glass);
+  }
+  g.position.set(w.a.x * M, elev * M, w.a.y * M);
+  g.rotation.y = -angle;
+  return tag(g, { kind: 'wall', id: w.id, sheetId });
+}
+
+export function buildRoom(r: Room, elev: number, sheetId: string, labels: boolean): THREE.Object3D {
+  const g = new THREE.Group();
+  if (r.points.length < 3) return g;
+  const shape = new THREE.Shape(r.points.map((p) => new THREE.Vector2(p.x * M, p.y * M)));
+  const geo = new THREE.ShapeGeometry(shape);
+  geo.rotateX(Math.PI / 2);
+  const mat = new THREE.MeshStandardMaterial({ color: ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt, side: THREE.DoubleSide, roughness: 1 });
+  mat.userData.owned = true;
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = 1;
+  mat.polygonOffsetUnits = 1;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = elev * M + 0.002;
+  mesh.userData.baseMaterial = mat;
+  g.add(mesh);
+  if (labels) {
+    const c = polygonCentroid(r.points);
+    const { tex, aspect } = textTexture([r.name, `${formatNumber(polygonArea(r.points) / 1e6, 1)} m²`], { bold: true });
+    const smat = new THREE.SpriteMaterial({ map: tex, depthTest: true, transparent: true });
+    smat.userData.owned = true;
+    const sprite = new THREE.Sprite(smat);
+    const h = 0.42;
+    sprite.scale.set(h * aspect, h, 1);
+    sprite.position.set(c.x * M, elev * M + 0.05, c.y * M);
+    sprite.center.set(0.5, 0);
+    sprite.renderOrder = 5;
+    sprite.userData.label = true;
+    g.add(sprite);
+  }
+  return tag(g, { kind: 'room', id: r.id, sheetId });
+}
+
+export function buildDevice(d: Device, settings: ProjectSettings, elev: number, color: string, mats: Materials, sheetId: string): THREE.Object3D {
+  const g = new THREE.Group();
+  const sym = getSymbol(d.symbolId);
+  const h = deviceHeight(d, settings);
+  const mount = deviceMountPoint(d, settings);
+  const base = to3(mount, h, elev);
+  let iconPos: THREE.Vector3;
+  if (sym.wallMounted) {
+    const into = deviceIntoWall(d);
+    const out = new THREE.Vector3(-into.x, 0, -into.y);
+    const big = d.symbolId.startsWith('tavle') || d.symbolId === 'maaler';
+    const size = big ? [0.6, 0.8, 0.12] : d.symbolId === 'varmepanel' ? [1.0, 0.5, 0.08] : [0.086, 0.086, 0.016];
+    const geo = new THREE.BoxGeometry(size[0], size[1], size[2]);
+    const plate = new THREE.Mesh(geo, mats.plate);
+    plate.userData.baseMaterial = mats.plate;
+    plate.position.copy(base).addScaledVector(out, size[2] / 2);
+    plate.lookAt(plate.position.clone().add(out));
+    const edges = edgeLines(geo, mats.edges);
+    edges.position.copy(plate.position);
+    edges.quaternion.copy(plate.quaternion);
+    g.add(plate, edges);
+    iconPos = base.clone().addScaledVector(out, size[2] + 0.11);
+  } else {
+    const atCeiling = h >= settings.ceilingHeightMm - 50;
+    const geo = atCeiling ? new THREE.CylinderGeometry(0.09, 0.09, 0.03, 24) : new THREE.BoxGeometry(0.3, 0.3, 0.3);
+    const body = new THREE.Mesh(geo, mats.plate);
+    body.userData.baseMaterial = mats.plate;
+    body.position.copy(base).add(new THREE.Vector3(0, atCeiling ? -0.015 : 0.15, 0));
+    const edges = edgeLines(geo, mats.edges);
+    edges.position.copy(body.position);
+    g.add(body, edges);
+    iconPos = base.clone().add(new THREE.Vector3(0, atCeiling ? -0.2 : 0.45, 0));
+  }
+  const smat = new THREE.SpriteMaterial({ map: symbolTexture(d.symbolId, color), transparent: true, depthTest: true });
+  smat.userData.owned = true;
+  const sprite = new THREE.Sprite(smat);
+  sprite.scale.set(0.3, 0.3, 1);
+  sprite.position.copy(iconPos);
+  sprite.renderOrder = 4;
+  sprite.userData.icon = true;
+  g.add(sprite);
+  return tag(g, { kind: 'device', id: d.id, sheetId });
+}
+
+/** Kablets 3D-forløb: lodret fra symbolet op/ned til føringshøjden, vandret langs tegningen, lodret ned/op til næste symbol. */
+export function cablePath3D(c: Cable, sheet: Sheet, settings: ProjectSettings, elev: number): THREE.Vector3[] {
+  if (c.points.length < 2) return [];
+  const route = cableRouteHeight(c, settings);
+  const from = c.fromDeviceId ? sheet.devices.find((d) => d.id === c.fromDeviceId) : undefined;
+  const to = c.toDeviceId ? sheet.devices.find((d) => d.id === c.toDeviceId) : undefined;
+  const pts: THREE.Vector3[] = [];
+  const first = from ? deviceMountPoint(from, settings) : c.points[0];
+  const last = to ? deviceMountPoint(to, settings) : c.points[c.points.length - 1];
+  if (from) pts.push(to3(first, deviceHeight(from, settings), elev));
+  pts.push(to3(first, route, elev));
+  for (let i = 1; i < c.points.length - 1; i++) pts.push(to3(c.points[i], route, elev));
+  pts.push(to3(last, route, elev));
+  if (to) pts.push(to3(last, deviceHeight(to, settings), elev));
+  // Fjern dubletter
+  return pts.filter((p, i) => i === 0 || p.distanceToSquared(pts[i - 1]) > 1e-8);
+}
+
+export function buildCable(c: Cable, sheet: Sheet, settings: ProjectSettings, elev: number, color: string, sheetId: string): THREE.Object3D {
+  const g = new THREE.Group();
+  const pts = cablePath3D(c, sheet, settings, elev);
+  if (pts.length < 2) return g;
+  const r = c.spec.kind === 'stærkstrøm' ? 0.011 : 0.008;
+  const geoms: THREE.BufferGeometry[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const len = a.distanceTo(b);
+    const cyl = new THREE.CylinderGeometry(r, r, len, 10, 1, true);
+    const q = new THREE.Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize());
+    cyl.applyQuaternion(q);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    cyl.translate(mid.x, mid.y, mid.z);
+    geoms.push(cyl);
+  }
+  for (const p of pts) {
+    const s = new THREE.SphereGeometry(r, 10, 8);
+    s.translate(p.x, p.y, p.z);
+    geoms.push(s);
+  }
+  const merged = mergeGeometries(geoms.map((x) => x.toNonIndexed()), false)!;
+  geoms.forEach((x) => x.dispose());
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 });
+  mat.userData.owned = true;
+  const mesh = new THREE.Mesh(merged, mat);
+  mesh.userData.baseMaterial = mat;
+  mesh.userData.baseColor = new THREE.Color(color);
+  mesh.renderOrder = 3;
+  g.add(mesh);
+  return tag(g, { kind: 'cable', id: c.id, sheetId });
+}

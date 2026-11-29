@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
@@ -16,6 +16,8 @@ import { useProject } from './store/projectStore';
 import { useEditor } from './store/editorStore';
 import { DialogHost, choose } from './ui/dialogs';
 
+const View3D = lazy(() => import('./view3d/View3D'));
+
 const AUTOSAVE_MS = 30_000;
 let bridgeListenersInstalled = false;
 
@@ -23,6 +25,7 @@ export function App() {
   const name = useProject((s) => s.project.name);
   const dirty = useProject((s) => s.dirty);
   const fileName = useProject((s) => s.fileName);
+  const viewMode = useEditor((s) => s.viewMode);
 
   // Opstart
   useEffect(() => {
@@ -104,7 +107,14 @@ export function App() {
         </aside>
         <div className="center">
           <ToolOptions />
-          <DrawingCanvas />
+          <div className={'views mode-' + viewMode}>
+            {viewMode !== '3d' && <DrawingCanvas />}
+            {viewMode !== '2d' && (
+              <Suspense fallback={<div className="view3d loading">Indlæser 3D…</div>}>
+                <View3D />
+              </Suspense>
+            )}
+          </div>
         </div>
         <RightPanel />
       </div>

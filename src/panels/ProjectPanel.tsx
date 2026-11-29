@@ -40,7 +40,7 @@ export function ProjectPanel() {
           <NumberInput value={s.ceilingHeightMm} unit="mm" min={1000} onChange={(v) => upSettings((x) => void (x.ceilingHeightMm = v ?? 2500))} />
         </Field>
         <div className="row2">
-          <Field label="Lodret tillæg pr. ende" hint="Op/ned til dåsen">
+          <Field label="Tillæg pr. løs ende" hint="For kabelender uden symbol">
             <NumberInput
               value={s.verticalAllowancePerEndMm}
               unit="mm"

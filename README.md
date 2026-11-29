@@ -9,7 +9,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 2. Kør filen. Programmet er ikke kodesigneret, så Windows viser "Windows beskyttede din pc". Klik **Flere oplysninger** og derefter **Kør alligevel**.
 3. Projekter gemmes som `.strl`-filer. Dobbeltklik på en `.strl`-fil åbner den i Strømlinje.
 
-## Det kan programmet nu (fase 1: tegning)
+## Det kan programmet nu (fase 1: tegning + 3D)
 
 - **Plantegning**
   - Indlæs en PDF eller et billede som underlag. Angiv målestokken (fx 1:50), eller kalibrér ved at klikke på et kendt mål.
@@ -24,8 +24,13 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
   - føringsvej og installationsmetode (A1–G)
   - fastgørelse og afstand mellem fastgørelser
   - omgivelsestemperatur, samlet førte kredse og varmeisolering
-  - Længden beregnes med lodret tillæg og spild.
+  - Længden beregnes ud fra føringshøjden og symbolernes montagehøjder, plus spild.
 - **Grupper** med sikring (MCB/RCBO/smeltesikring, karakteristik, mærkestrøm), RCD og fase. Symboler og kabler farves efter gruppe.
+- **3D-visning** (2D, 2D | 3D eller 3D):
+  - vægge, døre, vinduer, rum, symboler i montagehøjde og kabler i føringshøjde
+  - røntgen, så kabler i væggene kan ses, og alle etager stablet
+  - klik for at vælge; træk symboler langs væggen og op/ned og kabler op/ned
+  - gem billede som PNG
 - **Flere ark** (etager/bygninger), tekst og mål.
 - **Redigering:** fortryd/gentag, kopiér/sæt ind, flyt, drej og markér med træk.
 - **Gem løbende:** ikke-gemt arbejde gemmes jævnligt, så det kan gendannes efter et nedbrud.
@@ -38,6 +43,7 @@ Tryk **F1** i programmet for at se alle tastaturgenveje.
 | Fase | Indhold | Status |
 | --- | --- | --- |
 | 1 | Tegning | ✅ første version |
+| 1b | 3D-visning med redigering | ✅ v0.2 |
 | 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | planlagt |
 | 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | planlagt |
 | 4 | Priser: links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, manuelle priser, total, ordre delt pr. grossist | planlagt |
