@@ -2,6 +2,7 @@ import { dimensionGeometry } from '../model/dimension';
 import { normalizeRect } from '../model/geometry';
 import { idsOf, textBounds } from '../model/ops';
 import type { ItemRef, Sheet } from '../model/types';
+import { smartLinks } from '../smart/links';
 import { openingGeometry } from '../model/walls';
 import { CableShape, DeviceShape, DimensionShape, OpeningShape, TextShape } from './render/Layers';
 import { SELECT, sw, useRenderCtx } from './render/context';
@@ -93,6 +94,7 @@ export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; 
           const g = dimensionGeometry(d);
           return <line key={d.id} x1={g.p1.x} y1={g.p1.y} x2={g.p2.x} y2={g.p2.y} stroke={SELECT} strokeOpacity={0.5} strokeWidth={8 / z} />;
         })}
+      <SmartLinkLines sheet={sheet} selection={selection} />
       {handles.map((h, i) => (
         <rect
           key={i}
@@ -218,3 +220,42 @@ function SelectionBox({ a, b, z }: { a: { x: number; y: number }; b: { x: number
 }
 
 export { CableShape, TextShape };
+
+/** Stiplede linjer fra et valgt smarthome-modul til dets laster og indgange (og omvendt). */
+function SmartLinkLines({ sheet, selection }: { sheet: Sheet; selection: ItemRef[] }) {
+  const ctx = useRenderCtx();
+  const z = ctx.zoom;
+  const sel = new Set(selection.filter((r) => r.kind === 'device').map((r) => r.id));
+  if (sel.size === 0) return null;
+  const links = smartLinks(sheet).filter((l) => sel.has(l.hostId) || sel.has(l.targetId));
+  if (links.length === 0) return null;
+  const byId = new Map(sheet.devices.map((d) => [d.id, d]));
+  return (
+    <g>
+      {links.map((l, i) => {
+        const a = byId.get(l.hostId);
+        const b = byId.get(l.targetId);
+        if (!a || !b) return null;
+        const load = l.kind === 'last';
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        return (
+          <g key={i}>
+            <line
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke={load ? '#0f8b7d' : '#7b3fb3'}
+              strokeWidth={2 / z}
+              strokeDasharray={load ? `${8 / z} ${5 / z}` : `${2 / z} ${4 / z}`}
+            />
+            <text x={mx} y={my - 6 / z} fontSize={11 / z} fill={load ? '#0f8b7d' : '#7b3fb3'} textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {load ? `kanal ${l.index + 1}` : `indgang ${l.index + 1}`}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}

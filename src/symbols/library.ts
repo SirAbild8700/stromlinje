@@ -23,7 +23,8 @@ export type SymbolCategory =
   | 'Data og svagstrøm'
   | 'Sikkerhed'
   | 'Varme og apparater'
-  | 'Bad og vådrum';
+  | 'Bad og vådrum'
+  | 'Smarthome';
 
 export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Stikkontakter',
@@ -34,6 +35,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Sikkerhed',
   'Varme og apparater',
   'Bad og vådrum',
+  'Smarthome',
 ];
 
 export interface SymbolDef {
@@ -760,6 +762,32 @@ const S: SymbolDef[] = [
     prims: [...boxWithText('DT', 0.56, 0.44, 0.2), { t: 'path', d: 'M 0 0.22 L 0 0.5' }],
     defaults: { mountingHeightMm: 1500, quantity: 1 },
     materialName: 'Dørtelefon',
+  },
+  {
+    id: 'smart-kontakt',
+    name: 'Trådløs kontakt (fx Hue/IKEA)',
+    category: 'Smarthome',
+    wallMounted: true,
+    prims: [
+      { t: 'rect', x: -0.22, y: -0.05, w: 0.44, h: 0.5, rx: 0.08, fill: 'bg' },
+      { t: 'path', d: 'M -0.1 0.12 L 0.1 0.12 M -0.1 0.28 L 0.1 0.28' },
+      { t: 'path', d: 'M -0.16 -0.2 A 0.2 0.2 0 0 1 0.16 -0.2 M -0.26 -0.32 A 0.34 0.34 0 0 1 0.26 -0.32', width: 0.04 },
+    ],
+    defaults: { mountingHeightMm: 1050, quantity: 1 },
+    materialName: 'Trådløs kontakt',
+  },
+  {
+    id: 'smart-hub',
+    name: 'Hub / bro (Hue Bridge, DIRIGERA, Zigbee)',
+    category: 'Smarthome',
+    wallMounted: false,
+    prims: [
+      { t: 'rect', x: -0.3, y: -0.2, w: 0.6, h: 0.4, rx: 0.08, fill: 'bg' },
+      { t: 'circle', cx: 0, cy: 0, r: 0.06, fill: 'stroke' },
+      { t: 'path', d: 'M -0.14 -0.32 A 0.2 0.2 0 0 1 0.14 -0.32 M -0.24 -0.42 A 0.32 0.32 0 0 1 0.24 -0.42', width: 0.04 },
+    ],
+    defaults: { quantity: 1 },
+    materialName: 'Smarthome-hub/bro',
   },
   {
     id: 'motor',

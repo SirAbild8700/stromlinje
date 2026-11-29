@@ -11,6 +11,7 @@ export type ChecklistArea =
   | 'Bad og bruser'
   | 'Jordkabler'
   | 'Særlige installationer'
+  | 'Smarthome'
   | 'Bolig'
   | 'Ændringer af eksisterende installation'
   | 'Verifikation';
@@ -29,6 +30,7 @@ const hasSymbol = (p: Project, pred: (id: string) => boolean) => p.sheets.some((
 const hasRoom = (p: Project, t: string) => p.sheets.some((s) => s.rooms.some((r) => r.type === t));
 const isDwelling = (p: Project) => (p.settings.building?.kind ?? 'enfamiliehus') !== 'andet';
 const isChange = (p: Project) => p.settings.building?.installation === 'ændring';
+const hasSmart = (p: Project) => p.sheets.some((s) => s.devices.some((d) => (d.smart?.length ?? 0) > 0 || d.symbolId.startsWith('smart-')));
 
 export const CHECKLIST: ChecklistItem[] = [
   // Tavle og mærkning
@@ -75,6 +77,14 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: 'varme-skaerm', area: 'Særlige installationer', text: 'Varmekabler/-måtter uden fabriksmonteret jordet skærm har fået et jordet metalnet (højst 30 mm masker i gulv/loft).', ref: 'DS/HD 60364-7-753, 753.411.1', when: (p) => hasSymbol(p, (id) => id === 'gulvvarme') },
   { id: 'varme-rcd-forsinket', area: 'Særlige installationer', text: 'RCD’en til varmeenhederne er ikke tidsforsinket, og kredsene er opdelt, så normal lækstrøm ikke giver unødig udkobling.', ref: 'DS/HD 60364-7-753, 753.411.1 og 753.415.1.1', when: (p) => hasSymbol(p, (id) => id === 'gulvvarme') },
 
+  // Smarthome
+  { id: 'smart-vejledning', area: 'Smarthome', text: 'Modulerne er installeret efter producentens installationsvejledning (forsyning, tilslutning, sikring foran, omgivelsestemperatur).', ref: 'BEK 1082 § 18, stk. 2', when: hasSmart },
+  { id: 'smart-plads', area: 'Smarthome', text: 'Der er plads til modulerne i dåserne (dyb dåse eller samledåse), og forbindelserne belastes ikke mekanisk.', ref: 'BEK 1082 § 37; DS/HD 60364-5-52, 526', when: hasSmart },
+  { id: 'smart-varme', area: 'Smarthome', text: 'Moduler i dåser og tavle får ikke for høj temperatur (tæt pakkede dåser, høj belastning, varmeisolering).', ref: 'BEK 1082 § 8; producentens data', when: hasSmart },
+  { id: 'smart-maerkning', area: 'Smarthome', text: 'Gruppefortegnelsen og mærkningen viser, hvilke kredse der styres af moduler, så de kan gøres spændingsløse ved arbejde.', ref: 'BEK 1082 §§ 30 og 36', when: hasSmart },
+  { id: 'smart-net', area: 'Smarthome', text: 'Wi-Fi-dækningen er god ved alle Shelly-moduler, og Zigbee-nettet har nok strømforsynede enheder til at nå alle enheder.', ref: '—', when: hasSmart },
+  { id: 'smart-ct', area: 'Smarthome', text: 'Strømtransformere til energimåling sidder om den rigtige leder og vender rigtigt, og de kan ikke berøres i tavlen.', ref: 'Producentens vejledning; BEK 1082 § 6', when: (p) => p.sheets.some((s) => s.devices.some((d) => d.smart?.some((m) => m.productId.includes('em')))) },
+
   // Bolig
   { id: 'bolig-placering', area: 'Bolig', text: 'Beskyttelsesudstyret sidder i den bolig, det hører til (eller i et rum, der hører til boligen, uden adgang via fællesarealer).', ref: 'BEK 1082 § 55, stk. 1 og 3', when: isDwelling },
   { id: 'bolig-pe', area: 'Bolig', text: 'Beskyttelseslederen er ført frem til transportabelt stikkontakttilsluttet klasse I-materiel (krav i boliger opført efter 1. juli 2017).', ref: 'BEK 1082 § 54', when: isDwelling },
@@ -98,6 +108,7 @@ export const CHECKLIST_AREAS: ChecklistArea[] = [
   'Bad og bruser',
   'Jordkabler',
   'Særlige installationer',
+  'Smarthome',
   'Bolig',
   'Ændringer af eksisterende installation',
   'Verifikation',

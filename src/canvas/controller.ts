@@ -13,6 +13,7 @@ import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
+import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { promptText } from '../ui/dialogs';
 import { handlesForSelection, hitHandle } from './handles';
 import type { Handle, Preview, PreviewShape } from './preview';
@@ -140,6 +141,7 @@ export class ToolController {
       return;
     }
     if (e.button !== 0) return;
+    if (this.ed.smartPick) return this.smartPickClick(e);
     switch (this.ed.tool) {
       case 'select':
         return this.selectDown(e);
@@ -266,6 +268,11 @@ export class ToolController {
   keyDown(e: KeyboardEvent): boolean {
     this.shiftDown = e.shiftKey;
     const tool = this.ed.tool;
+    if (e.key === 'Escape' && this.ed.smartPick) {
+      useEditor.getState().set({ smartPick: null });
+      this.setStatus('Valg af symbol annulleret.');
+      return true;
+    }
     if (e.key === 'Escape') {
       if (this.drag.mode === 'move' || this.drag.mode === 'handle' || this.drag.mode === 'underlay') {
         useProject.getState().cancelGesture();
@@ -350,6 +357,53 @@ export class ToolController {
     this.typed = '';
     this.api.setPreview(null);
     this.setStatus(null);
+  }
+
+  // --- Smarthome: vælg last/indgang på tegningen ---------------------------------------
+
+  private smartPickClick(e: PointerInfo) {
+    const pick = this.ed.smartPick!;
+    const sheet = this.sheet;
+    if (!sheet) return;
+    const hit = hitTest(sheet, e.world, { ...this.hitOpts(), layers: { ...this.ed.layers, cables: false, walls: false, rooms: false, texts: false, dimensions: false } });
+    if (!hit || hit.kind !== 'device') {
+      this.setStatus('Klik på et symbol (Esc annullerer).');
+      return;
+    }
+    const target = sheet.devices.find((d) => d.id === hit.id)!;
+    const name = getSymbol(target.symbolId).name;
+    if (pick.target === 'last' && !isControllableLoad(target.symbolId)) {
+      this.setStatus(`${name} kan ikke styres af en kanal. Vælg fx en lampe eller et udtag.`);
+      return;
+    }
+    if (pick.target === 'indgang' && !isSwitchInput(target.symbolId)) {
+      this.setStatus(`${name} kan ikke være indgang. Vælg en afbryder eller et tryk.`);
+      return;
+    }
+    let added = true;
+    this.mutateSheet((s) => {
+      const host = s.devices.find((d) => d.id === pick.hostId);
+      const m = host?.smart?.find((x) => x.id === pick.moduleId);
+      if (!m) return;
+      if (pick.target === 'last') {
+        const ch = m.channels[pick.index];
+        if (!ch) return;
+        if (ch.loadDeviceIds.includes(target.id)) {
+          ch.loadDeviceIds = ch.loadDeviceIds.filter((x) => x !== target.id);
+          added = false;
+        } else ch.loadDeviceIds.push(target.id);
+      } else {
+        const inp = m.inputs[pick.index];
+        if (inp) inp.switchDeviceId = target.id;
+      }
+    });
+    useEditor.getState().set({ smartPick: null });
+    useEditor.getState().setSelection([{ kind: 'device', id: pick.hostId }]);
+    this.setStatus(
+      pick.target === 'last'
+        ? `${name} ${added ? 'styres nu af' : 'er fjernet fra'} kanal ${pick.index + 1}.`
+        : `${name} er nu indgang ${pick.index + 1}.`,
+    );
   }
 
   // --- Vælg-værktøj ------------------------------------------------------------

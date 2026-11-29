@@ -5,6 +5,7 @@ import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, scale, su
 import { openingGeometry, wallPolygons } from '../../model/walls';
 import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
+import { brandLetter, getProduct } from '../../smart/catalog';
 import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, groupColor, sw, useRenderCtx } from './context';
 import { SymbolGlyph } from './SymbolGlyph';
 
@@ -273,6 +274,28 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
           {tag}
         </text>
       )}
+      {d.smart && d.smart.length > 0 && !color && <SmartBadge device={d} size={size} />}
+    </g>
+  );
+}
+
+const SMART_COLOR = '#0f8b7d';
+
+/** Lille mærke på symbolet, når der sitter smarthome-moduler i det. */
+function SmartBadge({ device: d, size }: { device: Device; size: number }) {
+  const mods = d.smart ?? [];
+  const letters = [...new Set(mods.map((m) => brandLetter(getProduct(m.productId))))].join('');
+  const text = mods.length > 1 && letters.length === 1 ? `${letters}${mods.length}` : letters;
+  const w = size * (0.3 + 0.24 * text.length);
+  const h = size * 0.46;
+  const x = d.x - size * 0.5 - w * 0.5;
+  const y = d.y + size * 0.35;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={h * 0.3} fill={SMART_COLOR} />
+      <text x={x + w / 2} y={y + h / 2} fontSize={h * 0.72} fontWeight={700} fill="#fff" textAnchor="middle" dominantBaseline="central" style={FONT}>
+        {text}
+      </text>
     </g>
   );
 }

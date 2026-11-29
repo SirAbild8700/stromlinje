@@ -1,5 +1,28 @@
 # Ændringer
 
+## 0.5.0 – smarthome (Shelly, Zigbee, Hue/IKEA)
+
+- **Smarthome-moduler i symbolerne:**
+  - Shelly-indbygningsmoduler og Zigbee-moduler lægges i en afbryder, et lampeudtag, en dåse eller en stikkontakt (Egenskaber → Smarthome).
+  - Shelly Pro DIN-moduler og energimålere (Pro 3EM, Pro EM-50, EM Gen3) lægges i tavlen.
+  - Hue/IKEA-pærer lægges i lampen.
+  - Symbolet får et lille mærke (S, Z, H eller I).
+- **Forbindelser:**
+  - Vælg på tegningen, hvilke lamper/udtag hver kanal styrer, og hvilken afbryder/tryk der er indgang.
+  - Forbindelserne vises som stiplede linjer, når modulet eller lasten er valgt. Lasten viser, hvilket modul den styres af.
+- **Nye symboler:** trådløs kontakt (Hue/IKEA) og hub/bro.
+- **Regeltjek, ny gruppe "Smarthome":**
+  - belastning pr. kanal (LED-grænse for dimmere)
+  - sikring større end modulets mærkestrøm
+  - nul i dåsen
+  - kanaler uden last
+  - smart-pære bag almindelig afbryder
+  - Zigbee uden hub
+  - energimålerens strømtransformere mod stikledningssikring og grupper
+  - Plus seks nye tjeklistepunkter.
+- **Materialeliste:** ny kategori Smarthome med modulerne.
+- **Tabelværdier:** mærkedata for produkterne (A, W, LED-W, CT, nulkrav) kan rettes og verificeres mod databladet.
+
 ## 0.4.1 – finpudsning
 
 - **Rum med ét klik:** Rum-værktøjet står nu som standard på "Klik i rummet". Klik inde mellem væggene, så oprettes rummet langs væggenes inderside, også ved skrå vægge. Døråbninger ignoreres. "Hjørner" bruges til at tegne selv, fx badekar.

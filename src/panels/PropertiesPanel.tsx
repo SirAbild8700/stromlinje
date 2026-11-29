@@ -33,6 +33,7 @@ import { useEditor } from '../store/editorStore';
 import { SYMBOL_CATEGORIES, SYMBOLS, getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
+import { SmartSection } from './SmartSection';
 
 type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions';
 const COLL: Record<ItemKind, Coll> = {
@@ -285,6 +286,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
       {symbolId && !symbolId.startsWith('stik-') && (
         <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
       )}
+      {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
       <Section title="Produkt (til materialeliste)">
         <Field label="EL-nummer">
           <TextInput value={common(items, (d) => d.props.elNumber) ?? ''} onChange={(v) => upProp('elNumber', v.trim() || undefined)} placeholder="fx 1234567" />

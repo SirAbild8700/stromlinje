@@ -67,6 +67,7 @@ export function DrawingCanvas() {
   const colorByGroup = useEditor((s) => s.colorByGroup);
   const showCableLabels = useEditor((s) => s.showCableLabels);
   const showWallLengths = useEditor((s) => s.showWallLengths);
+  const smartPick = useEditor((s) => s.smartPick);
   const sheet = findSheet(project, activeSheetId);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [panning, setPanning] = useState(false);
@@ -213,7 +214,7 @@ export function DrawingCanvas() {
         tabIndex={0}
         width={canvasSize.w}
         height={canvasSize.h}
-        style={{ cursor: panning ? 'grabbing' : CURSORS[tool] }}
+        style={{ cursor: panning ? 'grabbing' : smartPick ? 'copy' : CURSORS[tool] }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

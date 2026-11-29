@@ -5,6 +5,7 @@ import { CHECKLIST_AREAS, applicableChecklist } from '../calc/checklist';
 import type { CheckLevel } from '../calc/dimension';
 import { DEFAULT_BUILDING, RULE_AREAS, runRules, type Finding, type RuleRun } from '../calc/rules';
 import { tablesFrom, unverifiedTables, useTables } from '../calc/tables';
+import { useSmartProducts } from '../smart/catalog';
 import type { BuildingSettings, ChecklistStatus, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { printDocument } from '../print/PrintDialog';
@@ -37,10 +38,11 @@ function useRuleRuns(): { runs: RuleRun[]; unverified: number } {
   const project = useProject((s) => s.project);
   const values = useTables((s) => s.values);
   const verified = useTables((s) => s.verified);
+  const smartOverrides = useSmartProducts((s) => s.overrides);
   return useMemo(() => {
     const state = { values, verified };
     return { runs: runRules(project, tablesFrom(state)), unverified: unverifiedTables(state).length };
-  }, [project, values, verified]);
+  }, [project, values, verified, smartOverrides]);
 }
 
 const STATUS_ORDER: RuleRun['status'][] = ['fejl', 'advarsel', 'info', 'ok', 'ikke relevant', 'slået fra'];

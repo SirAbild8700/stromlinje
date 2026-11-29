@@ -63,6 +63,12 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Tjekliste** til det, der ikke kan ses på tegningen.
 - Udskrift/PDF af det hele.
 
+## Smarthome
+
+- Shelly (indbygning, Pro DIN og energimålere), Zigbee-moduler og Hue/IKEA-pærer kan lægges i symbolerne.
+- Kanaler og indgange forbindes på tegningen.
+- Programmet tjekker belastning, sikring og nul, og modulerne kommer med i materialelisten.
+
 Tryk **F1** i programmet for at se alle tastaturgenveje.
 
 ## Plan

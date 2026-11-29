@@ -115,6 +115,12 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
     if (c.fromDeviceId && devices.has(c.fromDeviceId)) c.fromDeviceId = undefined;
     if (c.toDeviceId && devices.has(c.toDeviceId)) c.toDeviceId = undefined;
   }
+  // Fjern smarthome-forbindelser til slettede symboler.
+  for (const d of sheet.devices)
+    for (const m of d.smart ?? []) {
+      for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.filter((id) => !devices.has(id));
+      for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(inp.switchDeviceId)) inp.switchDeviceId = undefined;
+    }
 }
 
 /** Referencepunkt for et element (bruges til snap ved flytning). */
@@ -291,6 +297,14 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     if (d.groupId && !validGroupIds.has(d.groupId)) d.groupId = undefined;
     sheet.devices.push(d);
     refs.push({ kind: 'device', id });
+  }
+  // Smarthome-moduler: nye id'er; forbindelser til kopierede symboler følger med.
+  for (const d of c.devices) {
+    for (const m of d.smart ?? []) {
+      m.id = newId('smart');
+      for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.map((id) => devMap.get(id) ?? id);
+      for (const inp of m.inputs) if (inp.switchDeviceId) inp.switchDeviceId = devMap.get(inp.switchDeviceId) ?? inp.switchDeviceId;
+    }
   }
   for (const cb of c.cables) {
     cb.id = newId('cab');

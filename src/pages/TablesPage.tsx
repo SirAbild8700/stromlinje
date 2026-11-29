@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { DEFAULT_TABLES, getTable, isModified, useTables, type NumTable } from '../calc/tables';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge } from './common';
+import { SMART_PRODUCTS, getProduct, useSmartProducts } from '../smart/catalog';
 
 export function TablesPage() {
   const state = useTables();
@@ -20,7 +21,73 @@ export function TablesPage() {
       {DEFAULT_TABLES.map((t) => (
         <TableCard key={t.id} table={getTable(t.id, state)} verifiedAt={state.verified[t.id]} modified={isModified(t.id, state)} />
       ))}
+      <SmartProductsCard />
     </div>
+  );
+}
+
+function SmartProductsCard() {
+  const { overrides, verified, setOverride, setVerified, reset } = useSmartProducts();
+  const num = (v: number | undefined) => (v === undefined ? NaN : v);
+  const field = (id: string, key: 'maxA' | 'totalA' | 'maxW' | 'ledMaxW' | 'ctMaxA', value: number | undefined) => (
+    <CellInput value={num(value)} onChange={(v) => setOverride(id, { [key]: Number.isNaN(v) ? undefined : v })} />
+  );
+  return (
+    <section className="card">
+      <div className="section-head">
+        <div>
+          <h3>Smarthome-produkter</h3>
+          <p className="muted small">Mærkedata til tjek af belastning, sikring og nul. Værdierne er vejledende – tjek dem mod producentens datablad.</p>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table className="grid-table compact value-table">
+          <thead>
+            <tr>
+              <th>Produkt</th>
+              <th className="num">A pr. kanal</th>
+              <th className="num">A i alt</th>
+              <th className="num">W (dimmer)</th>
+              <th className="num">W LED</th>
+              <th className="num">CT A</th>
+              <th>Kræver N</th>
+              <th>Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {SMART_PRODUCTS.filter((p) => p.kind !== 'pære').map((base) => {
+              const p = getProduct(base.id, overrides);
+              const v = verified[base.id];
+              return (
+                <tr key={base.id}>
+                  <th className="row-head">{p.name}</th>
+                  <td className="num">{p.kind === 'relæ' ? field(p.id, 'maxA', p.maxA) : '–'}</td>
+                  <td className="num">{p.outputs > 1 ? field(p.id, 'totalA', p.totalA) : '–'}</td>
+                  <td className="num">{p.kind === 'dimmer' ? field(p.id, 'maxW', p.maxW) : '–'}</td>
+                  <td className="num">{p.kind === 'dimmer' ? field(p.id, 'ledMaxW', p.ledMaxW) : '–'}</td>
+                  <td className="num">{p.kind === 'energimåler' ? field(p.id, 'ctMaxA', p.ctMaxA) : '–'}</td>
+                  <td>
+                    <input type="checkbox" checked={p.needsNeutral} onChange={(e) => setOverride(p.id, { needsNeutral: e.target.checked })} />
+                  </td>
+                  <td>{v ? <StatusBadge level="ok" text="Verificeret" /> : <StatusBadge level="advarsel" text="Ikke verificeret" />}</td>
+                  <td className="btn-row">
+                    <button className="small" onClick={() => setVerified(p.id, !v)}>
+                      {v ? 'Fjern' : 'Verificér'}
+                    </button>
+                    {overrides[p.id] && (
+                      <button className="small" onClick={() => reset(p.id)}>
+                        Nulstil
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

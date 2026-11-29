@@ -26,6 +26,10 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Ordren skal kunne deles op pr. grossist; ejeren har gratis fragt fra grossisterne.
   - Besluttet (nov. 2026): fælles prisbog på computeren (pris pr. EL-nr. og grossist med dato, genbruges i alle projekter).
   - Priserne tastes som nettopris ekskl. moms; totalen vises ekskl. og inkl. 25 % moms.
+- **Smarthome** (besluttet nov. 2026):
+  - Shelly (indbygning, Pro DIN, energimålere) og Zigbee/Hue/IKEA.
+  - Funktioner: placere og forbinde, tekniske tjek og materialeliste. Ingen opsætningsplan/eksport.
+  - Moduler vises som mærke på værtssymbolet.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -80,6 +84,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
     - Regelparametre ligger i tabellen 'regel-parametre' (RP-indeks).
   - `checklist.ts`: manuelle tjeklistepunkter med `when`-betingelse. Status gemmes i `project.checklist`.
   - Regler kan slås fra pr. projekt via `project.ruleOverrides`.
+- `src/smart/`: smarthome.
+  - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
+  - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).
+  - Moduler gemmes i `Device.smart`.
+  - Valg på tegningen sker via `editorStore.smartPick` (controller.smartPickClick).
+  - `ops.deleteItems`/`pasteItems` holder forbindelserne i orden.
 - `src/pages/`: Tavle, Materialeliste, Regeltjek og Tabelværdier (`editorStore.section`). Tegnegenveje er slået fra uden for tegnesiden.
 - Udskrift: `printDocument()` (dokumentsider, der flyder over flere sider) og arkudskrift. I Electron sættes vinduets baggrund hvid under printToPDF (ellers bliver margener grå).
 - `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.

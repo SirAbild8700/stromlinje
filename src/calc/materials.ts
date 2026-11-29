@@ -3,9 +3,10 @@ import { cableLength } from '../model/cable';
 import { cableSpecLabel } from '../model/catalog';
 import type { ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
 import { getSymbol } from '../symbols/library';
+import { getProduct } from '../smart/catalog';
 
-export type MaterialCategory = 'Materiel' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
-export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
+export type MaterialCategory = 'Materiel' | 'Smarthome' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
+export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Smarthome', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
 
 export interface MaterialLine {
   /** Stabil nøgle (bruges til rettelser og senere priser). */
@@ -54,8 +55,13 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       const el = d.props.elNumber?.trim() ?? '';
       const name = d.props.productName?.trim() || sym.materialName || sym.name;
       const key = el ? `el:${el}` : `sym:${d.symbolId}:${name}`;
-      add(key, 'Materiel', name, 1, 'stk', sym.name, el);
+      add(key, sym.category === 'Smarthome' ? 'Smarthome' : 'Materiel', name, 1, 'stk', sym.name, el);
     }
+    for (const d of sheet.devices)
+      for (const m of d.smart ?? []) {
+        const p = getProduct(m.productId);
+        add(`smart:${p.id}`, 'Smarthome', p.name, 1, 'stk', p.mount === 'din' ? 'i tavlen' : `i ${getSymbol(d.symbolId).name.toLowerCase()}`);
+      }
     for (const c of sheet.cables) {
       const label = cableSpecLabel(c.spec);
       const len = cableLength(c, project.settings, sheet).totalMm / 1000;

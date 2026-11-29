@@ -218,6 +218,36 @@ export interface Device {
   /** Fri tekst ved symbolet, fx "S1" eller "Køkken". */
   label: string;
   props: DeviceProps;
+  /** Smarthome-moduler, der sidder i/bag symbolet (fx Shelly bag en afbryder). */
+  smart?: SmartModule[];
+}
+
+export interface SmartChannel {
+  /** Symboler (lamper, udtag …) som kanalen styrer. */
+  loadDeviceIds: Id[];
+  label?: string;
+}
+
+export interface SmartInput {
+  /** Afbryder/tryk, der er forbundet til indgangen. */
+  switchDeviceId?: Id;
+  mode?: 'afbryder' | 'tryk';
+}
+
+export interface SmartModule {
+  id: Id;
+  productId: string;
+  /** Navn i appen, fx "Stue loft". */
+  name?: string;
+  channels: SmartChannel[];
+  inputs: SmartInput[];
+  /** Der er ført nul frem til dåsen. */
+  neutralAvailable?: boolean;
+  /** Energimåler: måler hovedforsyningen. */
+  measuresSupply?: boolean;
+  /** Energimåler: grupper der måles. */
+  measuresGroupIds?: Id[];
+  notes?: string;
 }
 
 export interface DeviceProps {
