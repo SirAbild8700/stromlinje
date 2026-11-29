@@ -1,0 +1,746 @@
+/**
+ * Automatisk regeltjek efter BEK 1082 og DS/HD 60364 (DS-håndbog 183:2019).
+ * Reglerne er beskrevet med egne ord og henviser til paragraf/afsnit – standardteksten er ikke gengivet.
+ */
+import { ZONE_ROOM_TYPES } from '../model/catalog';
+import { cableLength } from '../model/cable';
+import { cableSpecLabel } from '../model/catalog';
+import { angleDeg, projectOnSegment, pointInPolygon, polygonArea } from '../model/geometry';
+import { deviceHeight, deviceMountPoint } from '../model/heights';
+import type { BuildingSettings, Device, Group, ItemRef, Project, Room, Sheet } from '../model/types';
+import { getSymbol } from '../symbols/library';
+import { calcGroup, type CheckLevel } from './dimension';
+import { RP, type Tables } from './tables';
+import { bathZones, zoneAt, type BathZone } from './zones';
+
+export type RuleArea =
+  | 'Beskyttelse og RCD'
+  | 'Grupper og stikkontakter'
+  | 'Dimensionering'
+  | 'Bad og bruser'
+  | 'Kabler og fastgørelse'
+  | 'Jordkabler'
+  | 'Særlige installationer';
+
+export const RULE_AREAS: RuleArea[] = [
+  'Beskyttelse og RCD',
+  'Dimensionering',
+  'Grupper og stikkontakter',
+  'Bad og bruser',
+  'Kabler og fastgørelse',
+  'Jordkabler',
+  'Særlige installationer',
+];
+
+export interface RuleDef {
+  id: string;
+  area: RuleArea;
+  title: string;
+  /** Henvisning (§ eller afsnit). */
+  ref: string;
+  /** Kort forklaring med egne ord. */
+  about: string;
+}
+
+export interface FindingItem {
+  sheetId: string;
+  ref: ItemRef;
+}
+
+export interface Finding {
+  level: CheckLevel;
+  message: string;
+  items: FindingItem[];
+  groupId?: string;
+}
+
+export interface RuleRun {
+  rule: RuleDef;
+  status: CheckLevel | 'ikke relevant' | 'slået fra';
+  findings: Finding[];
+  /** Forklaring når reglen ikke er relevant eller er slået fra. */
+  note?: string;
+}
+
+export const DEFAULT_BUILDING: BuildingSettings = { installation: 'ny', kind: 'enfamiliehus' };
+
+const RULES: RuleDef[] = [
+  {
+    id: 'rcd-30',
+    area: 'Beskyttelse og RCD',
+    title: 'Supplerende beskyttelse med RCD ≤ 30 mA',
+    ref: 'BEK 1082 § 35; DS/HD 60364-4-41, 411.3.3 og 411.3.4',
+    about:
+      'Stikkontakter op til 20 A og andre tilslutningssteder med sikring op til 32 A skal have RCD med højst 30 mA. I enfamiliehuse gælder det også grupper med belysning. Undtagelser findes i § 35, stk. 5.',
+  },
+  {
+    id: 'rcd-ac',
+    area: 'Beskyttelse og RCD',
+    title: 'RCD type AC må ikke bruges i boliger',
+    ref: 'BEK 1082 § 53',
+    about: 'I boliger må RCD af type AC ikke anvendes som fejlbeskyttelse.',
+  },
+  {
+    id: 'board-height',
+    area: 'Beskyttelse og RCD',
+    title: 'Placering af beskyttelsesudstyr i boligen',
+    ref: 'BEK 1082 § 55, stk. 2',
+    about: 'Beskyttelsesudstyr må højst sidde 2,2 m over gulv. Sidder det under 1 m, skal det være i et aflåseligt skab.',
+  },
+  {
+    id: 'dimensioning',
+    area: 'Dimensionering',
+    title: 'Dimensionering af grupper',
+    ref: 'DS/HD 60364-4-43, 433.1; DS/HD 60364-5-52, 523 og 525; DS/HD 60364-4-41, 411.4.4',
+    about: 'Ib ≤ In ≤ Iz og I2 ≤ 1,45 Iz, spændingsfald efter anneks G og udkobling ved fejl (Zs × Ia ≤ U₀). Se detaljer på tavlesiden.',
+  },
+  {
+    id: 'socket-fuse',
+    area: 'Grupper og stikkontakter',
+    title: 'Sikring foran stikkontakter',
+    ref: 'BEK 1082 § 45',
+    about: 'Stikkontakter på 10 A og 13 A må højst have 13 A kortslutningsbeskyttelse foran sig; stikkontakter på 16 A højst 16 A.',
+  },
+  {
+    id: 'socket-earth',
+    area: 'Grupper og stikkontakter',
+    title: 'Stikkontakter skal have virksom beskyttelseskontakt',
+    ref: 'BEK 1082 § 47',
+    about: 'Stikkontakter skal have jord, bortset fra fx SELV-stikkontakter og det flade topolede udtag i kombination med en stikkontakt med jord.',
+  },
+  {
+    id: 'groups-count',
+    area: 'Grupper og stikkontakter',
+    title: 'Antal grupper i boligen',
+    ref: 'BEK 1082 § 56',
+    about:
+      'Antallet af grupper til 250 V-stikkontakter og belysning skal mindst være boligarealet divideret med 50 og mindst to. En to- eller trefaset gruppe tæller som én. Grupper til stort energiforbrug tæller ikke med.',
+  },
+  {
+    id: 'sockets-per-room',
+    area: 'Grupper og stikkontakter',
+    title: 'Antal stikkontakter pr. rum',
+    ref: 'BEK 1082 § 57, stk. 1, 4 og 5',
+    about:
+      'Mindst én 250 V-stikkontakt pr. påbegyndt 4 m² gulvareal i hvert rum, dog højst krav om 10. Badeværelser og wc skal have mindst én (hvis der er plads). Garager, carporte, loftsrum og depotrum er undtaget.',
+  },
+  {
+    id: 'kitchen',
+    area: 'Grupper og stikkontakter',
+    title: 'Stikkontakter i køkkenet',
+    ref: 'BEK 1082 § 57, stk. 2 (og § 66 ved ændringer)',
+    about: 'Mindst tre stikkontakter i køkkenregionen, hvor brugsgenstandene skal bruges, fordelt på mindst to grupper.',
+  },
+  {
+    id: 'bath-zones',
+    area: 'Bad og bruser',
+    title: 'Områder i rum med bad eller bruser er tegnet',
+    ref: 'DS/HD 60364-7-701, 701.30',
+    about: 'For at kunne tjekke baderummet skal badekar/brusebassin tegnes som rum, eller bruseren placeres som symbol (bruser uden bassin).',
+  },
+  {
+    id: 'bath-rcd',
+    area: 'Bad og bruser',
+    title: 'RCD på alle kredse i rum med bad eller bruser',
+    ref: 'DS/HD 60364-7-701, 701.415.1',
+    about: 'Alle strømkredse i rum med bad eller bruser skal beskyttes af RCD med højst 30 mA (undtagen SELV/PELV og separat strømkreds til ét apparat).',
+  },
+  {
+    id: 'bath-equipment',
+    area: 'Bad og bruser',
+    title: 'Tilladt materiel i område 0, 1 og 2',
+    ref: 'DS/HD 60364-7-701, 701.512.4 og 701.55',
+    about:
+      'Område 0: kun SELV ≤ 12 V-materiel egnet til området. Område 1: kun fast monteret materiel som belysning, ventilation, håndklædevarmer, vandvarmer, pumper og boblebad – ingen stikkontakter eller afbrydere (undtagen SELV ≤ 25 V). Område 2: ingen stikkontakter (undtagen SELV og shaverstikkontakter).',
+  },
+  {
+    id: 'bath-ip',
+    area: 'Bad og bruser',
+    title: 'Kapslingsklasse i område 0, 1 og 2',
+    ref: 'DS/HD 60364-7-701, 701.512.2',
+    about: 'Materiel i område 0 skal mindst være IPX7, i område 1 og 2 mindst IPX4 (IPX5 ved vandstråler).',
+  },
+  {
+    id: 'min-cs',
+    area: 'Kabler og fastgørelse',
+    title: 'Mindste ledertværsnit',
+    ref: 'DS/HD 60364-5-52, 524.1 og tabel 52.2',
+    about: 'Faste installationer: mindst 1,5 mm² kobber (10 mm² aluminium) til effekt og belysning og 0,5 mm² til signal og styring.',
+  },
+  {
+    id: 'wall-routing',
+    area: 'Kabler og fastgørelse',
+    title: 'Skjulte kabler i vægge føres vandret eller lodret',
+    ref: 'DS/HD 60364-5-52, 522.8.8',
+    about: 'Kabler, der er fastgjort og skjult i vægge, skal føres vandret, lodret eller parallelt med rummets kanter. I lofter og gulve må de følge korteste praktiske vej.',
+  },
+  {
+    id: 'fastening',
+    area: 'Kabler og fastgørelse',
+    title: 'Understøtning og fastgørelse af kabler',
+    ref: 'DS/HD 60364-5-52, 522.8.4, 522.8.5 og 522.8.12; BEK 1082 § 18, stk. 2',
+    about:
+      'Kabler, der ikke er understøttet i hele længden, skal fastgøres med passende mellemrum, så de ikke beskadiges af egen vægt eller træk. Standarden angiver ingen talværdi – brug producentens anvisning (afstandene kan sættes under Tabelværdier).',
+  },
+  {
+    id: 'ground-cable',
+    area: 'Jordkabler',
+    title: 'Kabler i jord',
+    ref: 'BEK 1082 § 41; DS/HD 60364-5-52, 522.8.10',
+    about:
+      'Kabler skal ligge mindst 0,35 m under færdigt terræn. Under 0,7 m skal de beskyttes med rør, U-profil eller dækplade. Over 0,7 m kan de ligge uden beskyttelse, hvis der er markeringsbånd ca. 0,2 m over kablet.',
+  },
+  {
+    id: 'ev',
+    area: 'Særlige installationer',
+    title: 'Ladestandere til elbil',
+    ref: 'DS/HD 60364-7-722, 722.411.3.3 og 722.531.3.101',
+    about:
+      'Hvert tilslutningspunkt skal have sin egen RCD på højst 30 mA, mindst type A. Ved stik efter IEC 62196 kræves beskyttelse mod DC-fejlstrøm: RCD type B, eller type A/F med RCD-DD, medmindre det er indbygget i laderen.',
+  },
+  {
+    id: 'heating',
+    area: 'Særlige installationer',
+    title: 'Gulv- og loftvarme',
+    ref: 'DS/HD 60364-7-753, 753.415.1.1',
+    about: 'Kredse til varmeenheder (varmekabler/-måtter) skal have RCD på højst 30 mA. RCD med tidsforsinkelse er ikke tilladt.',
+  },
+];
+
+export function ruleDefs(): RuleDef[] {
+  return RULES;
+}
+
+// --- Hjælpere ---------------------------------------------------------------------------
+
+const isSocket = (d: Device) => d.symbolId.startsWith('stik-') && d.symbolId !== 'stik-cee';
+const isSwitch = (d: Device) => d.symbolId.startsWith('afb-') || d.symbolId === 'ringetryk' || d.symbolId === 'termostat';
+const isBoard = (d: Device) => d.symbolId === 'tavle' || d.symbolId === 'tavle-under';
+const ZONE1_ALLOWED = new Set(['lampe', 'lampe-vaeg', 'spot', 'armatur-led', 'noedlys', 'lampe-ude', 'ventilator', 'vandvarmer', 'varmepanel', 'gulvvarme']);
+const DWELLING_EXCLUDED_ROOMS = new Set(['garage', 'udhus', 'udendørs', 'loft', 'badekar', 'brusebassin']);
+const AREA_EXCLUDED_ROOMS = new Set(['garage', 'udhus', 'udendørs', 'kælder', 'loft', 'badekar', 'brusebassin']);
+
+const dev = (sheet: Sheet, d: Device): FindingItem => ({ sheetId: sheet.id, ref: { kind: 'device', id: d.id } });
+const fmt = (n: number, dec = 0) => n.toLocaleString('da-DK', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+/** Kapslingsklassens anden ciffer (vandbeskyttelse). */
+export function ipWater(ip?: string): number | null {
+  if (!ip) return null;
+  const m = /IP\s*([0-9X])\s*([0-9X])/i.exec(ip);
+  if (!m || m[2].toUpperCase() === 'X') return null;
+  return parseInt(m[2], 10);
+}
+
+function hasRcd30(project: Project, g: Group | undefined): { ok: boolean; ma: number | null; type: string | null; unitId?: string } {
+  if (!g) return { ok: false, ma: null, type: null };
+  const unit = g.rcdUnitId ? project.rcdUnits?.find((r) => r.id === g.rcdUnitId) : undefined;
+  if (unit) return { ok: unit.ratingMa <= 30, ma: unit.ratingMa, type: unit.type, unitId: unit.id };
+  if (g.rcd.present || g.protection.type === 'RCBO') return { ok: g.rcd.ratingMa <= 30, ma: g.rcd.ratingMa, type: g.rcd.type };
+  return { ok: false, ma: null, type: null };
+}
+
+/** Det mindste ikke-zone-rum, symbolet ligger i. */
+export function roomOf(sheet: Sheet, d: Device): Room | undefined {
+  let best: Room | undefined;
+  let bestA = Infinity;
+  for (const r of sheet.rooms) {
+    if (ZONE_ROOM_TYPES.has(r.type) || r.points.length < 3) continue;
+    if (!pointInPolygon({ x: d.x, y: d.y }, r.points)) continue;
+    const a = polygonArea(r.points);
+    if (a < bestA) (bestA = a), (best = r);
+  }
+  return best;
+}
+
+const isDwelling = (b: BuildingSettings) => b.kind !== 'andet';
+
+// --- Kørsel -----------------------------------------------------------------------------
+
+export function runRules(project: Project, T: Tables): RuleRun[] {
+  const b = project.settings.building ?? DEFAULT_BUILDING;
+  const groups = new Map(project.groups.map((g) => [g.id, g]));
+  const overrides = project.ruleOverrides ?? {};
+  const zonesBySheet = new Map<string, BathZone[]>(project.sheets.map((s) => [s.id, bathZones(project, s, T)]));
+  const allDevices = project.sheets.flatMap((s) => s.devices.map((d) => ({ s, d })));
+  const allCables = project.sheets.flatMap((s) => s.cables.map((c) => ({ s, c })));
+
+  const runs: RuleRun[] = [];
+  const run = (id: string, fn: () => Finding[] | { na: string }) => {
+    const rule = RULES.find((r) => r.id === id)!;
+    const ov = overrides[id];
+    if (ov?.disabled) {
+      runs.push({ rule, status: 'slået fra', findings: [], note: ov.reason });
+      return;
+    }
+    const res = fn();
+    if ('na' in res) {
+      runs.push({ rule, status: 'ikke relevant', findings: [], note: res.na });
+      return;
+    }
+    const order: CheckLevel[] = ['fejl', 'advarsel', 'info', 'ok'];
+    const status = res.reduce<CheckLevel>((acc, f) => (order.indexOf(f.level) < order.indexOf(acc) ? f.level : acc), 'ok');
+    runs.push({ rule, status, findings: res });
+  };
+
+  // RCD ≤ 30 mA
+  run('rcd-30', () => {
+    if (project.groups.length === 0) return { na: 'Ingen grupper endnu.' };
+    const f: Finding[] = [];
+    for (const g of project.groups) {
+      if (g.protection.ratingA > 32 || g.protection.type === 'ingen') continue;
+      const r = hasRcd30(project, g);
+      const items = allDevices.filter(({ d }) => d.groupId === g.id).map(({ s, d }) => dev(s, d));
+      const devs = allDevices.filter(({ d }) => d.groupId === g.id).map(({ d }) => d);
+      const sockets = devs.some((d) => isSocket(d) && (d.props.ratedCurrentA ?? 13) <= 20);
+      const lighting = devs.some((d) => ZONE1_ALLOWED.has(d.symbolId) && getSymbol(d.symbolId).category === 'Belysning');
+      if (r.ok) continue;
+      if (r.ma !== null) {
+        f.push({ level: 'fejl', groupId: g.id, items, message: `Gruppe ${g.number}: RCD på ${r.ma} mA – højst 30 mA er tilladt.` });
+        continue;
+      }
+      if (sockets) f.push({ level: 'fejl', groupId: g.id, items, message: `Gruppe ${g.number} (${g.name}) har stikkontakter, men ingen RCD ≤ 30 mA.` });
+      else if (lighting && b.kind === 'enfamiliehus')
+        f.push({ level: 'fejl', groupId: g.id, items, message: `Gruppe ${g.number} (${g.name}) forsyner belysning i et enfamiliehus uden RCD ≤ 30 mA (411.3.4).` });
+      else
+        f.push({
+          level: 'advarsel',
+          groupId: g.id,
+          items,
+          message: `Gruppe ${g.number} (${g.name}) har sikring ≤ 32 A uden RCD ≤ 30 mA. Kun tilladt ved undtagelserne i § 35, stk. 5 (fx kun fast tilsluttet klasse II).`,
+        });
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Alle grupper op til 32 A har RCD ≤ 30 mA.' }];
+  });
+
+  // RCD type AC
+  run('rcd-ac', () => {
+    if (!isDwelling(b)) return { na: 'Gælder kun boliger.' };
+    const f: Finding[] = [];
+    for (const u of project.rcdUnits ?? []) if (u.type === 'AC') f.push({ level: 'fejl', items: [], message: `${u.name} er type AC.` });
+    for (const g of project.groups)
+      if (!g.rcdUnitId && (g.rcd.present || g.protection.type === 'RCBO') && g.rcd.type === 'AC')
+        f.push({ level: 'fejl', groupId: g.id, items: [], message: `Gruppe ${g.number} har RCD type AC.` });
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Ingen RCD af type AC.' }];
+  });
+
+  // Tavlens placering
+  run('board-height', () => {
+    if (!isDwelling(b)) return { na: 'Gælder kun boliger.' };
+    const boards = allDevices.filter(({ d }) => isBoard(d));
+    if (boards.length === 0) return { na: 'Ingen tavle på tegningen.' };
+    const f: Finding[] = [];
+    const max = T.rule(RP.boardMaxHeight);
+    const lock = T.rule(RP.boardLockedBelow);
+    for (const { s, d } of boards) {
+      const h = deviceHeight(d, project.settings);
+      if (h > max) f.push({ level: 'fejl', items: [dev(s, d)], message: `Tavlen sidder i ${fmt(h)} mm – beskyttelsesudstyret må højst sidde ${fmt(max)} mm over gulv.` });
+      else if (h < lock) f.push({ level: 'advarsel', items: [dev(s, d)], message: `Tavlen sidder i ${fmt(h)} mm (under ${fmt(lock)} mm) – den skal være i et aflåseligt skab.` });
+      else f.push({ level: 'ok', items: [dev(s, d)], message: `Tavlen sidder i ${fmt(h)} mm over gulv.` });
+    }
+    f.push({ level: 'info', items: [], message: 'Montagehøjden på tavlesymbolet bruges. Tjek højden på det øverste og nederste beskyttelsesudstyr.' });
+    return f;
+  });
+
+  // Dimensionering
+  run('dimensioning', () => {
+    if (project.groups.length === 0) return { na: 'Ingen grupper endnu.' };
+    const f: Finding[] = [];
+    let zeWarned = false;
+    for (const g of project.groups) {
+      const c = calcGroup(project, g, T);
+      for (const ch of c.checks) {
+        if (ch.id === 'rcd') continue; // dækkes af rcd-30
+        if (ch.level !== 'fejl' && ch.level !== 'advarsel') continue;
+        if (ch.id === 'ze') {
+          if (zeWarned) continue;
+          zeWarned = true;
+          f.push({ level: 'advarsel', items: [], message: 'Ze er ikke angivet – Zs regnes kun for installationens kabler.' });
+          continue;
+        }
+        const items = c.cables.map((x) => ({ sheetId: x.sheetId, ref: { kind: 'cable' as const, id: x.cableId } }));
+        f.push({ level: ch.level, groupId: g.id, items, message: `Gruppe ${g.number}: ${ch.title}. ${ch.detail}` });
+      }
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Ingen fejl eller advarsler i dimensioneringen.' }];
+  });
+
+  // Sikring foran stikkontakter
+  run('socket-fuse', () => {
+    const sockets = allDevices.filter(({ d }) => isSocket(d));
+    if (sockets.length === 0) return { na: 'Ingen stikkontakter.' };
+    const f: Finding[] = [];
+    for (const { s, d } of sockets) {
+      const g = d.groupId ? groups.get(d.groupId) : undefined;
+      if (!g) {
+        f.push({ level: 'info', items: [dev(s, d)], message: `${getSymbol(d.symbolId).name} har ingen gruppe – kan ikke tjekkes.` });
+        continue;
+      }
+      const rated = d.props.ratedCurrentA ?? 13;
+      const max = rated <= 13 ? 13 : rated <= 16 ? 16 : rated;
+      if (g.protection.ratingA > max)
+        f.push({
+          level: 'fejl',
+          groupId: g.id,
+          items: [dev(s, d)],
+          message: `Stikkontakt (${rated} A${d.props.ratedCurrentA ? '' : ', antaget'}) i gruppe ${g.number} har ${g.protection.ratingA} A foran sig – højst ${max} A.`,
+        });
+    }
+    const assumed = sockets.some(({ d }) => d.props.ratedCurrentA === undefined);
+    if (assumed) f.push({ level: 'info', items: [], message: 'Stikkontakter uden angivet mærkestrøm regnes som 13 A. Angiv 16 A under Egenskaber, hvis det er 16 A-stikkontakter.' });
+    if (!f.some((x) => x.level === 'fejl')) f.unshift({ level: 'ok', items: [], message: 'Sikringerne foran stikkontakterne er ikke større end tilladt.' });
+    return f;
+  });
+
+  // Stikkontakter med jord
+  run('socket-earth', () => {
+    const bad = allDevices.filter(({ d }) => d.symbolId === 'stik-1' && !d.props.selv);
+    if (!allDevices.some(({ d }) => isSocket(d))) return { na: 'Ingen stikkontakter.' };
+    if (bad.length === 0) return [{ level: 'ok', items: [], message: 'Alle stikkontakter har jord (eller er SELV).' }];
+    return [
+      {
+        level: b.installation === 'ændring' ? 'advarsel' : 'fejl',
+        items: bad.map(({ s, d }) => dev(s, d)),
+        message: `${bad.length} stikkontakt(er) uden jord.${b.installation === 'ændring' ? ' Ved ændringer skal stikkontakter med beskyttelseskontakt tilsluttes virksom PE (§ 64); § 63 tillader i visse tilfælde at udelade PE.' : ''}`,
+      },
+    ];
+  });
+
+  // Antal grupper (§ 56)
+  run('groups-count', () => {
+    if (!isDwelling(b)) return { na: 'Gælder kun boliger.' };
+    if (b.installation === 'ændring') return { na: 'Ved ændringer gælder kravet kun for de ændrede dele – vurder selv.' };
+    const roomArea =
+      project.sheets.flatMap((s) => s.rooms).filter((r) => !AREA_EXCLUDED_ROOMS.has(r.type)).reduce((sum, r) => sum + polygonArea(r.points), 0) / 1e6;
+    const area = b.dwellingAreaM2 ?? roomArea;
+    if (area <= 0) return { na: 'Boligarealet kendes ikke – angiv BBR-areal eller tegn rummene.' };
+    const per = T.rule(RP.m2PerGroup);
+    const min = T.rule(RP.minGroups);
+    const required = Math.max(min, Math.ceil(area / per - 1e-9));
+    const counted = project.groups.filter((g) => {
+      const c = calcGroup(project, g, T);
+      return c.kind === 'stikkontakter' || c.kind === 'belysning';
+    });
+    const src = b.dwellingAreaM2 !== undefined ? 'BBR-areal' : 'summen af de tegnede rum (angiv BBR-areal for et præcist tjek)';
+    const msg = `${counted.length} grupper til stikkontakter/belysning; ${fmt(area, 1)} m² (${src}) kræver mindst ${required}.`;
+    return [{ level: counted.length >= required ? 'ok' : 'fejl', items: [], message: msg }];
+  });
+
+  // Stikkontakter pr. rum (§ 57)
+  run('sockets-per-room', () => {
+    if (!isDwelling(b)) return { na: 'Gælder kun boliger.' };
+    const rooms = project.sheets.flatMap((s) => s.rooms.filter((r) => !ZONE_ROOM_TYPES.has(r.type) && r.points.length >= 3).map((r) => ({ s, r })));
+    if (rooms.length === 0) return { na: 'Ingen rum tegnet.' };
+    const per = T.rule(RP.m2PerSocket);
+    const max = T.rule(RP.maxSocketsPerRoom);
+    const dbl = T.rule(RP.doubleSocketCount);
+    const f: Finding[] = [];
+    for (const { s, r } of rooms) {
+      if (DWELLING_EXCLUDED_ROOMS.has(r.type)) continue;
+      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id);
+      const count = sockets.reduce((n, d) => n + (dbl > 1 ? (getSymbol(d.symbolId).defaults?.quantity ?? 1) : 1), 0);
+      const roomItem = { sheetId: s.id, ref: { kind: 'room' as const, id: r.id } };
+      if (r.type === 'baderum' || r.type === 'vådrum') {
+        f.push({
+          level: count >= 1 ? 'ok' : 'advarsel',
+          items: [roomItem],
+          message: count >= 1 ? `${r.name}: ${count} stikkontakt(er).` : `${r.name}: ingen stikkontakt – kræves, medmindre rummet er for lille til at andre krav kan overholdes (stk. 4).`,
+        });
+        continue;
+      }
+      const area = polygonArea(r.points) / 1e6;
+      const required = Math.min(max, Math.ceil(area / per - 1e-9));
+      f.push({
+        level: count >= required ? 'ok' : 'fejl',
+        items: [roomItem],
+        message: `${r.name} (${fmt(area, 1)} m²): ${count} stikkontakter, kræver ${required}.`,
+      });
+    }
+    return f.length ? f : { na: 'Ingen rum omfattet.' };
+  });
+
+  // Køkken (§ 57, stk. 2)
+  run('kitchen', () => {
+    if (!isDwelling(b)) return { na: 'Gælder kun boliger.' };
+    const kitchens = project.sheets.flatMap((s) => s.rooms.filter((r) => r.type === 'køkken').map((r) => ({ s, r })));
+    if (kitchens.length === 0) return { na: 'Intet rum af typen køkken.' };
+    const f: Finding[] = [];
+    const need = T.rule(RP.kitchenSockets);
+    const needGroups = T.rule(RP.kitchenGroups);
+    for (const { s, r } of kitchens) {
+      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id);
+      const dbl = T.rule(RP.doubleSocketCount);
+      const count = sockets.reduce((n, d) => n + (dbl > 1 ? (getSymbol(d.symbolId).defaults?.quantity ?? 1) : 1), 0);
+      const grp = new Set(sockets.map((d) => d.groupId).filter(Boolean));
+      const items = [{ sheetId: s.id, ref: { kind: 'room' as const, id: r.id } }, ...sockets.map((d) => dev(s, d))];
+      if (count < need) f.push({ level: 'fejl', items, message: `${r.name}: ${count} stikkontakter – mindst ${need} i køkkenregionen.` });
+      if (grp.size < needGroups)
+        f.push({
+          level: b.installation === 'ændring' ? 'advarsel' : 'fejl',
+          items,
+          message: `${r.name}: stikkontakterne er på ${grp.size} gruppe(r) – mindst ${needGroups}.${b.installation === 'ændring' ? ' Ved ændringer må op til to nye stikkontakter dog tilføjes uden fordeling (§ 66).' : ''}`,
+        });
+      if (count >= need && grp.size >= needGroups) f.push({ level: 'ok', items, message: `${r.name}: ${count} stikkontakter på ${grp.size} grupper.` });
+    }
+    f.push({ level: 'info', items: [], message: 'Tjek også, at stikkontakterne sidder, hvor brugsgenstandene skal bruges (ved bordpladen).' });
+    return f;
+  });
+
+  // Bad og bruser
+  const bathRooms = project.sheets.flatMap((s) => s.rooms.filter((r) => r.type === 'baderum').map((r) => ({ s, r })));
+  const anyZones = [...zonesBySheet.values()].some((z) => z.length > 0);
+  run('bath-zones', () => {
+    if (bathRooms.length === 0 && !anyZones) return { na: 'Intet baderum.' };
+    const f: Finding[] = [];
+    for (const { s, r } of bathRooms) {
+      const z = (zonesBySheet.get(s.id) ?? []).filter((x) => x.roomId === r.id);
+      f.push(
+        z.length
+          ? { level: 'ok', items: [{ sheetId: s.id, ref: { kind: 'room', id: r.id } }], message: `${r.name}: ${z.length} bad/bruser tegnet.` }
+          : {
+              level: 'advarsel',
+              items: [{ sheetId: s.id, ref: { kind: 'room', id: r.id } }],
+              message: `${r.name}: tegn badekar/brusebassin (værktøjet Rum, type badekar/brusebassin) eller placér symbolet Bruser for at kunne tjekke områderne.`,
+            },
+      );
+    }
+    for (const [sid, zs] of zonesBySheet)
+      for (const z of zs)
+        if (!z.roomId)
+          f.push({
+            level: 'info',
+            items: [{ sheetId: sid, ref: z.source.kind === 'room' ? { kind: 'room', id: z.source.id } : { kind: 'device', id: z.source.id } }],
+            message: 'Et bad/en bruser ligger ikke i et rum af typen baderum – områderne afgrænses ikke af væggene.',
+          });
+    return f;
+  });
+
+  const zoneOfDevice = (s: Sheet, d: Device) => {
+    const zs = zonesBySheet.get(s.id) ?? [];
+    if (!zs.length || d.symbolId === 'bruser') return null;
+    return zoneAt(zs, deviceMountPoint(d, project.settings), deviceHeight(d, project.settings));
+  };
+
+  run('bath-rcd', () => {
+    const inBath = allDevices.filter(({ s, d }) => d.symbolId !== 'bruser' && (roomOf(s, d)?.type === 'baderum' || zoneOfDevice(s, d)));
+    if (inBath.length === 0) return { na: 'Intet el-materiel i rum med bad eller bruser.' };
+    const f: Finding[] = [];
+    const byGroup = new Map<string, { s: Sheet; d: Device }[]>();
+    for (const x of inBath) {
+      if (x.d.props.selv) continue;
+      const key = x.d.groupId ?? '';
+      (byGroup.get(key) ?? byGroup.set(key, []).get(key)!).push(x);
+    }
+    for (const [gid, xs] of byGroup) {
+      const items = xs.map(({ s, d }) => dev(s, d));
+      if (!gid) {
+        f.push({ level: 'advarsel', items, message: `${xs.length} symbol(er) i baderummet har ingen gruppe – RCD kan ikke tjekkes.` });
+        continue;
+      }
+      const g = groups.get(gid)!;
+      const r = hasRcd30(project, g);
+      f.push(
+        r.ok
+          ? { level: 'ok', groupId: gid, items, message: `Gruppe ${g.number} har RCD ≤ 30 mA.` }
+          : { level: 'fejl', groupId: gid, items, message: `Gruppe ${g.number} forsyner materiel i baderummet uden RCD ≤ 30 mA.` },
+      );
+    }
+    return f;
+  });
+
+  run('bath-equipment', () => {
+    if (!anyZones) return { na: 'Ingen områder tegnet.' };
+    const f: Finding[] = [];
+    for (const { s, d } of allDevices) {
+      const z = zoneOfDevice(s, d);
+      if (!z) continue;
+      const name = getSymbol(d.symbolId).name;
+      const it = [dev(s, d)];
+      const selv = !!d.props.selv;
+      if (z.zone === 0) {
+        f.push(selv ? { level: 'advarsel', items: it, message: `${name} i område 0: kun SELV ≤ 12 V, fast monteret og egnet til området.` } : { level: 'fejl', items: it, message: `${name} sidder i område 0 – kun SELV ≤ 12 V-materiel er tilladt.` });
+      } else if (z.zone === 1) {
+        if (isSocket(d) || isSwitch(d))
+          f.push(selv ? { level: 'advarsel', items: it, message: `${name} i område 1: kun SELV/PELV ≤ 25 V med forsyningskilde uden for område 0 og 1.` } : { level: 'fejl', items: it, message: `${name} sidder i område 1 – stikkontakter og afbrydere er ikke tilladt.` });
+        else if (d.symbolId.startsWith('daase'))
+          f.push({ level: 'advarsel', items: it, message: `${name} i område 1: kun samledåser til materiel, der er tilladt i område 0 og 1.` });
+        else if (!ZONE1_ALLOWED.has(d.symbolId) && !selv)
+          f.push({ level: 'fejl', items: it, message: `${name} sidder i område 1 – kun fast monteret materiel som belysning, ventilation, håndklædevarmer, vandvarmer, pumper og boblebad.` });
+        else f.push({ level: 'ok', items: it, message: `${name} i område 1 (tilladt materiel).` });
+      } else {
+        if (isSocket(d) && !selv)
+          f.push({ level: 'fejl', items: it, message: `${name} sidder i område 2 – stikkontakter er ikke tilladt (undtagen SELV og shaverstikkontakter efter EN 61558-2-5).` });
+        else f.push({ level: 'ok', items: it, message: `${name} i område 2.` });
+      }
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Intet materiel i område 0, 1 eller 2.' }];
+  });
+
+  run('bath-ip', () => {
+    if (!anyZones) return { na: 'Ingen områder tegnet.' };
+    const f: Finding[] = [];
+    for (const { s, d } of allDevices) {
+      const z = zoneOfDevice(s, d);
+      if (!z) continue;
+      const need = z.zone === 0 ? 7 : 4;
+      const w = ipWater(d.props.ipRating);
+      const name = getSymbol(d.symbolId).name;
+      if (w === null)
+        f.push({ level: 'advarsel', items: [dev(s, d)], message: `${name} i område ${z.zone}: angiv kapslingsklasse (mindst IPX${need}).` });
+      else if (w < need)
+        f.push({ level: 'fejl', items: [dev(s, d)], message: `${name} i område ${z.zone} har ${d.props.ipRating} – mindst IPX${need} kræves.` });
+      else f.push({ level: 'ok', items: [dev(s, d)], message: `${name} i område ${z.zone}: ${d.props.ipRating}.` });
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Intet materiel i område 0, 1 eller 2.' }];
+  });
+
+  // Mindste tværsnit
+  run('min-cs', () => {
+    if (allCables.length === 0) return { na: 'Ingen kabler.' };
+    const f: Finding[] = [];
+    const minCu = T.rule(RP.minCrossSection);
+    for (const { s, c } of allCables) {
+      const sp = c.spec;
+      const min = sp.kind === 'stærkstrøm' ? (sp.conductor === 'Al' ? 10 : minCu) : sp.kind === 'svagstrøm' ? 0.5 : 0;
+      if (min && sp.crossSectionMm2 < min)
+        f.push({ level: 'fejl', items: [{ sheetId: s.id, ref: { kind: 'cable', id: c.id } }], message: `${cableSpecLabel(sp)}: ${fmt(sp.crossSectionMm2, 2)} mm² er under ${fmt(min, 1)} mm².` });
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: 'Alle kabler har mindst det krævede tværsnit.' }];
+  });
+
+  // Skjult føring i væg
+  run('wall-routing', () => {
+    const inWall = allCables.filter(({ c }) => c.routing === 'skjult i væg');
+    if (inWall.length === 0) return { na: 'Ingen kabler angivet som skjult i væg.' };
+    const tol = T.rule(RP.wallAngleTolerance);
+    const f: Finding[] = [];
+    for (const { s, c } of inWall) {
+      for (let i = 1; i < c.points.length; i++) {
+        const a = c.points[i - 1];
+        const p = c.points[i];
+        if (Math.hypot(p.x - a.x, p.y - a.y) < 50) continue;
+        const mid = { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 };
+        let best: { d: number; ang: number } | null = null;
+        for (const w of s.walls) {
+          const pr = projectOnSegment(mid, w.a, w.b);
+          if (!best || pr.distance < best.d) best = { d: pr.distance, ang: angleDeg(w.a, w.b) };
+        }
+        const ref = best && best.d < 2000 ? best.ang : 0;
+        let dev = Math.abs(((angleDeg(a, p) - ref) % 90 + 90) % 90);
+        dev = Math.min(dev, 90 - dev);
+        if (dev > tol) {
+          f.push({
+            level: 'fejl',
+            items: [{ sheetId: s.id, ref: { kind: 'cable', id: c.id } }],
+            message: `${c.label || cableSpecLabel(c.spec)}: et stykke går skråt (${fmt(dev)}° i forhold til væggen) – skjulte kabler i vægge skal føres vandret, lodret eller parallelt med rummets kanter.`,
+          });
+          break;
+        }
+      }
+    }
+    return f.length ? f : [{ level: 'ok', items: [], message: `${inWall.length} kabler skjult i væg følger væggenes retning.` }];
+  });
+
+  // Fastgørelse
+  run('fastening', () => {
+    const needSupport = allCables.filter(({ c }) => ['på overflade', 'i fri luft', 'skjult i loft', 'skjult i væg', 'skjult i gulv'].includes(c.routing));
+    if (needSupport.length === 0) return { na: 'Ingen kabler, der kræver fastgørelse.' };
+    const maxH = T.rule(RP.fixMaxHorizontal);
+    const maxV = T.rule(RP.fixMaxVertical);
+    const f: Finding[] = [];
+    for (const { s, c } of needSupport) {
+      const item = [{ sheetId: s.id, ref: { kind: 'cable' as const, id: c.id } }];
+      const name = c.label || cableSpecLabel(c.spec);
+      const fx = c.fastening;
+      if (fx.method === 'ingen (i rør/kanal)') {
+        f.push({ level: c.routing === 'på overflade' || c.routing === 'i fri luft' ? 'fejl' : 'advarsel', items: item, message: `${name} (${c.routing}): ingen fastgørelse angivet.` });
+        continue;
+      }
+      if (fx.method === 'indmuret/indstøbt') continue;
+      const len = cableLength(c, project.settings, s);
+      if (!fx.horizontalSpacingMm) f.push({ level: 'advarsel', items: item, message: `${name}: angiv afstand mellem fastgørelser vandret (producentens anvisning).` });
+      else if (fx.horizontalSpacingMm > maxH)
+        f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(fx.horizontalSpacingMm)} mm mellem fastgørelser vandret – højst ${fmt(maxH)} mm.` });
+      if (len.verticalMm > 0) {
+        if (!fx.verticalSpacingMm) f.push({ level: 'info', items: item, message: `${name}: har lodrette stykker – angiv afstand mellem fastgørelser lodret.` });
+        else if (fx.verticalSpacingMm > maxV)
+          f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(fx.verticalSpacingMm)} mm mellem fastgørelser lodret – højst ${fmt(maxV)} mm.` });
+      }
+    }
+    f.push({ level: 'info', items: [], message: `Grænserne (${fmt(maxH)} mm vandret, ${fmt(maxV)} mm lodret) er vejledende – ret dem under Tabelværdier til producentens anvisning.` });
+    if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel')) f.unshift({ level: 'ok', items: [], message: 'Alle kabler, der kræver det, har fastgørelse inden for grænserne.' });
+    return f;
+  });
+
+  // Jordkabler
+  run('ground-cable', () => {
+    const ground = allCables.filter(({ c }) => c.routing === 'i jord');
+    if (ground.length === 0) return { na: 'Ingen kabler i jord.' };
+    const minD = T.rule(RP.groundMinDepth);
+    const freeD = T.rule(RP.groundUnprotectedDepth);
+    const f: Finding[] = [];
+    for (const { s, c } of ground) {
+      const item = [{ sheetId: s.id, ref: { kind: 'cable' as const, id: c.id } }];
+      const name = c.label || cableSpecLabel(c.spec);
+      const d = c.burialDepthMm;
+      const prot = c.groundProtection;
+      if (d === undefined) {
+        f.push({ level: 'advarsel', items: item, message: `${name}: angiv nedgravningsdybde og beskyttelse.` });
+        continue;
+      }
+      if (d < minD) f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(d)} mm dybde – mindst ${fmt(minD)} mm.` });
+      else if (d < freeD && !(prot === 'rør' || prot === 'U-profil' || prot === 'dækplade'))
+        f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(d)} mm dybde kræver beskyttelse med rør, U-profil eller dækplade.` });
+      else if (d >= freeD && (!prot || prot === 'ingen'))
+        f.push({ level: 'fejl', items: item, message: `${name}: uden beskyttelse kræves markeringsbånd ca. 200 mm over kablet.` });
+      else f.push({ level: 'ok', items: item, message: `${name}: ${fmt(d)} mm, ${prot}.` });
+    }
+    return f;
+  });
+
+  // Elbil
+  run('ev', () => {
+    const chargers = allDevices.filter(({ d }) => d.symbolId === 'elbil');
+    if (chargers.length === 0) return { na: 'Ingen ladestander.' };
+    const f: Finding[] = [];
+    for (const { s, d } of chargers) {
+      const it = [dev(s, d)];
+      const g = d.groupId ? groups.get(d.groupId) : undefined;
+      if (!g) {
+        f.push({ level: 'advarsel', items: it, message: 'Ladestanderen har ingen gruppe.' });
+        continue;
+      }
+      const others = allDevices.filter(({ d: x }) => x.groupId === g.id && x.id !== d.id && !isBoard(x));
+      if (others.length) f.push({ level: 'fejl', groupId: g.id, items: it, message: `Gruppe ${g.number} forsyner også andet materiel – hvert tilslutningspunkt skal have sin egen RCD.` });
+      const r = hasRcd30(project, g);
+      if (r.unitId && project.groups.some((x) => x.id !== g.id && x.rcdUnitId === r.unitId))
+        f.push({ level: 'fejl', groupId: g.id, items: it, message: 'RCD’en deles med andre grupper – ladestanderen skal have sin egen RCD.' });
+      if (!r.ok) f.push({ level: 'fejl', groupId: g.id, items: it, message: `Gruppe ${g.number} mangler RCD ≤ 30 mA.` });
+      else if (r.type === 'AC') f.push({ level: 'fejl', groupId: g.id, items: it, message: 'RCD type AC er ikke tilladt – mindst type A.' });
+      else if (r.type === 'A' || r.type === 'F')
+        f.push({ level: 'advarsel', groupId: g.id, items: it, message: `RCD type ${r.type}: kræver beskyttelse mod DC-fejlstrøm (RCD-DD efter IEC 62955), medmindre den er indbygget i ladestanderen.` });
+      else f.push({ level: 'ok', groupId: g.id, items: it, message: 'RCD type B ≤ 30 mA.' });
+    }
+    return f;
+  });
+
+  // Gulvvarme
+  run('heating', () => {
+    const heat = allDevices.filter(({ d }) => d.symbolId === 'gulvvarme');
+    if (heat.length === 0) return { na: 'Ingen gulv-/loftvarme.' };
+    const f: Finding[] = [];
+    for (const { s, d } of heat) {
+      const g = d.groupId ? groups.get(d.groupId) : undefined;
+      const r = hasRcd30(project, g);
+      f.push(
+        !g
+          ? { level: 'advarsel', items: [dev(s, d)], message: 'Gulvvarmen har ingen gruppe.' }
+          : r.ok
+            ? { level: 'ok', groupId: g.id, items: [dev(s, d)], message: `Gruppe ${g.number} har RCD ≤ 30 mA (må ikke være tidsforsinket).` }
+            : { level: 'fejl', groupId: g.id, items: [dev(s, d)], message: `Gruppe ${g.number} til gulvvarme mangler RCD ≤ 30 mA.` },
+      );
+    }
+    return f;
+  });
+
+  return runs;
+}

@@ -7,12 +7,15 @@
  * af standarden. Ejerens rettelser gemmes lokalt på computeren (gælder alle projekter).
  */
 import { create } from 'zustand';
+import { IZ_DATA } from './izData';
 
 export interface NumTable {
   id: string;
   title: string;
   /** Henvisning til kilde (afsnit/tabel). */
   source: string;
+  /** Hvad værdierne er kontrolleret mod (af Claude) – ejerens verificering er separat. */
+  checked?: string;
   description?: string;
   rowLabel: string;
   rows: string[];
@@ -22,67 +25,41 @@ export interface NumTable {
   unit?: string;
 }
 
-export const IZ_METHODS = ['A1', 'A2', 'B1', 'B2', 'C', 'D', 'E'] as const;
+export const IZ_METHODS = ['A1', 'A2', 'B1', 'B2', 'C', 'D1', 'D2', 'E'] as const;
 export type IzMethodCol = (typeof IZ_METHODS)[number];
-const CS = ['1,5', '2,5', '4', '6', '10', '16', '25', '35', '50', '70', '95', '120'];
-export const CS_VALUES = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120];
+export const CS_VALUES = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300];
+const CS = CS_VALUES.map((v) => v.toLocaleString('da-DK'));
+const DS183 = 'DS-håndbog 183:2019';
 
-const izTable = (id: string, title: string, source: string, cols: number[][]): NumTable => ({
-  id,
-  title,
-  source,
-  rowLabel: 'mm² Cu',
-  rows: CS,
-  cols: [...IZ_METHODS],
-  // cols er givet pr. metode; vend til rækker pr. tværsnit
-  values: CS.map((_, r) => cols.map((c) => c[r])),
-  unit: 'A',
-});
+const izTable = (ins: 'pvc' | 'xlpe', loaded: 2 | 3, mat: 'cu' | 'al'): NumTable => {
+  const insName = ins === 'pvc' ? 'PVC' : 'PEX/XLPE';
+  const matName = mat === 'cu' ? 'kobber' : 'aluminium';
+  const bTable = { 'pvc-2': 'B.52.2', 'xlpe-2': 'B.52.3', 'pvc-3': 'B.52.4', 'xlpe-3': 'B.52.5' }[`${ins}-${loaded}`];
+  const eTable = { 'pvc-cu': 'B.52.10', 'pvc-al': 'B.52.11', 'xlpe-cu': 'B.52.12', 'xlpe-al': 'B.52.13' }[`${ins}-${mat}`];
+  return {
+    id: `iz-${ins}-${loaded}-${mat}`,
+    title: `Strømværdi – ${insName}, ${loaded} belastede ledere, ${matName}`,
+    source: `DS/HD 60364-5-52, tabel ${bTable} (A1–D2) og ${eTable} (E)`,
+    checked: `${DS183}, tabel ${bTable} og ${eTable}`,
+    description: `Omgivelse 30 °C i luft, 20 °C i jord. Ledertemperatur ${ins === 'pvc' ? 70 : 90} °C.`,
+    rowLabel: `mm² ${mat === 'cu' ? 'Cu' : 'Al'}`,
+    rows: CS,
+    cols: [...IZ_METHODS],
+    values: IZ_DATA[`${ins}-${loaded}-${mat}`],
+    unit: 'A',
+  };
+};
 
-// Strømværdier, kobber, omgivelse 30 °C (luft) / 20 °C (jord, metode D).
-const PVC2 = izTable('iz-pvc-2', 'Strømværdi – PVC-isolation, 2 belastede ledere', 'DS/HD 60364-5-52, tabel B.52.2 (A1–D) og B.52.10 (E)', [
-  [14.5, 19.5, 26, 34, 46, 61, 80, 99, 119, 151, 182, 210],
-  [14, 18.5, 25, 32, 43, 57, 75, 92, 110, 139, 167, 192],
-  [17.5, 24, 32, 41, 57, 76, 101, 125, 151, 192, 232, 269],
-  [16.5, 23, 30, 38, 52, 69, 90, 111, 133, 168, 201, 232],
-  [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258, 299],
-  [22, 29, 38, 47, 63, 81, 104, 125, 148, 183, 216, 246],
-  [22, 30, 40, 51, 70, 94, 119, 148, 180, 232, 282, 328],
-]);
-const PVC3 = izTable('iz-pvc-3', 'Strømværdi – PVC-isolation, 3 belastede ledere', 'DS/HD 60364-5-52, tabel B.52.4 (A1–D) og B.52.10 (E)', [
-  [13.5, 18, 24, 31, 42, 56, 73, 89, 108, 136, 164, 188],
-  [13, 17.5, 23, 29, 39, 52, 68, 83, 99, 125, 150, 172],
-  [15.5, 21, 28, 36, 50, 68, 89, 110, 134, 171, 207, 239],
-  [15, 20, 27, 34, 46, 62, 80, 99, 118, 149, 179, 206],
-  [17.5, 24, 32, 41, 57, 76, 96, 119, 144, 184, 223, 259],
-  [18, 24, 31, 39, 52, 67, 86, 103, 122, 151, 179, 203],
-  [18.5, 25, 34, 43, 60, 80, 101, 126, 153, 196, 238, 276],
-]);
-const XLPE2 = izTable('iz-xlpe-2', 'Strømværdi – PEX/XLPE-isolation, 2 belastede ledere', 'DS/HD 60364-5-52, tabel B.52.3 (A1–D) og B.52.12 (E)', [
-  [19, 26, 35, 45, 61, 81, 106, 131, 158, 200, 241, 278],
-  [18.5, 25, 33, 42, 57, 76, 99, 121, 145, 183, 220, 253],
-  [23, 31, 42, 54, 75, 100, 133, 164, 198, 253, 306, 354],
-  [22, 30, 40, 51, 69, 91, 119, 146, 175, 221, 265, 305],
-  [24, 33, 45, 58, 80, 107, 138, 171, 209, 269, 328, 382],
-  [26, 34, 44, 56, 73, 95, 121, 146, 173, 213, 252, 287],
-  [26, 36, 49, 63, 86, 115, 149, 185, 225, 289, 352, 410],
-]);
-const XLPE3 = izTable('iz-xlpe-3', 'Strømværdi – PEX/XLPE-isolation, 3 belastede ledere', 'DS/HD 60364-5-52, tabel B.52.5 (A1–D) og B.52.12 (E)', [
-  [17, 23, 31, 40, 54, 73, 95, 117, 141, 179, 216, 249],
-  [16.5, 22, 30, 38, 51, 68, 89, 109, 130, 164, 197, 227],
-  [20, 28, 37, 48, 66, 88, 117, 144, 175, 222, 269, 312],
-  [19.5, 26, 35, 44, 60, 80, 105, 128, 154, 194, 233, 268],
-  [22, 30, 40, 52, 71, 96, 119, 147, 179, 229, 278, 322],
-  [22, 29, 37, 46, 61, 79, 101, 122, 144, 178, 211, 240],
-  [23, 32, 42, 54, 75, 100, 127, 158, 192, 246, 298, 346],
-]);
+const IZ_TABLES: NumTable[] = [];
+for (const ins of ['pvc', 'xlpe'] as const) for (const loaded of [2, 3] as const) for (const mat of ['cu', 'al'] as const) IZ_TABLES.push(izTable(ins, loaded, mat));
 
 const TEMP_AIR: NumTable = {
   id: 'k-temp-luft',
   title: 'Korrektionsfaktor for omgivelsestemperatur (luft, reference 30 °C)',
   source: 'DS/HD 60364-5-52, tabel B.52.14',
+  checked: `${DS183}, tabel B.52.14`,
   rowLabel: '°C',
-  rows: ['10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60'],
+  rows: ['10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80'],
   cols: ['PVC', 'XLPE'],
   values: [
     [1.22, 1.15],
@@ -96,6 +73,10 @@ const TEMP_AIR: NumTable = {
     [0.71, 0.82],
     [0.61, 0.76],
     [0.5, 0.71],
+    [NaN, 0.65],
+    [NaN, 0.58],
+    [NaN, 0.5],
+    [NaN, 0.41],
   ],
 };
 
@@ -103,8 +84,9 @@ const TEMP_GROUND: NumTable = {
   id: 'k-temp-jord',
   title: 'Korrektionsfaktor for jordtemperatur (reference 20 °C)',
   source: 'DS/HD 60364-5-52, tabel B.52.15',
+  checked: `${DS183}, tabel B.52.15`,
   rowLabel: '°C',
-  rows: ['10', '15', '20', '25', '30', '35', '40'],
+  rows: ['10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80'],
   cols: ['PVC', 'XLPE'],
   values: [
     [1.1, 1.07],
@@ -114,13 +96,22 @@ const TEMP_GROUND: NumTable = {
     [0.89, 0.93],
     [0.84, 0.89],
     [0.77, 0.85],
+    [0.71, 0.8],
+    [0.63, 0.76],
+    [0.55, 0.71],
+    [0.45, 0.65],
+    [NaN, 0.6],
+    [NaN, 0.53],
+    [NaN, 0.46],
+    [NaN, 0.38],
   ],
 };
 
 const GROUPING: NumTable = {
   id: 'k-samlet',
-  title: 'Korrektionsfaktor for samlet førte kredse (bundtet i luft, på overflade, indstøbt eller i rør)',
-  source: 'DS/HD 60364-5-52, tabel B.52.17, punkt 1',
+  title: 'Reduktionsfaktor for samlet fremføring (bundtet i luft, på overflade, indfældet eller indkapslet)',
+  source: 'DS/HD 60364-5-52, tabel B.52.17, nummer 1',
+  checked: `${DS183}, tabel B.52.17`,
   rowLabel: 'Antal kredse',
   rows: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '12', '16', '20'],
   cols: ['Faktor'],
@@ -131,17 +122,29 @@ const MCB_IA: NumTable = {
   id: 'ia-mcb',
   title: 'Momentan udløsning for automatsikringer (multiplum af In)',
   source: 'DS/EN 60898-1 (B: 3–5 In, C: 5–10 In, D: 10–20 In) – øvre grænse bruges',
+  description: 'Står ikke i DS 183; tjek producentens data.',
   rowLabel: 'Karakteristik',
   rows: ['B', 'C', 'D'],
   cols: ['× In'],
   values: [[5], [10], [20]],
 };
 
+const I2: NumTable = {
+  id: 'i2',
+  title: 'Konventionel udløsestrøm I2 (multiplum af In) til 433.1, betingelse 2',
+  source: 'Produktstandarder: DS/EN 60898-1 (automatsikringer) og HD 60269 (gG-sikringer)',
+  description: 'DS/HD 60364-4-43, 433.1 siger, at I2 oplyses af producenten eller produktstandarden.',
+  rowLabel: 'Udstyr',
+  rows: ['Automatsikring/RCBO', 'gG ≤ 4 A', 'gG 4–16 A', 'gG ≥ 16 A'],
+  cols: ['× In'],
+  values: [[1.45], [2.1], [1.9], [1.6]],
+};
+
 const GG_IA: NumTable = {
   id: 'ia-gg',
   title: 'Udløsestrøm Ia for smeltesikringer gG',
-  source: 'DS/EN 60269-1 / tid-strøm-kurver; bruges til DS/HD 60364-4-41, 411.4.4',
-  description: 'Strøm, der giver udkobling inden for den angivne tid. Aflæs fra producentens kurver eller standarden.',
+  source: 'Tid-strøm-kurver efter HD 60269 / producentens data; bruges til DS/HD 60364-4-41, 411.4.4',
+  description: 'Står ikke i DS 183. Aflæs strømmen, der giver udkobling inden for tiden, fra producentens kurver.',
   rowLabel: 'In (A)',
   rows: ['6', '10', '13', '16', '20', '25', '32', '35', '40', '50', '63', '80', '100'],
   cols: ['0,4 s', '5 s'],
@@ -166,26 +169,58 @@ const GG_IA: NumTable = {
 const PARAMS: NumTable = {
   id: 'parametre',
   title: 'Parametre til beregning',
-  source: 'DS/HD 60364-5-52, anneks G (spændingsfald); DS/HD 60364-4-41, tabel 41.1 (udkoblingstid)',
+  source: 'DS/HD 60364-5-52, anneks G (spændingsfald); DS/HD 60364-4-41, tabel 41.1 (udløsetider)',
+  checked: `${DS183}: anneks G, tabel G.52.1 og tabel 41.1`,
   rowLabel: 'Parameter',
   rows: [
-    'Resistivitet Cu ved drift, spændingsfald (Ω·mm²/m)',
-    'Resistivitet Al ved drift, spændingsfald (Ω·mm²/m)',
+    'Resistivitet Cu ved drift (Ω·mm²/m)',
+    'Resistivitet Al ved drift (Ω·mm²/m)',
     'Resistivitet Cu ved fejl (Ω·mm²/m)',
     'Resistivitet Al ved fejl (Ω·mm²/m)',
-    'Reaktans pr. leder (mΩ/m)',
-    'Spændingsfaktor c_min ved Ik,min',
-    'Faktor for kabel i varmeisolering',
-    'Maks. spændingsfald, belysning (%)',
-    'Maks. spændingsfald, øvrige (%)',
-    'Maks. udkoblingstid, gruppe ≤ 32 A, TN (s)',
-    'Maks. udkoblingstid, gruppe > 32 A, TN (s)',
+    'Reaktans pr. leder λ (mΩ/m)',
+    'Maks. spændingsfald, belysning (%) – offentlig forsyning',
+    'Maks. spændingsfald, anden anvendelse (%) – offentlig forsyning',
+    'Udløsetid TN, 230 V, grupper efter 411.3.2.2 (s)',
+    'Udløsetid TN, øvrige kredse (s)',
+    'Udløsetid TT, 230 V, grupper efter 411.3.2.2 (s)',
+    'Udløsetid TT, øvrige kredse (s)',
   ],
   cols: ['Værdi'],
-  values: [[0.0225], [0.036], [0.0225], [0.036], [0.08], [0.95], [0.5], [3], [5], [0.4], [5]],
+  values: [[0.0225], [0.036], [0.0225], [0.036], [0.08], [3], [5], [0.4], [5], [0.2], [1]],
 };
 
-export const DEFAULT_TABLES: NumTable[] = [PVC2, PVC3, XLPE2, XLPE3, TEMP_AIR, TEMP_GROUND, GROUPING, MCB_IA, GG_IA, PARAMS];
+/** Parametre for regeltjekket (BEK 1082 og DS/HD 60364-7-701 m.fl.). */
+const RULE_PARAMS: NumTable = {
+  id: 'regel-parametre',
+  title: 'Parametre for regeltjek',
+  source: 'BEK nr. 1082 af 12/07/2016; DS/HD 60364-7-701; DS/HD 60364-5-52, 522.8.4 (producentens anvisning)',
+  checked: 'BEK 1082 (Lovtidende) og ' + DS183,
+  rowLabel: 'Parameter',
+  rows: [
+    'Stikkontakter: m² gulvareal pr. stikkontakt (§ 57)',
+    'Stikkontakter: højst krævet pr. rum (§ 57)',
+    'Stikkontakter: mindst i køkkenregionen (§ 57, stk. 2)',
+    'Stikkontakter: antal grupper i køkkenet (§ 57, stk. 2)',
+    'Dobbelt stikkontakt tæller som (antal)',
+    'Grupper: m² boligareal pr. gruppe (§ 56)',
+    'Grupper: mindst (§ 56)',
+    'Sikringsudstyr: højst over gulv (mm) (§ 55)',
+    'Sikringsudstyr: under denne højde kræves aflåseligt skab (mm) (§ 55)',
+    'Jordkabel: mindste dybde (mm) (§ 41)',
+    'Jordkabel: dybde uden mekanisk beskyttelse (mm) (§ 41)',
+    'Bad: højde for område 1 og 2 (mm) (701.30)',
+    'Bad: område 2 uden for område 1 (mm) (701.30.4)',
+    'Bad: bruser uden bassin, område 1 radius (mm) (701.30.3)',
+    'Fastgørelse: maks. afstand vandret (mm) – producentens anvisning',
+    'Fastgørelse: maks. afstand lodret (mm) – producentens anvisning',
+    'Mindste tværsnit, effekt/belysning Cu (mm²) (tabel 52.2)',
+    'Vinkeltolerance for skjult føring i væg (°) (522.8.8)',
+  ],
+  cols: ['Værdi'],
+  values: [[4], [10], [3], [2], [2], [50], [2], [2200], [1000], [350], [700], [2250], [600], [1200], [300], [400], [1.5], [3]],
+};
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA];
 
 export const PARAM = {
   rhoCuVd: 0,
@@ -193,12 +228,33 @@ export const PARAM = {
   rhoCuFault: 2,
   rhoAlFault: 3,
   reactance: 4,
-  cMin: 5,
-  insulationFactor: 6,
-  vdLighting: 7,
-  vdOther: 8,
-  tDisconnectSmall: 9,
-  tDisconnectLarge: 10,
+  vdLighting: 5,
+  vdOther: 6,
+  tTnFinal: 7,
+  tTnOther: 8,
+  tTtFinal: 9,
+  tTtOther: 10,
+} as const;
+
+export const RP = {
+  m2PerSocket: 0,
+  maxSocketsPerRoom: 1,
+  kitchenSockets: 2,
+  kitchenGroups: 3,
+  doubleSocketCount: 4,
+  m2PerGroup: 5,
+  minGroups: 6,
+  boardMaxHeight: 7,
+  boardLockedBelow: 8,
+  groundMinDepth: 9,
+  groundUnprotectedDepth: 10,
+  bathZoneHeight: 11,
+  bathZone2: 12,
+  bathShowerRadius: 13,
+  fixMaxHorizontal: 14,
+  fixMaxVertical: 15,
+  minCrossSection: 16,
+  wallAngleTolerance: 17,
 } as const;
 
 // --- Lokale rettelser og verifikation --------------------------------------------
@@ -270,7 +326,8 @@ export function getTable(id: string, state: TableState = useTables.getState()): 
   const def = DEFAULT_TABLES.find((t) => t.id === id);
   if (!def) throw new Error('Ukendt tabel: ' + id);
   const ov = state.values[id];
-  return ov ? { ...def, values: ov } : def;
+  const sameShape = !!ov && ov.length === def.values.length && ov.every((r, i) => r.length === def.values[i].length);
+  return ov && sameShape ? { ...def, values: ov } : def;
 }
 
 export function isModified(id: string, state: TableState = useTables.getState()): boolean {
@@ -285,6 +342,7 @@ export function unverifiedTables(state: TableState = useTables.getState()): NumT
 export interface Tables {
   get: (id: string) => NumTable;
   param: (i: number) => number;
+  rule: (i: number) => number;
 }
 
 export function tablesFrom(state: TableState): Tables {
@@ -297,7 +355,7 @@ export function tablesFrom(state: TableState): Tables {
     }
     return t;
   };
-  return { get, param: (i) => get('parametre').values[i][0] };
+  return { get, param: (i) => get('parametre').values[i][0], rule: (i) => get('regel-parametre').values[i][0] };
 }
 
 export const defaultTables = (): Tables => tablesFrom({ values: {}, verified: {} });

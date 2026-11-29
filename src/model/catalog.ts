@@ -128,7 +128,28 @@ export const ROOM_TYPES: RoomType[] = [
   'udendørs',
   'kælder',
   'loft',
+  'badekar',
+  'brusebassin',
 ];
+
+/** Rumtyper, der er zoner i et baderum (område 0/1) – ikke egentlige rum. */
+export const ZONE_ROOM_TYPES = new Set(['badekar', 'brusebassin']);
+
+export const ROOM_TYPE_LABEL: Record<string, string> = {
+  almindeligt: 'almindeligt rum',
+  baderum: 'baderum',
+  vådrum: 'vådrum/wc',
+  køkken: 'køkken',
+  bryggers: 'bryggers',
+  teknikrum: 'teknikrum',
+  garage: 'garage/carport',
+  udhus: 'udhus/skur',
+  udendørs: 'udendørs',
+  kælder: 'kælder',
+  loft: 'loftsrum',
+  badekar: 'badekar (område 0/1)',
+  brusebassin: 'brusebassin (område 0/1)',
+};
 
 export const WALL_KINDS: { id: WallKind; label: string; thicknessMm: number }[] = [
   { id: 'ydervæg', label: 'Ydervæg', thicknessMm: 350 },

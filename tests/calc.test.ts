@@ -50,14 +50,25 @@ describe('strømværdi', () => {
     expect(r2.iz).toBeCloseTo(19.5 * 0.87 * 0.7, 1);
   });
 
-  it('bruger PEX-tabel for N1XV og 3 belastede ledere for 3-faset', () => {
+  it('bruger PEX-tabel for N1XV og 3 belastede ledere for 3-faset (DS/HD 60364-5-52, tabel B.52.5)', () => {
     const p = project();
     const g = { ...p.groups[0], phase: '3-faset' as const };
     const c = { ...p.sheets[0].cables[0], spec: { ...p.sheets[0].cables[0].spec, type: 'N1XV', crossSectionMm2: 6 }, installMethod: 'D1' as const };
     const r = cableIz(c, 's', g, T);
     expect(r.insulation).toBe('XLPE');
     expect(r.loaded).toBe(3);
-    expect(r.iz0).toBe(46);
+    expect(r.iz0).toBe(44);
+    expect(cableIz({ ...c, installMethod: 'D2' }, 's', g, T).iz0).toBe(49);
+  });
+
+  it('bruger aluminiumtabellen og metode A1 for kabler i varmeisolering', () => {
+    const p = project();
+    const c = p.sheets[0].cables[0];
+    const al = cableIz({ ...c, spec: { ...c.spec, conductor: 'Al', crossSectionMm2: 16 } }, 's', p.groups[0], T);
+    expect(al.iz0).toBe(66); // tabel B.52.2, Al, metode C
+    const ins = cableIz({ ...c, inThermalInsulation: true }, 's', p.groups[0], T);
+    expect(ins.method).toBe('A1');
+    expect(ins.iz0).toBe(14.5);
   });
 });
 
@@ -77,13 +88,25 @@ describe('gruppeberegning', () => {
     const r = calcGroup(p, p.groups[0], T);
     // u = 2 × 0,0225 × 20/1,5 × 10 = 6 V → 2,6 %
     expect(r.vdropPct).toBeCloseTo(2.6, 1);
-    // Zs = 0,3 + 0,0225 × (20/1,5 + 20/1,5) = 0,9 Ω → Ik = 0,95 × 230 / 0,9 ≈ 243 A ≥ 5 × 13 = 65 A
+    // Zs = 0,3 + 0,0225 × (20/1,5 + 20/1,5) = 0,9 Ω → Zs × Ia = 0,9 × 65 = 58,5 V ≤ 230 V
     expect(r.zsOhm).toBeCloseTo(0.9, 3);
-    expect(r.ikMinA).toBe(243);
+    expect(r.ikMinA).toBe(256);
     expect(r.iaA).toBe(65);
     expect(r.checks.find((c) => c.id === 'ia')?.level).toBe('ok');
     expect(r.checks.find((c) => c.id === 'iz')?.level).toBe('ok');
     expect(r.kind).toBe('stikkontakter');
+  });
+
+  it('kræver RCD og bruger 0,4 s for stikkontaktgrupper op til 63 A', () => {
+    const p = project();
+    p.groups[0].rcd.present = false;
+    const r = calcGroup(p, p.groups[0], T);
+    expect(r.checks.find((c) => c.id === 'rcd')?.level).toBe('fejl');
+    p.groups[0].protection.ratingA = 50;
+    p.sheets[0].cables.forEach((c) => (c.spec.crossSectionMm2 = 16));
+    p.groups[0].rcd.present = true;
+    const r2 = calcGroup(p, p.groups[0], T);
+    expect(r2.iaA).toBe(250); // B50: 5 × In, tabel 41.1 (0,4 s) gælder stadig
   });
 
   it('melder fejl, når sikringen er for stor til kablet', () => {

@@ -47,4 +47,6 @@ export const ROOM_FILL: Record<string, string> = {
   udendørs: '#e6f3e2',
   kælder: '#ededf2',
   loft: '#f4efe6',
+  badekar: '#b9dcf5',
+  brusebassin: '#b9dcf5',
 };

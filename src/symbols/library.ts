@@ -22,7 +22,8 @@ export type SymbolCategory =
   | 'Tavler og dåser'
   | 'Data og svagstrøm'
   | 'Sikkerhed'
-  | 'Varme og apparater';
+  | 'Varme og apparater'
+  | 'Bad og vådrum';
 
 export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Stikkontakter',
@@ -32,6 +33,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   'Data og svagstrøm',
   'Sikkerhed',
   'Varme og apparater',
+  'Bad og vådrum',
 ];
 
 export interface SymbolDef {
@@ -51,6 +53,8 @@ export interface SymbolDef {
   };
   /** Kort label til materialeliste. */
   materialName?: string;
+  /** Ikke el-materiel (fx bruser) – tages ikke med i materialelisten. */
+  noMaterial?: boolean;
 }
 
 // --- Byggeklodser ---------------------------------------------------------
@@ -506,6 +510,20 @@ const S: SymbolDef[] = [
     ],
     defaults: { mountingHeightMm: 1200, quantity: 1 },
     materialName: 'Ringetryk',
+  },
+
+  {
+    id: 'bruser',
+    name: 'Bruser (fast vandaftapning)',
+    category: 'Bad og vådrum',
+    wallMounted: true,
+    prims: [
+      { t: 'circle', cx: 0, cy: -0.05, r: 0.24, fill: 'bg' },
+      { t: 'path', d: 'M -0.12 -0.05 L 0.12 -0.05 M 0 -0.17 L 0 0.07 M -0.085 -0.135 L 0.085 0.035 M 0.085 -0.135 L -0.085 0.035' },
+      { t: 'path', d: 'M 0 0.19 L 0 0.5' },
+    ],
+    defaults: { mountingHeightMm: 2100 },
+    noMaterial: true,
   },
 
   // Sikkerhed

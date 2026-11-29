@@ -100,30 +100,33 @@ export function cableIz(c: Cable, sheetId: string, g: Group | undefined, T: Tabl
   const insulation = insulationOf(c);
   const loaded = loadedConductors(g);
   const notes: string[] = [];
-  let methodCol: string = c.installMethod;
-  if (methodCol === 'D1' || methodCol === 'D2') methodCol = 'D';
-  if (methodCol === 'F' || methodCol === 'G') {
-    methodCol = 'E';
-    notes.push('Metode F/G regnes som E.');
+  let method: string = c.installMethod;
+  if (method === 'F' || method === 'G') {
+    method = 'E';
+    notes.push('Metode F/G (enlederkabler) regnes som E.');
   }
-  const table = T.get(`iz-${insulation.toLowerCase()}-${loaded}`);
-  const col = IZ_METHODS.indexOf(methodCol as any);
+  if (c.inThermalInsulation && !method.startsWith('A')) {
+    // DS/HD 60364-5-52, tabel A.52.3 nr. 1–3: kabler i termisk isoleret væg regnes efter metode A1/A2.
+    method = c.routing === 'i installationsrør' && c.spec.cores > 1 ? 'A2' : 'A1';
+    notes.push(`Ført i varmeisolering: regnet som metode ${method} (tabel A.52.3).`);
+  }
+  const table = T.get(`iz-${insulation.toLowerCase()}-${loaded}-${c.spec.conductor === 'Al' ? 'al' : 'cu'}`);
+  const col = IZ_METHODS.indexOf(method as any);
   const row = CS_VALUES.indexOf(c.spec.crossSectionMm2);
   let iz0: number | null = col >= 0 && row >= 0 ? table.values[row][col] : null;
-  if (row < 0) notes.push(`Tværsnit ${c.spec.crossSectionMm2} mm² findes ikke i tabellen.`);
-  if (iz0 !== null && Number.isNaN(iz0)) iz0 = null;
-  if (iz0 !== null && c.spec.conductor === 'Al') {
-    iz0 *= 0.78;
-    notes.push('Aluminium: omregnet med faktor 0,78 (omtrentlig).');
+  if (row < 0) notes.push(`Tværsnit ${c.spec.crossSectionMm2.toLocaleString('da-DK')} mm² findes ikke i tabellen.`);
+  if (iz0 !== null && Number.isNaN(iz0)) {
+    iz0 = null;
+    notes.push(`Tabellen har ingen værdi for ${c.spec.crossSectionMm2.toLocaleString('da-DK')} mm² ${c.spec.conductor} ved metode ${method}.`);
   }
-  const ground = methodCol === 'D';
+  const ground = method === 'D1' || method === 'D2';
   const tempTable = T.get(ground ? 'k-temp-jord' : 'k-temp-luft');
   const ambient = c.ambientTempC ?? (ground ? 20 : 30);
-  const kTemp = interpolate(
-    tempTable.rows.map(Number),
-    tempTable.values.map((r) => r[insulation === 'PVC' ? 0 : 1]),
-    ambient,
-  );
+  const tcol = insulation === 'PVC' ? 0 : 1;
+  const tRows = tempTable.rows.map(Number).filter((_, i) => !Number.isNaN(tempTable.values[i][tcol]));
+  const tVals = tempTable.values.map((r) => r[tcol]).filter((v) => !Number.isNaN(v));
+  const kTemp = interpolate(tRows, tVals, ambient);
+  if (ambient > tRows[tRows.length - 1]) notes.push(`Omgivelsestemperaturen ${ambient} °C ligger uden for tabellen.`);
   const grp = T.get('k-samlet');
   const n = Math.max(1, c.groupedCircuits ?? 1);
   const kGroup = interpolate(
@@ -131,15 +134,15 @@ export function cableIz(c: Cable, sheetId: string, g: Group | undefined, T: Tabl
     grp.values.map((r) => r[0]),
     n,
   );
-  const kInsulation = c.inThermalInsulation ? T.param(PARAM.insulationFactor) : 1;
-  const iz = iz0 === null ? null : Math.round(iz0 * kTemp * kGroup * kInsulation * 10) / 10;
+  const kInsulation = 1;
+  const iz = iz0 === null ? null : Math.round(iz0 * kTemp * kGroup * 10) / 10;
   return {
     cableId: c.id,
     sheetId,
     label: c.label || cableSpecLabel(c.spec),
     insulation,
     loaded,
-    method: c.installMethod,
+    method,
     iz0,
     kTemp: Math.round(kTemp * 1000) / 1000,
     kGroup: Math.round(kGroup * 1000) / 1000,
@@ -264,7 +267,7 @@ function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
   return null;
 }
 
-const fmt = (n: number, d = 1) => n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n: number, d = 1): string => n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   const s = project.settings;
@@ -339,14 +342,26 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
         ref: ref433,
       });
     }
-    if (g.protection.type === 'smeltesikring' && weakest && inA * 1.6 > 1.45 * weakest.iz!) {
-      checks.push({
-        id: 'i2',
-        level: 'advarsel',
-        title: 'Tjek I2 ≤ 1,45 Iz',
-        detail: `For smeltesikringer er I2 typisk 1,6 × In = ${fmt(inA * 1.6)} A > 1,45 × Iz = ${fmt(1.45 * weakest.iz!)} A.`,
-        ref: ref433,
-      });
+    if (weakest) {
+      const i2t = T.get('i2');
+      const f =
+        g.protection.type === 'smeltesikring'
+          ? inA <= 4
+            ? i2t.values[1][0]
+            : inA < 16
+              ? i2t.values[2][0]
+              : i2t.values[3][0]
+          : i2t.values[0][0];
+      const i2 = f * inA;
+      if (i2 > 1.45 * weakest.iz! + 1e-9) {
+        checks.push({
+          id: 'i2',
+          level: 'fejl',
+          title: 'I2 > 1,45 × Iz',
+          detail: `I2 = ${fmt(f, 2)} × ${inA} A = ${fmt(i2)} A > 1,45 × Iz = ${fmt(1.45 * weakest.iz!)} A.`,
+          ref: ref433,
+        });
+      }
     }
   }
 
@@ -372,51 +387,83 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
     });
   }
 
-  // --- Udkobling ved fejl (TN)
+  // --- Udkobling ved fejl (DS/HD 60364-4-41, 411.3.2 og 411.4.4)
   let zsOhm: number | null = null;
   let ikMinA: number | null = null;
   let iaA: number | null = null;
-  const ref411 = 'DS/HD 60364-4-41, 411.4.4 og tabel 41.1';
-  if (path && s.supply.system.startsWith('TN') && g.protection.type !== 'ingen') {
+  const ref411 = 'DS/HD 60364-4-41, 411.3.2.2, tabel 41.1 og 411.4.4';
+  const hasSockets = devices.some((d) => d.symbolId.startsWith('stik') || d.symbolId === 'komfur');
+  // 411.3.2.2: tabellens tider gælder grupper ≤ 63 A med stikkontakter og ≤ 32 A kun med fast materiel.
+  const finalCircuit = hasSockets ? inA <= 63 : inA <= 32;
+  const tn = s.supply.system.startsWith('TN');
+  const tMax = tn ? T.param(finalCircuit ? PARAM.tTnFinal : PARAM.tTnOther) : T.param(finalCircuit ? PARAM.tTtFinal : PARAM.tTtOther);
+  if (path && tn && g.protection.type !== 'ingen') {
     const rho = path.conductor === 'Al' ? T.param(PARAM.rhoAlFault) : T.param(PARAM.rhoCuFault);
     const ze = s.supply.zeOhm;
     zsOhm = Math.round(((ze ?? 0) + rho * (path.lOverS + path.lOverSPe)) * 1000) / 1000;
-    ikMinA = Math.round((T.param(PARAM.cMin) * U0) / zsOhm);
-    const tMax = inA <= 32 ? T.param(PARAM.tDisconnectSmall) : T.param(PARAM.tDisconnectLarge);
+    ikMinA = Math.round(U0 / zsOhm);
     iaA = iaFor(g, T, tMax);
     if (ze === undefined)
       checks.push({
         id: 'ze',
         level: 'advarsel',
         title: 'Ze er ikke angivet',
-        detail: 'Angiv forsyningens impedans Ze under Projekt (eller på tavlesiden). Zs er kun regnet for installationens kabler.',
+        detail: 'Angiv forsyningens impedans Ze på tavlesiden. Zs er kun regnet for installationens kabler.',
         ref: ref411,
       });
+    const rcdA = rcdMa / 1000;
+    const viaRcd = hasRcd && zsOhm * rcdA <= U0;
     if (iaA === null) {
-      checks.push({ id: 'ia', level: 'info', title: 'Udløsestrøm ukendt', detail: 'Ia kunne ikke findes for denne sikring. Tjek tabelværdierne.', ref: ref411 });
-    } else if (ikMinA < iaA) {
       checks.push({
         id: 'ia',
-        level: hasRcd ? 'advarsel' : 'fejl',
-        title: hasRcd ? 'Sikringen udkobler ikke hurtigt nok – RCD skal sikre udkoblingen' : 'Sikringen udkobler ikke hurtigt nok ved fejl',
-        detail: `Ik,min = ${ikMinA} A < Ia = ${Math.round(iaA)} A (Zs = ${fmt(zsOhm, 2)} Ω, maks. ${fmt(tMax)} s).${hasRcd ? ' Fejlbeskyttelsen kan opnås med RCD, men kortslutningsbeskyttelsen mellem L og N bør vurderes.' : ''}`,
+        level: viaRcd ? 'ok' : 'info',
+        title: viaRcd ? 'Fejlbeskyttelse via RCD' : 'Udløsestrøm ukendt',
+        detail: viaRcd
+          ? `Zs × IΔn = ${fmt(zsOhm, 2)} Ω × ${fmt(rcdA, 3)} A ≤ U₀. Ia for sikringen kunne ikke findes – tjek tabelværdierne.`
+          : 'Ia kunne ikke findes for denne sikring. Tjek tabelværdierne.',
+        ref: ref411,
+      });
+    } else if (zsOhm * iaA <= U0) {
+      checks.push({
+        id: 'ia',
+        level: 'ok',
+        title: 'Udkobling ved fejl: Zs × Ia ≤ U₀',
+        detail: `Zs × Ia = ${fmt(zsOhm, 2)} Ω × ${Math.round(iaA)} A = ${Math.round(zsOhm * iaA)} V ≤ ${U0} V (Ik ≈ ${ikMinA} A, maks. ${fmt(tMax)} s).`,
+        ref: ref411,
+      });
+    } else if (viaRcd) {
+      checks.push({
+        id: 'ia',
+        level: 'advarsel',
+        title: 'Fejlbeskyttelse via RCD – sikringen udkobler ikke momentant',
+        detail: `Med RCD er Ia = IΔn, så Zs × IΔn ≤ U₀ er opfyldt. Men Zs × Ia for sikringen = ${Math.round(zsOhm * iaA)} V > ${U0} V (Ik ≈ ${ikMinA} A < Ia = ${Math.round(iaA)} A). Vurder kortslutningsbeskyttelsen af kablet (DS/HD 60364-4-43, 434).`,
         ref: ref411,
       });
     } else {
       checks.push({
         id: 'ia',
-        level: 'ok',
-        title: 'Udkobling ved fejl',
-        detail: `Ik,min = ${ikMinA} A ≥ Ia = ${Math.round(iaA)} A (Zs = ${fmt(zsOhm, 2)} Ω, maks. ${fmt(tMax)} s).`,
+        level: 'fejl',
+        title: 'Sikringen udkobler ikke hurtigt nok ved fejl',
+        detail: `Zs × Ia = ${fmt(zsOhm, 2)} Ω × ${Math.round(iaA)} A = ${Math.round(zsOhm * iaA)} V > ${U0} V (Ik ≈ ${ikMinA} A, maks. ${fmt(tMax)} s).`,
         ref: ref411,
       });
     }
   } else if (path && s.supply.system === 'TT') {
-    checks.push({ id: 'tt', level: hasRcd ? 'info' : 'advarsel', title: 'TT-system', detail: hasRcd ? 'Fejlbeskyttelse via RCD.' : 'I TT-systemer kræves normalt RCD.', ref: 'DS/HD 60364-4-41, 411.5' });
+    checks.push({ id: 'tt', level: hasRcd ? 'info' : 'advarsel', title: 'TT-system', detail: hasRcd ? 'Fejlbeskyttelse via RCD (tjek RA × IΔn ≤ 50 V).' : 'I TT-systemer anvendes normalt RCD til fejlbeskyttelse.', ref: 'DS/HD 60364-4-41, 411.5' });
   }
 
-  if (kind === 'stikkontakter' && !hasRcd)
-    checks.push({ id: 'rcd', level: 'advarsel', title: 'Stikkontakter uden RCD', detail: 'Stikkontakter skal normalt have supplerende beskyttelse med RCD ≤ 30 mA.', ref: 'DS/HD 60364-4-41, 411.3.3' });
+  if (!hasRcd && inA <= 32)
+    checks.push({
+      id: 'rcd',
+      level: hasSockets || kind === 'belysning' ? 'fejl' : 'advarsel',
+      title: 'Gruppen mangler RCD ≤ 30 mA',
+      detail: hasSockets
+        ? 'Stikkontakter skal have supplerende beskyttelse med RCD ≤ 30 mA.'
+        : 'Tilslutningssteder med sikring ≤ 32 A skal have RCD ≤ 30 mA, medmindre undtagelserne i § 35, stk. 5 gælder.',
+      ref: 'BEK 1082 § 35; DS/HD 60364-4-41, 411.3.3 og 411.3.4',
+    });
+  else if (hasRcd && rcdMa > 30 && inA <= 32)
+    checks.push({ id: 'rcd', level: 'fejl', title: `RCD på ${rcdMa} mA er for stor`, detail: 'Supplerende beskyttelse kræver RCD med mærkeudløsestrøm højst 30 mA.', ref: 'BEK 1082 § 35, stk. 2' });
 
   const order: CheckLevel[] = ['fejl', 'advarsel', 'info', 'ok'];
   const status = checks.reduce<CheckLevel>((acc, c) => (order.indexOf(c.level) < order.indexOf(acc) ? c.level : acc), 'ok');

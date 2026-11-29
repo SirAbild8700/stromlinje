@@ -50,6 +50,7 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
   for (const sheet of sheets) {
     for (const d of sheet.devices) {
       const sym = getSymbol(d.symbolId);
+      if (sym.noMaterial) continue;
       const el = d.props.elNumber?.trim() ?? '';
       const name = d.props.productName?.trim() || sym.materialName || sym.name;
       const key = el ? `el:${el}` : `sym:${d.symbolId}:${name}`;

@@ -28,6 +28,10 @@ export interface Project {
   rcdUnits?: RcdUnit[];
   /** Tilpasninger af materialelisten (fase 2). */
   materials?: MaterialSettings;
+  /** Tjekliste til regeltjek (fase 3): status pr. punkt. */
+  checklist?: Record<string, ChecklistEntry>;
+  /** Regler, der er slået fra for dette projekt (med begrundelse). */
+  ruleOverrides?: Record<string, { disabled: boolean; reason?: string }>;
 }
 
 export interface RcdUnit {
@@ -76,6 +80,27 @@ export interface ProjectSettings {
   gridMm: number;
   /** Forsyning – bruges i senere faser til dimensionering og regeltjek. */
   supply: SupplySettings;
+  /** Oplysninger om bygningen til regeltjekket (fase 3). */
+  building?: BuildingSettings;
+}
+
+export interface BuildingSettings {
+  /** Ny installation eller ændring/udvidelse af eksisterende (BEK 1082 kap. 4 og 5). */
+  installation: 'ny' | 'ændring';
+  /** Bygningstype – boligreglerne i BEK 1082 §§ 52–58 gælder for boliger. */
+  kind: 'enfamiliehus' | 'lejlighed' | 'fritidshus' | 'andet';
+  /** Samlet boligareal efter BBR (m²) til § 56. Hvis undefined: summen af tegnede rum. */
+  dwellingAreaM2?: number;
+  /** Boligen er opført efter 1. juli 2017 (§ 54, stk. 3). */
+  builtAfter2017?: boolean;
+}
+
+export type ChecklistStatus = 'ok' | 'mangler' | 'ikke relevant';
+
+export interface ChecklistEntry {
+  status: ChecklistStatus | null;
+  note?: string;
+  date?: string;
 }
 
 export interface SupplySettings {
@@ -168,7 +193,9 @@ export type RoomType =
   | 'udhus'
   | 'udendørs'
   | 'kælder'
-  | 'loft';
+  | 'loft'
+  | 'badekar'
+  | 'brusebassin';
 
 export interface Room {
   id: Id;
@@ -203,6 +230,10 @@ export interface DeviceProps {
   elNumber?: string;
   productName?: string;
   notes?: string;
+  /** Stikkontaktens mærkestrøm (A) – til BEK 1082 § 45. Hvis undefined: 13 A antages for almindelige stikkontakter. */
+  ratedCurrentA?: number;
+  /** Forsynet ved SELV/PELV (ekstra lav spænding). */
+  selv?: boolean;
 }
 
 export type CableRouting =
@@ -273,6 +304,10 @@ export interface Cable {
   /** Antal samlet førte kredse (til korrektionsfaktor). */
   groupedCircuits?: number;
   inThermalInsulation?: boolean;
+  /** Jordkabel: dybde under færdigt terræn (mm) – BEK 1082 § 41. */
+  burialDepthMm?: number;
+  /** Jordkabel: mekanisk beskyttelse/markering – BEK 1082 § 41. */
+  groundProtection?: 'rør' | 'U-profil' | 'dækplade' | 'markeringsbånd' | 'ingen';
   label: string;
   notes?: string;
 }
