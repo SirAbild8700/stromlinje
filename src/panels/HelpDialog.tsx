@@ -8,7 +8,7 @@ const KEYS: [string, string][] = [
   ['Musehjul', 'Zoom'],
   ['W', 'Væg – klik punkter, skriv længde + Enter'],
   ['D / N', 'Dør / vindue'],
-  ['U', 'Rum'],
+  ['U', 'Rum – klik inde mellem væggene (eller tegn hjørnerne)'],
   ['S', 'Symbol (vælg i paletten)'],
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],
@@ -51,7 +51,7 @@ export function HelpDialog() {
             <ol>
               <li>Indlæs plantegningen (Fil → Indlæs plantegning) og angiv målestok, eller tegn væggene selv med W.</li>
               <li>Sæt døre og vinduer i med D og N.</li>
-              <li>Tegn rum med U, og angiv rumtype (fx baderum) – det bruges til regeltjek senere.</li>
+              <li>Tryk U og klik inde mellem væggene for at oprette et rum. Angiv rumtype (fx baderum) – det bruges til regeltjekket.</li>
               <li>Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.</li>
               <li>Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.</li>
               <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>

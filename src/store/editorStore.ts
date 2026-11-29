@@ -57,6 +57,8 @@ interface EditorState {
   wallThicknessMm: number;
   /** Tegn vægge som linjer (kæde) eller som rektangel (4 vægge). */
   wallMode: 'linje' | 'rektangel';
+  /** Rum-værktøj: klik inde mellem vægge, eller tegn hjørnerne selv. */
+  roomMode: 'klik' | 'hjørner';
   doorWidthMm: number;
   windowWidthMm: number;
   hingeRight: boolean;
@@ -67,6 +69,8 @@ interface EditorState {
   colorByGroup: boolean;
   /** Vis kabelbetegnelse ved kablerne. */
   showCableLabels: boolean;
+  /** Vis væggenes længde på tegningen. */
+  showWallLengths: boolean;
   rightTab: RightPanelTab;
   cursorWorld: Point | null;
   statusMessage: string | null;
@@ -113,6 +117,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   activeWallKind: 'indervæg',
   wallThicknessMm: 110,
   wallMode: 'linje',
+  roomMode: 'klik',
   doorWidthMm: 900,
   windowWidthMm: 1200,
   hingeRight: false,
@@ -120,6 +125,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   activeGroupId: null,
   colorByGroup: true,
   showCableLabels: false,
+  showWallLengths: false,
   rightTab: 'egenskaber',
   cursorWorld: null,
   statusMessage: null,

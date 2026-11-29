@@ -66,6 +66,7 @@ export function DrawingCanvas() {
   const layers = useEditor((s) => s.layers);
   const colorByGroup = useEditor((s) => s.colorByGroup);
   const showCableLabels = useEditor((s) => s.showCableLabels);
+  const showWallLengths = useEditor((s) => s.showWallLengths);
   const sheet = findSheet(project, activeSheetId);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [panning, setPanning] = useState(false);
@@ -195,8 +196,9 @@ export function DrawingCanvas() {
       groups: new Map(project.groups.map((g) => [g.id, g])),
       colorByGroup,
       showCableLabels,
+      showWallLengths,
     }),
-    [viewport.zoom, project.settings, project.groups, colorByGroup, showCableLabels],
+    [viewport.zoom, project.settings, project.groups, colorByGroup, showCableLabels, showWallLengths],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

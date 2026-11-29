@@ -9,6 +9,7 @@ export interface RenderCtx {
   groups: Map<string, Group>;
   colorByGroup: boolean;
   showCableLabels: boolean;
+  showWallLengths?: boolean;
 }
 
 export const RenderContext = createContext<RenderCtx | null>(null);

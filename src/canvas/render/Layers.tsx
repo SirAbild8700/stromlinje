@@ -1,8 +1,8 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
 import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, scale, sub } from '../../model/geometry';
-import { openingGeometry } from '../../model/walls';
+import { openingGeometry, wallPolygons } from '../../model/walls';
 import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
 import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, groupColor, sw, useRenderCtx } from './context';
@@ -69,28 +69,62 @@ export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls:
   const ctx = useRenderCtx();
   const outline = sw(ctx, 12, 1.2);
   const byWall = new Map<string, Wall>(walls.map((w) => [w.id, w]));
+  const polys = useMemo(() => wallPolygons(walls), [walls]);
   return (
     <g>
-      <g strokeLinecap="square">
-        {walls.map((w) => (
-          <line key={w.id} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={INK} strokeWidth={w.thicknessMm + outline * 2} />
-        ))}
+      <g strokeLinejoin="miter">
+        {walls.map((w) => {
+          const poly = polys.get(w.id);
+          return poly ? <polygon key={w.id} points={poly.map((p) => `${p.x},${p.y}`).join(' ')} fill={INK} stroke={INK} strokeWidth={outline * 2} /> : null;
+        })}
       </g>
-      <g strokeLinecap="square">
+      <g>
         {/* Tykke vægge tegnes sidst, så tynde vægge ikke ses inde i dem. */}
         {[...walls]
           .sort((a, b) => a.thicknessMm - b.thicknessMm)
-          .map((w) => (
-            <line key={w.id} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={WALL_FILL[w.kind] ?? '#999'} strokeWidth={w.thicknessMm} />
-          ))}
+          .map((w) => {
+            const poly = polys.get(w.id);
+            return poly ? <polygon key={w.id} points={poly.map((p) => `${p.x},${p.y}`).join(' ')} fill={WALL_FILL[w.kind] ?? '#999'} /> : null;
+          })}
       </g>
       {openings.map((o) => {
         const w = byWall.get(o.wallId);
         return w ? <OpeningShape key={o.id} wall={w} opening={o} /> : null;
       })}
+      {ctx.showWallLengths && walls.map((w) => <WallLength key={'l' + w.id} wall={w} />)}
     </g>
   );
 });
+
+/** Væggens længde (centerlinje) skrevet langs væggen. */
+function WallLength({ wall: w }: { wall: Wall }) {
+  const ctx = useRenderCtx();
+  const len = dist(w.a, w.b);
+  if (len < 200) return null;
+  const ts = ctx.settings.textSizeMm * 0.6;
+  let ang = (Math.atan2(w.b.y - w.a.y, w.b.x - w.a.x) * 180) / Math.PI;
+  const flip = ang > 90 || ang <= -90;
+  if (flip) ang += ang > 0 ? -180 : 180;
+  const mid = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 };
+  const rad = (ang * Math.PI) / 180;
+  const up = { x: Math.sin(rad), y: -Math.cos(rad) };
+  const off = w.thicknessMm / 2 + ts * 0.7;
+  const p = { x: mid.x + up.x * off, y: mid.y + up.y * off };
+  return (
+    <text
+      x={p.x}
+      y={p.y}
+      fontSize={ts}
+      fill="#1d5fd1"
+      textAnchor="middle"
+      dominantBaseline="central"
+      transform={`rotate(${ang} ${p.x} ${p.y})`}
+      style={FONT}
+    >
+      {formatNumber(Math.round(len))}
+    </text>
+  );
+}
 
 export function OpeningShape({ wall, opening, stroke = INK }: { wall: Wall; opening: Opening; stroke?: string }) {
   const ctx = useRenderCtx();

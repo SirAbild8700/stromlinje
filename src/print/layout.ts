@@ -15,6 +15,7 @@ export interface PrintOptions {
   underlay: boolean;
   color: boolean;
   cableLabels: boolean;
+  wallLengths?: boolean;
   footer: boolean;
 }
 

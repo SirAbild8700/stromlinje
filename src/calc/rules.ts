@@ -571,6 +571,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       } else {
         if (isSocket(d) && !selv)
           f.push({ level: 'fejl', items: it, message: `${name} sidder i område 2 – stikkontakter er ikke tilladt (undtagen SELV og shaverstikkontakter efter EN 61558-2-5).` });
+        else if (d.symbolId === 'shaver') f.push({ level: 'ok', items: it, message: `${name} i område 2 (tilladt).` });
         else f.push({ level: 'ok', items: it, message: `${name} i område 2.` });
       }
     }
@@ -586,6 +587,10 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       const need = z.zone === 0 ? 7 : 4;
       const w = ipWater(d.props.ipRating);
       const name = getSymbol(d.symbolId).name;
+      if (d.symbolId === 'shaver' && z.zone === 2) {
+        f.push({ level: 'info', items: [dev(s, d)], message: `${name} i område 2: kravet om IPX4 gælder ikke, hvis den sidder, så direkte vandsprøjt fra bruseren er usandsynligt.` });
+        continue;
+      }
       if (w === null)
         f.push({ level: 'advarsel', items: [dev(s, d)], message: `${name} i område ${z.zone}: angiv kapslingsklasse (mindst IPX${need}).` });
       else if (w < need)

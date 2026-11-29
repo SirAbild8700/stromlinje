@@ -1,7 +1,7 @@
 {
   "name": "stromlinje",
   "productName": "Strømlinje",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Strømlinje – el-tegning, materialeliste og regeltjek til egne projekter",
   "private": true,
   "main": "dist-electron/main.cjs",

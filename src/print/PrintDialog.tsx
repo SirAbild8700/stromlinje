@@ -125,6 +125,10 @@ export function PrintDialog() {
               <span>Kabelbetegnelser</span>
             </label>
             <label className="check">
+              <input type="checkbox" checked={!!o.wallLengths} onChange={(e) => up({ wallLengths: e.target.checked })} />
+              <span>Væglængder</span>
+            </label>
+            <label className="check">
               <input type="checkbox" checked={o.footer} onChange={(e) => up({ footer: e.target.checked })} />
               <span>Linje med projekt, ark og målestok</span>
             </label>

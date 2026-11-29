@@ -20,6 +20,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
     groups: new Map(project.groups.map((g) => [g.id, g])),
     colorByGroup: options.color,
     showCableLabels: options.cableLabels,
+    showWallLengths: !!options.wallLengths,
   };
   const layers = {
     underlay: options.underlay,

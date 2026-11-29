@@ -14,6 +14,8 @@ export function ToolOptions() {
       activeWallKind: s.activeWallKind,
       wallThicknessMm: s.wallThicknessMm,
       wallMode: s.wallMode,
+      roomMode: s.roomMode,
+      showWallLengths: s.showWallLengths,
       doorWidthMm: s.doorWidthMm,
       windowWidthMm: s.windowWidthMm,
       hingeRight: s.hingeRight,
@@ -73,8 +75,30 @@ export function ToolOptions() {
               Rektangel
             </button>
           </span>
+          <label className="opt">
+            <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
+          </label>
           <span className="opt-hint">
             {ed.wallMode === 'linje' ? 'Skriv længden (fx 3600 eller 3,6m) mens du tegner, og tryk Enter.' : 'Klik to modsatte hjørner.'}
+          </span>
+        </>
+      );
+      break;
+    case 'room':
+      content = (
+        <>
+          <span className="seg" role="group" aria-label="Tegnemåde for rum">
+            <button className={ed.roomMode === 'klik' ? 'on' : ''} onClick={() => set({ roomMode: 'klik' })}>
+              Klik i rummet
+            </button>
+            <button className={ed.roomMode === 'hjørner' ? 'on' : ''} onClick={() => set({ roomMode: 'hjørner' })}>
+              Hjørner
+            </button>
+          </span>
+          <span className="opt-hint">
+            {ed.roomMode === 'klik'
+              ? 'Klik inde mellem væggene. Badekar/brusebassin tegnes med "Hjørner" og typen badekar/brusebassin.'
+              : 'Klik på hjørnerne; luk med Enter eller ved at klikke på første punkt.'}
           </span>
         </>
       );

@@ -51,8 +51,46 @@ export async function confirmDiscard(): Promise<boolean> {
   return r === 'discard';
 }
 
+// --- Seneste projekter (kun skrivebordsprogrammet kender stierne) ---------------------
+
+const RECENT_KEY = 'stromlinje.seneste.v1';
+
+export interface RecentFile {
+  path: string;
+  name: string;
+  openedAt: string;
+}
+
+export function recentFiles(): RecentFile[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    return raw ? (JSON.parse(raw) as RecentFile[]).slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberRecent(path: string | null, name: string | null) {
+  if (!path || !name || !window.stromlinje) return;
+  try {
+    const list = [{ path, name, openedAt: new Date().toISOString() }, ...recentFiles().filter((r) => r.path !== path)].slice(0, 8);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {
+    /* ignorer */
+  }
+}
+
+export function forgetRecent(path: string) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentFiles().filter((r) => r.path !== path)));
+  } catch {
+    /* ignorer */
+  }
+}
+
 export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
   ps().load(project, path, name);
+  rememberRecent(path, name);
   const first = project.sheets[0];
   ed().set({ activeSheetId: first.id, selection: [], activeGroupId: null, tool: 'select' });
   requestAnimationFrame(() => {
@@ -80,7 +118,8 @@ export async function openProjectPath(path: string) {
   if (!(await confirmDiscard())) return;
   const f = await platform.readProject(path);
   if (!f) {
-    await alertDialog('Kunne ikke åbne', `Filen kunne ikke læses:\n${path}`);
+    forgetRecent(path);
+    await alertDialog('Kunne ikke åbne', `Filen kunne ikke læses (er den flyttet eller slettet?):\n${path}`);
     return;
   }
   openProjectContent(f.content, f.path, f.name);
@@ -117,6 +156,7 @@ export async function saveProject(saveAs: boolean): Promise<boolean> {
     const r = await platform.saveProject(target, content, project.name);
     if (!r) return false;
     ps().markSaved(r.path, r.name);
+    rememberRecent(r.path, r.name);
     await platform.clearRecovery();
     ed().set({ statusMessage: `Gemt: ${r.name}` });
     return true;

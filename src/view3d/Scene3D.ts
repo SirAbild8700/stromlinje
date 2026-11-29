@@ -6,6 +6,7 @@ import { syncCablesToDevice } from '../model/ops';
 import type { Group, ItemRef, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import type { BathZone } from '../calc/zones';
+import { wallPolygons } from '../model/walls';
 import {
   M,
   Materials,
@@ -183,9 +184,11 @@ export class Scene3D {
     for (const sheet of sheets) {
       const elev = sheetElevation(project, sheet);
       const sid = sheet.id;
+      const polys = wallPolygons(sheet.walls);
       for (const w of sheet.walls) {
         const ops = sheet.openings.filter((o) => o.wallId === w.id);
-        put(`w:${w.id}`, [w, settings, elev, ...ops], () => buildWall(w, ops, settings, elev, this.mats, sid));
+        const fp = polys.get(w.id);
+        put(`w:${w.id}`, [w, settings, elev, JSON.stringify(fp), ...ops], () => buildWall(w, ops, settings, elev, this.mats, sid, fp));
       }
       if (state.rooms)
         for (const r of sheet.rooms) put(`r:${r.id}`, [r, elev, state.labels], () => buildRoom(r, elev, sid, state.labels));

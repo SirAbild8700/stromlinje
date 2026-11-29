@@ -2,12 +2,14 @@ import type { Draft } from 'immer';
 import { CABLE_PRESETS } from '../model/catalog';
 import { newCable } from '../model/defaults';
 import { offsetThrough } from '../model/dimension';
-import { add, dist, distanceToPolyline, formatNumber, projectOnSegment, rotate, sub } from '../model/geometry';
+import { add, dist, distanceToPolyline, formatNumber, pointInPolygon, projectOnSegment, rotate, sub } from '../model/geometry';
 import { hitTest, itemsInRect } from '../model/hittest';
 import { newId } from '../model/ids';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../model/ops';
 import type { Device, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
 import { attachToWall, clampOpeningOffset, nearestWall, wallFrame } from '../model/walls';
+import { roomFromWalls } from '../model/autoroom';
+import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
@@ -765,6 +767,11 @@ export class ToolController {
   // --- Rum ---------------------------------------------------------------------
 
   private roomPreview(cursor: Point) {
+    if (this.ed.roomMode === 'klik' && this.pts.length === 0) {
+      this.api.setPreview({ shapes: [{ t: 'marker', at: cursor }] });
+      this.setStatus('Klik inde i et rum, der er lukket af vægge – rummet følger væggenes inderside. (Skift til "Hjørner" for at tegne selv.)');
+      return;
+    }
     const s = this.snap(cursor, { origin: this.pts[this.pts.length - 1] ?? null });
     const pts = [...this.pts, s.point];
     const shapes: PreviewShape[] = [{ t: 'marker', at: s.point }];
@@ -778,6 +785,23 @@ export class ToolController {
   }
 
   private roomClick(e: PointerInfo) {
+    if (this.ed.roomMode === 'klik' && this.pts.length === 0) {
+      const sheet = this.sheet;
+      if (!sheet) return;
+      const existing = sheet.rooms.find((r) => !ZONE_ROOM_TYPES.has(r.type) && r.points.length >= 3 && pointInPolygon(e.world, r.points));
+      if (existing) {
+        this.ed.setSelection([{ kind: 'room', id: existing.id }]);
+        this.setStatus(`Der er allerede et rum her (${existing.name}). Det er valgt.`);
+        return;
+      }
+      const poly = roomFromWalls(sheet, e.world);
+      if (!poly) {
+        this.setStatus('Området er ikke lukket af vægge. Luk væggene, eller skift til "Hjørner" og tegn rummet selv.');
+        return;
+      }
+      void this.commitRoomPoints(poly);
+      return;
+    }
     const s = this.snap(e.world, { origin: this.pts[this.pts.length - 1] ?? null });
     if (this.pts.length >= 3 && dist(s.point, this.pts[0]) < 10 / this.api.zoom()) {
       this.finishCurrent();
@@ -790,7 +814,10 @@ export class ToolController {
   }
 
   private async commitRoom() {
-    const pts = [...this.pts];
+    await this.commitRoomPoints([...this.pts]);
+  }
+
+  private async commitRoomPoints(pts: Point[]) {
     if (pts.length < 3) return;
     const n = (this.sheet?.rooms.length ?? 0) + 1;
     this.busy = true;

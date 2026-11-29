@@ -24,6 +24,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Ejeren har login hos Lemvigh-Müller, Solar og Brdr. Dahl.
   - Første mål er direkte links til varen (via EL-nr) og manuel indtastning af priser, der giver en total.
   - Ordren skal kunne deles op pr. grossist; ejeren har gratis fragt fra grossisterne.
+  - Besluttet (nov. 2026): fælles prisbog på computeren (pris pr. EL-nr. og grossist med dato, genbruges i alle projekter).
+  - Priserne tastes som nettopris ekskl. moms; totalen vises ekskl. og inkl. 25 % moms.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -40,6 +42,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - `src/model/`: rene datatyper og funktioner.
   - `types.ts` er projektformatet. Alle koordinater er virkelige mm, y nedad.
   - `ops.ts` (flyt/slet/kopiér/drej), `hittest.ts`, `walls.ts`, `cable.ts` (længde), `catalog.ts` (kabeltyper, installationsmetoder osv.).
+  - `walls.ts`: `wallPolygons` giver vægpolygoner med gering. Bruges i 2D og som fodaftryk for 3D-vægge.
+  - `autoroom.ts`: "klik i rummet". Rasterisering → udfyldning → omrids → forenkling → kanter rettet ind efter vægflader.
 - `src/store/`:
   - `projectStore.ts`: zustand + immer, fortryd via snapshots. Brug `mutate` til ændringer og `beginGesture`/`mutateTransient`/`endGesture` ved træk.
   - `editorStore.ts`: værktøj, markering, visning, lag.

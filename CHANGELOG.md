@@ -1,5 +1,16 @@
 # Ændringer
 
+## 0.4.1 – finpudsning
+
+- **Rum med ét klik:** Rum-værktøjet står nu som standard på "Klik i rummet". Klik inde mellem væggene, så oprettes rummet langs væggenes inderside, også ved skrå vægge. Døråbninger ignoreres. "Hjørner" bruges til at tegne selv, fx badekar.
+- **Væglængder** kan vises på tegningen (Vis → Vis væglængder, i væg-værktøjet eller ved udskrift).
+- **Rene væghjørner:** vægge samles med gering i både 2D og 3D, så skrå hjørner ikke stikker ud.
+- **Seneste projekter** under Fil.
+- **Nye symboler:**
+  - dobbelt stikkontakt IP44 og shaverstikkontakt (tilladt i område 2 i baderum)
+  - køleskab, indbygningsovn, kogeplade og emhætte
+  - sikkerhedsafbryder, solcelle-inverter og dørtelefon
+
 ## 0.4.0 – fase 3: regeltjek efter BEK 1082 og DS/HD 60364
 
 - Ny side **Regeltjek** med automatiske tjek og tjekliste. Reglerne er beskrevet med egne ord med henvisning til paragraf og afsnit.

@@ -7,7 +7,9 @@ import {
   importUnderlayCmd,
   newProjectCmd,
   openProjectCmd,
+  openProjectPath,
   paste,
+  recentFiles,
   redo,
   rotateSelection,
   saveProject,
@@ -43,6 +45,7 @@ export function MenuBar() {
       selection: s.selection,
       colorByGroup: s.colorByGroup,
       showCableLabels: s.showCableLabels,
+      showWallLengths: s.showWallLengths,
       layers: s.layers,
       viewMode: s.viewMode,
       set: s.set,
@@ -67,6 +70,9 @@ export function MenuBar() {
     Fil: [
       { label: 'Nyt projekt…', shortcut: 'Ctrl+N', action: newProjectCmd },
       { label: 'Åbn…', shortcut: 'Ctrl+O', action: openProjectCmd },
+      ...recentFiles()
+        .slice(0, 6)
+        .map((r) => ({ label: `   ${r.name}`, shortcut: folderOf(r.path), action: () => void openProjectPath(r.path) })),
       'sep',
       { label: 'Gem', shortcut: 'Ctrl+S', action: () => saveProject(false) },
       { label: 'Gem som…', shortcut: 'Ctrl+Shift+S', action: () => saveProject(true) },
@@ -103,6 +109,7 @@ export function MenuBar() {
       'sep',
       { label: 'Farv efter gruppe', action: () => ed.set({ colorByGroup: !ed.colorByGroup }), checked: ed.colorByGroup },
       { label: 'Vis kabelbetegnelser', action: () => ed.set({ showCableLabels: !ed.showCableLabels }), checked: ed.showCableLabels },
+      { label: 'Vis væglængder', action: () => ed.set({ showWallLengths: !ed.showWallLengths }), checked: ed.showWallLengths },
       'sep',
       ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({
         label: LAYER_LABELS[id],
@@ -191,4 +198,9 @@ function SectionSwitch() {
       ))}
     </nav>
   );
+}
+
+function folderOf(path: string): string {
+  const parts = path.split(/[\\/]/);
+  return parts.length > 1 ? parts[parts.length - 2] : '';
 }

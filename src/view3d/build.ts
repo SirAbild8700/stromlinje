@@ -151,35 +151,91 @@ function disposeObject(obj: THREE.Object3D) {
 export { disposeObject };
 
 /** Væg som kasser, der springer døre og vinduer over. */
-export function buildWall(w: Wall, openings: Opening[], settings: ProjectSettings, elev: number, mats: Materials, sheetId: string): THREE.Object3D {
+/** Klip et polygon (lokale u/v-koordinater) til u0 ≤ u ≤ u1. */
+function clipU(poly: { u: number; v: number }[], u0: number, u1: number) {
+  const clip = (pts: { u: number; v: number }[], keep: (p: { u: number; v: number }) => boolean, edge: number) => {
+    const out: { u: number; v: number }[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const q = pts[(i + 1) % pts.length];
+      const pin = keep(p);
+      const qin = keep(q);
+      if (pin) out.push(p);
+      if (pin !== qin) {
+        const t = (edge - p.u) / (q.u - p.u);
+        out.push({ u: edge, v: p.v + (q.v - p.v) * t });
+      }
+    }
+    return out;
+  };
+  let r = poly;
+  if (Number.isFinite(u0)) r = clip(r, (p) => p.u >= u0, u0);
+  if (r.length && Number.isFinite(u1)) r = clip(r, (p) => p.u <= u1, u1);
+  return r;
+}
+
+/**
+ * Væg som prismer (med geringssamlinger fra vægpolygonet), der springer døre og vinduer over.
+ * `footprint` er vægpolygonet i planen (fra wallPolygons); mangler det, bruges et rektangel.
+ */
+export function buildWall(
+  w: Wall,
+  openings: Opening[],
+  settings: ProjectSettings,
+  elev: number,
+  mats: Materials,
+  sheetId: string,
+  footprint?: Point[],
+): THREE.Object3D {
   const g = new THREE.Group();
-  const { length, dir } = wallFrame(w);
+  const { length, dir, normal } = wallFrame(w);
   const t = w.thicknessMm;
   const H = wallHeight(w, settings);
-  const ext = t / 2;
   const angle = Math.atan2(dir.y, dir.x);
+  const toLocal = (p: Point) => ({ u: (p.x - w.a.x) * dir.x + (p.y - w.a.y) * dir.y, v: (p.x - w.a.x) * normal.x + (p.y - w.a.y) * normal.y });
+  const local = footprint && footprint.length >= 3
+    ? footprint.map(toLocal)
+    : [
+        { u: 0, v: t / 2 },
+        { u: length, v: t / 2 },
+        { u: length, v: -t / 2 },
+        { u: 0, v: -t / 2 },
+      ];
   const cuts = openings
     .map((o) => ({ o, u0: o.offsetMm - o.widthMm / 2, u1: o.offsetMm + o.widthMm / 2, h0: openingSill(o), h1: Math.min(H, openingSill(o) + openingHeight(o)) }))
     .sort((a, b) => a.u0 - b.u0);
-  const boxes: { u0: number; u1: number; h0: number; h1: number }[] = [];
-  let u = -ext;
+  const pieces: { u0: number; u1: number; h0: number; h1: number }[] = [];
+  let u = -Infinity;
   for (const c of cuts) {
-    if (c.u0 > u) boxes.push({ u0: u, u1: c.u0, h0: 0, h1: H });
-    if (c.h0 > 0) boxes.push({ u0: c.u0, u1: c.u1, h0: 0, h1: c.h0 });
-    if (c.h1 < H) boxes.push({ u0: c.u0, u1: c.u1, h0: c.h1, h1: H });
+    if (c.u0 > u) pieces.push({ u0: u, u1: c.u0, h0: 0, h1: H });
+    if (c.h0 > 0) pieces.push({ u0: c.u0, u1: c.u1, h0: 0, h1: c.h0 });
+    if (c.h1 < H) pieces.push({ u0: c.u0, u1: c.u1, h0: c.h1, h1: H });
     u = Math.max(u, c.u1);
   }
-  if (length + ext > u) boxes.push({ u0: u, u1: length + ext, h0: 0, h1: H });
+  pieces.push({ u0: u, u1: Infinity, h0: 0, h1: H });
   const geoms: THREE.BufferGeometry[] = [];
-  for (const b of boxes) {
-    if (b.u1 - b.u0 < 0.5 || b.h1 - b.h0 < 0.5) continue;
-    const geo = new THREE.BoxGeometry((b.u1 - b.u0) * M, (b.h1 - b.h0) * M, t * M);
-    geo.translate(((b.u0 + b.u1) / 2) * M, ((b.h0 + b.h1) / 2) * M, 0);
-    geoms.push(geo);
+  for (const b of pieces) {
+    if (b.h1 - b.h0 < 0.5) continue;
+    const poly = clipU(local, b.u0, b.u1);
+    if (poly.length < 3) continue;
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i];
+      const q = poly[(i + 1) % poly.length];
+      area += p.u * q.v - q.u * p.v;
+    }
+    if (Math.abs(area) < 1) continue;
+    const shape = new THREE.Shape(poly.map((p) => new THREE.Vector2(p.u * M, -p.v * M)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: (b.h1 - b.h0) * M, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, b.h0 * M, 0);
+    geoms.push(geo.index ? geo.toNonIndexed() : geo);
+    if (geo.index) geo.dispose();
   }
   if (geoms.length) {
     const merged = mergeGeometries(geoms, false)!;
     geoms.forEach((x) => x.dispose());
+    merged.computeVertexNormals();
     const mesh = new THREE.Mesh(merged, mats.wall[w.kind] ?? mats.wall.indervæg);
     mesh.userData.baseMaterial = mesh.material;
     const edges = edgeLines(merged, mats.edges, 30);

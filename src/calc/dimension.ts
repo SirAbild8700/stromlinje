@@ -154,7 +154,7 @@ export function cableIz(c: Cable, sheetId: string, g: Group | undefined, T: Tabl
 
 export function deriveCircuitKind(devices: Device[]): CircuitKind {
   if (devices.length === 0) return 'andet';
-  if (devices.some((d) => d.symbolId.startsWith('stik') && d.symbolId !== 'stik-cee')) return 'stikkontakter';
+  if (devices.some((d) => (d.symbolId.startsWith('stik') && d.symbolId !== 'stik-cee') || d.symbolId === 'shaver')) return 'stikkontakter';
   if (devices.every((d) => CEILING_SYMBOLS.has(d.symbolId) || d.symbolId.startsWith(SWITCH_PREFIX) || d.symbolId === 'daase'))
     return 'belysning';
   if (devices.some((d) => d.symbolId === 'motor' || d.symbolId === 'ventilator')) return 'motor';
