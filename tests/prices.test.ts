@@ -133,3 +133,62 @@ describe('priser på materialelisten', () => {
     expect(t.mismatch).toBe(1);
   });
 });
+
+describe('knapper til grossisterne', () => {
+  it('finder grossist og EAN i tekst kopieret fra en vareside', async () => {
+    const { parsePastedRefs, supplierFromUrl } = await import('../src/prices/pricebook');
+    const text = `https://www.lemu.dk/da/produkt/lk-fuga-stikkontakt-2-polet-dk-jord-1-5-modul-hvid-id-1017036338
+
+
+LK FUGA stikkontakt 2-polet + DK jord 1,5 modul hvid
+
+* EAN nr. : 5703302094610
+* LM nr. : 1017036338
+* Leverandør : Lauritz Knudsen`;
+    const r = parsePastedRefs(text);
+    expect(r.links.lm).toBe('https://www.lemu.dk/da/produkt/lk-fuga-stikkontakt-2-polet-dk-jord-1-5-modul-hvid-id-1017036338');
+    expect(r.ean).toBe('5703302094610');
+    expect(r.el).toBe('1017036338'); // LM-nr. = EL-nr.
+    const solar = parsePastedRefs(`https://www.solar.dk/dk-webshop/electrical-communication--security/socket-switches-and-outlets-/sockets-and-outlets/socket-outlet/1000394435/
+
+FUGA STIKKONTAKT 1,5M 2P M/J HV
+Mærkestrøm: 16A
+EL-nr.: 1017036338
+EAN: 5703302094610
+Typenr.: AAK501D6611`);
+    expect(solar.links.solar).toContain('/1000394435/');
+    expect(solar.el).toBe('1017036338');
+    expect(solar.ean).toBe('5703302094610');
+    expect(supplierFromUrl('https://www.solar.dk/x/y')).toBe('solar');
+    expect(supplierFromUrl('https://www.dahl.dk/produkt/1')).toBe('dahl');
+    expect(supplierFromUrl('https://example.com')).toBeNull();
+  });
+
+  it('bruger gemt link, så EL-nr., så EAN, så betegnelse', async () => {
+    const { openTarget, DEFAULT_SUPPLIERS } = await import('../src/prices/pricebook');
+    const lm = DEFAULT_SUPPLIERS[0];
+    expect(openTarget(lm, { el: '1340003', name: 'X', links: { lm: 'https://www.lemu.dk/da/produkt/a-id-1' } })!.how).toBe('vare');
+    expect(openTarget(lm, { el: '1340003', name: 'X', ean: '5703302094610' })).toMatchObject({ how: 'EL-nr.', url: expect.stringContaining('1340003') });
+    expect(openTarget(lm, { el: '', name: 'X', ean: '5703302094610' })).toMatchObject({ how: 'EAN', url: expect.stringContaining('5703302094610') });
+    expect(openTarget(lm, { el: '', name: 'Stikkontakt 2-fag m/jord' })).toMatchObject({ how: 'betegnelse', url: expect.stringContaining('Stikkontakt%202-fag%20m%2Fjord') });
+  });
+
+  it('tager priser skrevet i hånden på linjer uden EL-nr. med i totalen', async () => {
+    const { priceLines, priceTotals } = await import('../src/prices/pricing');
+    const b = emptyPriceBook();
+    const base = { category: 'Materiel' as const, unit: 'stk', basis: '', hidden: false, edited: false };
+    const priced = priceLines(
+      [
+        { ...base, key: 'a', elNumber: '', name: 'A', quantity: 2, manualPrice: 50, supplier: 'solar' as const },
+        { ...base, key: 'b', elNumber: '', name: 'B', quantity: 1, manualPrice: 20 },
+        { ...base, key: 'c', elNumber: '', name: 'C', quantity: 1 },
+      ],
+      b,
+    );
+    const t = priceTotals(priced, b);
+    expect(t.net).toBe(120);
+    expect(t.bySupplier.solar).toEqual({ net: 100, lines: 1 });
+    expect(t.unassigned).toEqual({ net: 20, lines: 1 });
+    expect(t.missing).toBe(1);
+  });
+});

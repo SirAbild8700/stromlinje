@@ -24,6 +24,11 @@ export interface MaterialLine {
   edited: boolean;
   /** Låst grossist (fase 4). */
   supplier?: SupplierKey;
+  /** Pris i hånden, når linjen ikke har EL-nr. (kun i projektet). */
+  manualPrice?: number;
+  /** Direkte varelinks og EAN gemt på linjen (linjer uden EL-nr.). */
+  links?: Partial<Record<SupplierKey, string>>;
+  ean?: string;
 }
 
 interface Acc {
@@ -120,6 +125,9 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       hidden: !!o.hidden,
       edited: o.elNumber !== undefined || o.name !== undefined,
       supplier: o.supplier,
+      manualPrice: o.price,
+      links: o.links,
+      ean: o.ean,
     };
   });
   if (!sheetId) {
@@ -142,6 +150,9 @@ function extraLine(e: ExtraMaterial): MaterialLine {
     extraId: e.id,
     edited: false,
     supplier: e.supplier,
+    manualPrice: e.price,
+    links: e.links,
+    ean: e.ean,
   };
 }
 

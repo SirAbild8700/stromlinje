@@ -37,6 +37,10 @@ export interface PriceItem {
   name: string;
   unit?: string;
   quotes: Partial<Record<SupplierId, PriceQuote>>;
+  /** Direkte links til varen hos grossisterne (sat ind af ejeren). */
+  links?: Partial<Record<SupplierId, string>>;
+  /** EAN-nummer – samme hos alle grossister. */
+  ean?: string;
 }
 
 /** Hvilke kolonner i en prisfil der er hvad (huskes pr. grossist). */
@@ -128,6 +132,60 @@ export function isOld(q: PriceQuote, maxAgeMonths: number, now = new Date()): bo
 
 export function supplierLink(s: Supplier, el: string): string {
   return s.urlTemplate.replace(/\{elnr\}/g, encodeURIComponent(el));
+}
+
+/** Hvilken grossist hører en vareadresse til? */
+export function supplierFromUrl(url: string): SupplierId | null {
+  let host = '';
+  try {
+    host = new URL(url.trim()).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (/(^|\.)lemu\.dk$/.test(host) || host.includes('lemvigh')) return 'lm';
+  if (/(^|\.)solar\.dk$/.test(host)) return 'solar';
+  if (/(^|\.)dahl\.dk$/.test(host)) return 'dahl';
+  return null;
+}
+
+/** EAN-nummer (8, 12, 13 eller 14 cifre), ellers tom streng. */
+export function normEan(s: string | null | undefined): string {
+  const t = String(s ?? '').replace(/[\s.\-]/g, '');
+  return /^(\d{8}|\d{12,14})$/.test(t) ? t : '';
+}
+
+/** Find adresser, EAN og EL-nr. i indsat tekst (fx kopieret fra en vareside). LM-nr. er det samme som EL-nr. */
+export function parsePastedRefs(text: string): { links: Partial<Record<SupplierId, string>>; ean: string; el: string } {
+  const links: Partial<Record<SupplierId, string>> = {};
+  for (const m of text.matchAll(/https?:\/\/[^\s"'<>]+/g)) {
+    const s = supplierFromUrl(m[0]);
+    if (s) links[s] = m[0];
+  }
+  const eanLabel = /EAN[^0-9]{0,12}(\d[\d\s]{6,16}\d)/i.exec(text)?.[1];
+  let ean = normEan(eanLabel);
+  if (!ean) {
+    const urlsRemoved = text.replace(/https?:\/\/\S+/g, ' ');
+    ean = normEan(/(?<!\d)\d{13}(?!\d)/.exec(urlsRemoved)?.[0]);
+  }
+  const elLabel = /\bEL[\s-]*(?:nr|nummer)\.?\s*[:.]?\s*(\d[\d\s]{2,12}\d)/i.exec(text)?.[1] ?? /\bLM[\s-]*nr\.?\s*[:.]?\s*(\d[\d\s]{2,12}\d)/i.exec(text)?.[1];
+  const el = normEl(elLabel);
+  return { links, ean, el: el && el !== ean ? el : '' };
+}
+
+export interface OpenTarget {
+  url: string;
+  /** Hvad knappen bruger: gemt varelink, EL-nr., EAN eller betegnelsen. */
+  how: 'vare' | 'EL-nr.' | 'EAN' | 'betegnelse';
+}
+
+/** Hvor en grossist-knap skal hen: gemt link → EL-nr. → EAN → betegnelse. */
+export function openTarget(s: Supplier, refs: { el: string; ean?: string; name: string; links?: Partial<Record<SupplierId, string>> }): OpenTarget | null {
+  const link = refs.links?.[s.id];
+  if (link) return { url: link, how: 'vare' };
+  if (refs.el) return { url: supplierLink(s, refs.el), how: 'EL-nr.' };
+  if (refs.ean) return { url: supplierLink(s, refs.ean), how: 'EAN' };
+  const q = refs.name.trim();
+  return q ? { url: supplierLink(s, q), how: 'betegnelse' } : null;
 }
 
 export interface LinePrice {

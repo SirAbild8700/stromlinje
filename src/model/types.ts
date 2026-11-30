@@ -81,6 +81,12 @@ export interface MaterialLineOverride {
   hidden?: boolean;
   /** Varen er låst til denne grossist (ellers bruges den billigste pris). */
   supplier?: SupplierKey;
+  /** Pris (kr. ekskl. moms) skrevet i hånden på en linje uden EL-nr. – gælder kun projektet. */
+  price?: number;
+  /** Direkte links til varen hos grossisterne (linjer uden EL-nr.; ellers ligger de i prisbogen). */
+  links?: Partial<Record<SupplierKey, string>>;
+  /** EAN-nummer (samme hos alle grossister). */
+  ean?: string;
 }
 
 export interface ExtraMaterial {
@@ -90,6 +96,10 @@ export interface ExtraMaterial {
   quantity: number;
   unit: string;
   supplier?: SupplierKey;
+  /** Pris (kr. ekskl. moms), når linjen ikke har et EL-nr. */
+  price?: number;
+  links?: Partial<Record<SupplierKey, string>>;
+  ean?: string;
 }
 
 export interface MaterialSettings {

@@ -68,8 +68,9 @@ export function HelpDialog() {
                 styring", og tegn 24 V-kablerne (fx LiYY) fra tavlen ud til sensorerne. Programmet regner belastning og spænding ved hver sensor.
               </li>
               <li>
-                Priser: hent en prisliste/favoritliste som CSV eller Excel fra grossistens webshop, og importér den under Priser. Materialelisten
-                viser så den billigste grossist (kan låses pr. vare), beløb og total ekskl. og inkl. moms.
+                Grossister: knapperne LM / Solar / Dahl i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗
+                kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres
+                under Priser; materialelisten viser beløb og total ekskl. og inkl. moms.
               </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>

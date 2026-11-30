@@ -29,6 +29,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Besluttet (nov. 2026): kun import af priser IND (ingen bestillingsfiler ud). Billigste grossist vælges automatisk, men kan låses pr. vare. Advarsel ved priser ældre end 3 måneder.
   - Ejeren finder ud af, hvilke eksportfiler grossisterne har, og sender eksempelfiler – så kan der laves faste opsætninger pr. grossist.
   - Grossisternes hjemmesider kan ikke nås fra containeren; søge-links er et bedste bud og kan rettes under Priser.
+  - Besluttet (nov. 2026): INGEN scraping af grossisternes kataloger (databasebeskyttelse, ophavsretslovens § 71, og deres vilkår). I stedet LM/Solar/Dahl-knapper pr. materialelinje (gemt link → EL-nr. → EAN → betegnelse), som åbner i ejerens browser. Prisdelen beholdes synlig; priser kan tastes i hånden, også på linjer uden EL-nr. (gemmes i projektet).
+  - Ejeren sendte varesider (nov. 2026): LM `https://www.lemu.dk/da/produkt/<slug>-id-<EL-nr>` viser "LM nr." = EL-nr. (10 cifre) og EAN. Solar `https://www.solar.dk/dk-webshop/.../<Solar-id>/` viser "EL-nr." og EAN. Søgeadresserne er stadig ikke bekræftet.
 - **Smarthome** (besluttet nov. 2026):
   - Shelly (indbygning, Pro DIN, energimålere) og Zigbee/Hue/IKEA.
   - Funktioner: placere og forbinde, tekniske tjek og materialeliste. Ingen opsætningsplan/eksport.
@@ -114,7 +116,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `pricebook.ts`: PriceBook (items pr. EL-nr. med quotes pr. grossist 'lm'|'solar'|'dahl', dato), `normEl`, `parsePrice` (dansk/engelsk), `priceFor` (låst eller billigste), `applyImport`, `searchItems`, link-skabeloner med {elnr}.
   - `store.ts` (`usePrices`): indlæses ved start, gemmes 400 ms efter ændring via `platform.writePricebook` (Electron: userData/prisbog.json + prisbog.backup.json; browser: localStorage). `flushPrices` ved lukning.
   - `importFile.ts`: CSV (separator- og tegnsæt-gæt) og .xlsx (fflate + regex-XML), `guessHeaderRow`, `guessMapping`, `rowsFromTable`. Kolonnevalg huskes pr. grossist (`book.mappings`).
-  - `pricing.ts`: pris pr. materialelinje og totaler. Låst grossist i `materials.overrides[key].supplier` / `ExtraMaterial.supplier`.
+  - `pricing.ts`: pris pr. materialelinje og totaler. Låst grossist i `materials.overrides[key].supplier` / `ExtraMaterial.supplier`. Linjer uden EL-nr.: `price` på override/extra.
+  - Varelinks/EAN: `PriceItem.links/ean` (med EL-nr.) eller `override.links/ean` (uden). `openTarget` vælger gemt link → EL-nr. → EAN → betegnelse; `parsePastedRefs` finder link (grossist ud fra domæne), EAN og EL-nr./LM-nr. i indsat tekst.
   - Sider: `PricesPage.tsx` (+ `PriceImportDialog.tsx`), priser i `MaterialsPage.tsx`.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.

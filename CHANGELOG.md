@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.8.1 – knapper til grossisterne
+
+- **LM / Solar / Dahl-knapper på hver linje i materialelisten.** De åbner varen i din almindelige browser, hvor du er logget ind og ser dine egne priser. Knappen bruger:
+  1. et gemt link til varen (fyldt knap), ellers
+  2. søgning på EL-nr., ellers
+  3. søgning på EAN, ellers
+  4. søgning på betegnelsen.
+- **🔗 Varelinks:** sæt adressen og teksten fra en vareside ind. Programmet genkender grossisten ud fra adressen, finder EAN og EL-nr. (LM-nr. er det samme som EL-nr.) og sætter EL-nr. på linjen, hvis det mangler. Med EL-nr. gemmes linkene i prisbogen og virker i alle projekter.
+- **Priser i hånden på linjer uden EL-nr.** gemmes i projektet og tæller med i totalen. Grossisten kan vælges på linjen (til opdelingen pr. grossist).
+- EL-numre med 10 cifre (fx 1017036338) understøttes overalt.
+- Der hentes ikke hele varekataloger fra grossisterne. Det er beskyttet som database og strider mod deres vilkår.
+
 ## 0.8.0 – priser (fase 4)
 
 - **Ny side Priser** med en fælles prisbog, der gemmes på computeren og bruges i alle projekter. Nettopriser ekskl. moms pr. EL-nr. og grossist (Lemvigh-Müller, Solar, Brdr. Dahl) med dato.
