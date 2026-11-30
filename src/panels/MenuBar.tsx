@@ -21,6 +21,7 @@ import {
 import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
+import { createRoof } from './RoofSection';
 import { useEditor, type LayerId, type Section } from '../store/editorStore';
 
 type Item = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean } | 'sep';
@@ -31,6 +32,7 @@ const LAYER_LABELS: Record<LayerId, string> = {
   rooms: 'Rum',
   zones: 'Områder i baderum (0, 1, 2)',
   walls: 'Vægge, døre og vinduer',
+  roof: 'Tag og spær',
   cables: 'Kabler',
   devices: 'Symboler',
   texts: 'Tekster',
@@ -57,6 +59,10 @@ export function MenuBar() {
   const hasSel = ed.selection.length > 0;
   const name = useProject((s) => s.project.name);
   const dirty = useProject((s) => s.dirty);
+  const roofState = useProject((s) => {
+    const sh = s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId);
+    return !sh || !sh.walls.length ? 'ingen-vægge' : sh.roof ? 'har' : 'mangler';
+  });
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -79,6 +85,14 @@ export function MenuBar() {
       'sep',
       { label: 'Indlæs plantegning (PDF/billede)…', action: importUnderlayCmd },
       { label: 'Nyt ark…', action: addSheetCmd },
+      {
+        label: roofState === 'har' ? 'Saddeltag: vis mål' : 'Opret saddeltag (gitterspær)',
+        action: () => {
+          const id = useEditor.getState().activeSheetId;
+          if (id) createRoof(id);
+        },
+        disabled: roofState === 'ingen-vægge',
+      },
       'sep',
       { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: () => ed.set({ showPrint: true }) },
     ],

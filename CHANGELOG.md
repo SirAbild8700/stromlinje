@@ -1,5 +1,25 @@
 # Ændringer
 
+## 0.12.0 – saddeltag med gitterspær
+
+- **Saddeltag lagt automatisk over ydervæggene** (Fil → "Opret saddeltag" eller under Egenskaber, når intet er valgt):
+  - Kippen lægges langs den lange side (kan drejes), og gitterspærene fordeles jævnt mellem gavlene (største afstand c/c kan rettes).
+  - Mål, der kan rettes: hældning, udhæng ved tagfod og gavl, over- og underflange, loftsopbygning under spærene, udhængsbeklædning (vandret, skrå eller åben) og tagdækning.
+  - Overblik: antal spær, kiphøjde, fri højde under kip og højden på udhængets underside.
+  - For nu skal bygningen være rektangulær. Vinkelhuse kommer senere.
+- **På tegningen:** tagfoden (udhænget) stiplet, kippen og spærene. Laget "Tag og spær" kan slås fra under Vis og kommer med på udskriften.
+- **Dåser på spær:** vælg fx en samledåse og "Underflange" eller "Skråspær" i værktøjslinjen. Dåsen sætter sig på siden af nærmeste spær, og højden følger taget. Under Egenskaber → Tag kan montering skiftes, og der vises, hvilket spær den sidder på, og hvor meget fri højde der er i loftrummet.
+- **Udhænget:** spots, lamper, sensorer og andet, der placeres under udhænget, sidder automatisk i beklædningen med den rigtige højde. Plads over beklædningen og afstand til muren vises, og indbygningsdybden kan angives.
+- **Kabler:** "skjult i loft" ligger oven på underflangerne i loftrummet, og i 3D følger kablerne spærenes underside ud over muren til udhænget. Længden regnes med højderne.
+- **3D:** gitterspær (W-spær), tagflade (gennemsigtig, vist eller skjult), gavltrekanter, rem, sternbræt, vindskeder og udhængsbeklædning. Dåser på spær og spots i udhænget vises på plads.
+- **Regeltjek → Tag og udhæng:**
+  - udstyr i og under udhænget: kapslingsklasse (vejledende mindst IPX4)
+  - spots: plads nok til indbygning
+  - lamper på facaden: når de op i udhænget?
+  - dåser på skråspær: fri højde nok til at nå dem
+  - Nye punkter i tjeklisten: adgang til loftrummet, fastgørelse, kabler i isolering, dampspærre og udendørs udstyr.
+  - Grænserne ligger i den nye tabel "Tag og udhæng" under Tabelværdier.
+
 ## 0.11.0 – komponenter i 3D
 
 - **Stikkontakter, afbrydere og udtag har nu deres rigtige dele:** indsats, tangent/knap, ramme og underlag (indmuringsdåse, hulmursdåse, panelunderlag eller påvægsunderlag) – og evt. blindafdækning.

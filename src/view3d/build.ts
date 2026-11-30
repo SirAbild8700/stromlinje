@@ -7,6 +7,7 @@ import { formatNumber, polygonArea, polygonCentroid } from '../model/geometry';
 import { cableRouteHeight, deviceHeight, deviceIntoWall, deviceMountPoint, openingHeight, openingSill, wallHeight } from '../model/heights';
 import type { Cable, Device, Opening, Point, ProjectSettings, Room, Sheet, Wall } from '../model/types';
 import { wallFrame } from '../model/walls';
+import { roofCableRun, roofGeom } from '../roof/geometry';
 import { getSymbol } from '../symbols/library';
 import { symbolSvgString } from '../symbols/svg';
 
@@ -330,8 +331,20 @@ export function buildDevice(d: Device, settings: ProjectSettings, elev: number, 
     edges.quaternion.copy(plate.quaternion);
     g.add(plate, edges);
     iconPos = base.clone().addScaledVector(out, size[2] + 0.11);
+  } else if (d.roofMount === 'underflange' || d.roofMount === 'overflange') {
+    // Dåse på siden af et spær i loftrummet
+    const geo = new THREE.BoxGeometry(0.085, 0.085, 0.05);
+    const body = new THREE.Mesh(geo, mats.plate);
+    body.userData.baseMaterial = mats.plate;
+    body.position.copy(base);
+    const edges = edgeLines(geo, mats.edges);
+    edges.position.copy(body.position);
+    g.add(body, edges);
+    iconPos = base.clone().add(new THREE.Vector3(0, 0.16, 0));
+    iconScale = 0.18;
   } else {
-    const atCeiling = h >= settings.ceilingHeightMm - 50;
+    // Loft eller udhæng: sidder på undersiden af fladen
+    const atCeiling = h >= settings.ceilingHeightMm - 50 || d.roofMount === 'udhæng';
     const geo = atCeiling ? new THREE.CylinderGeometry(0.09, 0.09, 0.03, 24) : new THREE.BoxGeometry(0.3, 0.3, 0.3);
     const body = new THREE.Mesh(geo, mats.plate);
     body.userData.baseMaterial = mats.plate;
@@ -340,6 +353,7 @@ export function buildDevice(d: Device, settings: ProjectSettings, elev: number, 
     edges.position.copy(body.position);
     g.add(body, edges);
     iconPos = base.clone().add(new THREE.Vector3(0, atCeiling ? -0.2 : 0.45, 0));
+    if (d.roofMount === 'udhæng') iconScale = 0.2;
   }
   const smat = new THREE.SpriteMaterial({ map: symbolTexture(d.symbolId, color), transparent: true, depthTest: true });
   smat.userData.owned = true;
@@ -355,12 +369,22 @@ export function buildDevice(d: Device, settings: ProjectSettings, elev: number, 
 /** Kablets 3D-forløb: lodret fra symbolet op/ned til føringshøjden, vandret langs tegningen, lodret ned/op til næste symbol. */
 export function cablePath3D(c: Cable, sheet: Sheet, settings: ProjectSettings, elev: number): THREE.Vector3[] {
   if (c.points.length < 2) return [];
-  const route = cableRouteHeight(c, settings);
+  const route = cableRouteHeight(c, settings, sheet);
   const from = c.fromDeviceId ? sheet.devices.find((d) => d.id === c.fromDeviceId) : undefined;
   const to = c.toDeviceId ? sheet.devices.find((d) => d.id === c.toDeviceId) : undefined;
   const pts: THREE.Vector3[] = [];
   const first = from ? deviceMountPoint(from, settings) : c.points[0];
   const last = to ? deviceMountPoint(to, settings) : c.points[c.points.length - 1];
+  const g = sheet.roof ? roofGeom(sheet, settings) : null;
+  if (g) {
+    // Under taget: kablet følger spærenes underside ud over muren og i udhænget.
+    const plan: Point[] = [first, ...c.points.slice(1, -1), last];
+    const run = roofCableRun(g, plan, route);
+    if (from) pts.push(to3(first, deviceHeight(from, settings), elev));
+    for (const q of run) pts.push(to3(q.p, q.h, elev));
+    if (to) pts.push(to3(last, deviceHeight(to, settings), elev));
+    return pts.filter((p, i) => i === 0 || p.distanceToSquared(pts[i - 1]) > 1e-8);
+  }
   if (from) pts.push(to3(first, deviceHeight(from, settings), elev));
   pts.push(to3(first, route, elev));
   for (let i = 1; i < c.points.length - 1; i++) pts.push(to3(c.points[i], route, elev));

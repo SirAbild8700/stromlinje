@@ -1,3 +1,4 @@
+import { useEditor } from '../store/editorStore';
 import { RenderContext, type RenderCtx } from '../canvas/render/context';
 import { cableDash } from '../canvas/render/Layers';
 import { SheetDrawing } from '../canvas/render/SheetDrawing';
@@ -29,6 +30,8 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
     rooms: true,
     zones: false,
     walls: true,
+    // Taget kommer med, hvis laget er slået til på tegningen.
+    roof: useEditor.getState().layers.roof,
     cables: true,
     devices: true,
     texts: true,

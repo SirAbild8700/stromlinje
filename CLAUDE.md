@@ -6,7 +6,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - Al tekst i brugerfladen er på **dansk**. Kode og identifikatorer er på engelsk, kommentarer må gerne være på dansk.
 - Programmet kører **kun lokalt på Windows**. Ingen server, ingen konti, og data bliver på maskinen.
 - Faser:
-  1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2) + rumplan ud fra indvendige mål (v0.6)
+  1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2) + rumplan ud fra indvendige mål (v0.6) + saddeltag (v0.12)
   2. tavle-/gruppeskema, materialeliste, dimensionering (v0.3)
   3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste (v0.4)
   4. priser (v0.8: prisbog, import, priser i materialelisten)
@@ -57,6 +57,10 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Flere komponenter kan dele én ramme (kombination).
   - Manglende dele: rød i 3D, advarsel i regeltjek, dele i materialelisten og rødt mærke i 2D.
   - Standardsæt pr. symbol, gemt på computeren og redigerbart.
+- **Tag** (besluttet nov. 2026, v0.12):
+  - Saddeltag med gitterspær, lagt automatisk over ydervæggene. Kun rektangulære bygninger for nu; vinkelhus (L) kommer senere. Hanebåndsspær/tagetage med skrå lofter er ikke med.
+  - Dåser på spær: ejeren vælger underflange eller skråspær; højden regnes ud fra taget.
+  - Udhæng: spots i beklædningen, lamper på facaden (tjek af plads under udhænget), udendørs stik og sensorer, og kabler fra loftrummet ud i udhænget.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -101,7 +105,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - 3D skal bruges både til at se projektet og til at tjekke placering og kabelføring.
   - Redigering i 3D er ønsket.
   - Kabler går vandret i én føringshøjde og lodret til symbolerne.
-  - Plane lofter først; skrå lofter/tagetage kommer senere.
+  - Plane lofter først; skrå lofter/tagetage kommer senere. Saddeltag med gitterspær over et fladt loft findes (v0.12).
 - `src/calc/`: fase 2.
   - `tables.ts`: tabelværdier fra DS/HD 60364-5-52/4-41.
     - Rettelser og "verificeret"-status gemmes i localStorage (`stromlinje.tabeller.v1`) og gælder alle projekter.
@@ -143,6 +147,13 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `front.ts`: `frontLayout` (ramme, pladser pr. indsats, vandret/lodret) med mål fra tabellen 'komponent-maal' (AD-indeks).
   - `check.ts`: `assemblyIssues` (fejl/advarsel/info), `sheetAssemblyIssues` (2D-mærke, 3D-rød), `combine`/`splitCombo`/`repairCombos`. Kombination: lederen (index 0, længst til venstre set forfra eller øverst) har ramme+underlag; `combo.count` afslører slettede medlemmer. `ops.deleteItems`/`pasteItems` kalder `repairCombos`.
   - 3D: `view3d/assembly3d.ts` (lokalt x højre, y op, z ud af væggen); `build.buildDevice(..., asm)`; medlemmer tegner kun ikon. Regel 'assembly' (område Komponenter). Panel: `panels/AssemblySection.tsx`.
+- `src/roof/`: saddeltag (v0.12). `Sheet.roof` (Roof: ridge auto/x/y, hældning, udhæng tagfod/gavl, spærafstand, flanger, loftsopbygning, beklædning, tagdækning). `Device.roofMount` ('underflange' | 'overflange' | 'udhæng' | 'ingen').
+  - `geometry.ts`: `roofGeom` (omrids = ydervæggenes yderside, lokale a/c-koordinater, u = afstand ind fra tagfodens murflade), `zU`/`zT`/`zRoof`, spær jævnt fordelt mellem gavlvæggenes midte, `zoneAt` ('inde' | 'tagfod' | 'gavl' | 'ude'), `soffitHeightAt`, `recessSpaceAt`, `snapToTruss`, `trussMountHeight`, `atticHeadroomAt`, `roofCableRun` (3D-kabler under spærene).
+  - Underflangens underside = ydervæggens top + `ceilingBuildUpMm` (`heights.roofBearingMm`). Kabler "skjult i loft" på et ark med tag: føringshøjde = oven på underflangen (`cableRouteHeight(c, settings, sheet)`).
+  - `sync.ts`: `syncAllRoofs` køres efter hver `mutate`/`mutateTransient` (projectStore): dåser på spær snappes til nærmeste spær, ikke-vægmonterede symboler under udhænget får 'udhæng', og højden sættes fra taget.
+  - 2D: `canvas/render/RoofLayer.tsx` (lag 'roof'). Panel: `panels/RoofSection.tsx` (`RoofSection`, `DeviceRoofSection`, `createRoof`). Værktøjslinjen: `editorStore.roofPlace`.
+  - 3D: `view3d/roof3d.ts` (gitterspær, tagflade, gavle i vægmaterialet, rem, sternbræt, beklædning, vindskeder); `view3d.roof` = vis/gennemsigtig/skjul.
+  - Regler 'roof-outdoor' og 'roof-attic' (område "Tag og udhæng"), tabel 'tag' (RT-indeks), tjeklistepunkter 'loft-*' og 'udhaeng-*'.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

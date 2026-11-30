@@ -29,6 +29,8 @@ export function ToolOptions() {
   const groups = useProject((s) => s.project.groups);
   const supplies = useProject((s) => s.project.dcSupplies);
   const activeDc = useEditor((s) => s.activeDcSupplyId);
+  const roofPlace = useEditor((s) => s.roofPlace);
+  const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   const set = ed.set;
   const dcSelect = (
     <label className="opt">
@@ -159,7 +161,22 @@ export function ToolOptions() {
           </span>
           {sym.lowVoltage ? dcSelect : groupSelect}
           {sym.lowVoltage && !supplies?.length && <span className="opt-hint">Opret en lavvolt-forsyning under Grupper.</span>}
-          <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer</span>
+          {hasRoof && !sym.wallMounted && (
+            <span className="seg" role="group" aria-label="Montering under taget" data-testid="roof-place">
+              {(
+                [
+                  ['rum', 'I rummet', 'Loft/rum: fri højde'],
+                  ['underflange', 'Underflange', 'På siden af spærets underflange i loftrummet'],
+                  ['overflange', 'Skråspær', 'På siden af det skrå spær (overflangen) – højden følger taget'],
+                ] as const
+              ).map(([id, label, title]) => (
+                <button key={id} className={roofPlace === id ? 'on' : ''} title={title} onClick={() => set({ roofPlace: id })}>
+                  {label}
+                </button>
+              ))}
+            </span>
+          )}
+          <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer{hasRoof && !sym.wallMounted ? ' · under udhænget sidder det i beklædningen' : ''}</span>
         </>
       );
       break;

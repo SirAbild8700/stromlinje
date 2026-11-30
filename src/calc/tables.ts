@@ -325,7 +325,27 @@ export const AD_COLS = ['fuga', 'opus', 'elko', 'exxact', 'generisk'] as const;
 export const BL = { mcb: 0, rcbo: 1, rcd: 2, main: 3, smart: 4, surge: 5, socket: 6, other: 7, psuIdle: 8 } as const;
 export const BH = { kPlast: 0, kMetal: 1, rdf: 2, limitC: 3, fFront: 4, fSide: 5, fTop: 6, fBottom: 7, rho: 8 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS];
+/** Tag og udhæng (v0.12). */
+const ROOF_PARAMS: NumTable = {
+  id: 'tag',
+  title: 'Tag og udhæng',
+  source:
+    'Egne vejledende værdier. DS/HD 60364-5-51, 512.2 (ydre påvirkninger, fx vand) og DS/HD 60364-5-52, 526.3 (forbindelser skal kunne efterses) giver kravene, men ikke disse tal. Tjek producentens vejledning.',
+  description: 'Bruges til tjek af spots og lamper i og under udhænget og dåser på spær i loftrummet.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Udhæng og facade: anbefalet mindste vandtæthed (X i IPX)',
+    'Spot i udhæng: indbygningsdybde, når den ikke er angivet (mm)',
+    'Lampe på facaden: højde over montagepunktet (mm)',
+    'Lampe på facaden: mindste afstand op til udhænget (mm)',
+    'Dåse på skråspær: mindste fri højde i loftrummet (mm)',
+  ],
+  cols: ['Værdi'],
+  values: [[4], [80], [150], [50], [500]],
+};
+export const RT = { ipWater: 0, recessMm: 1, lampTopMm: 2, lampGapMm: 3, headroomMm: 4 } as const;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS];
 
 export const PARAM = {
   rhoCuVd: 0,

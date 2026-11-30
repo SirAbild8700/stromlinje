@@ -273,7 +273,45 @@ export interface Sheet {
   elevationMm?: number;
   /** Rumplan: rum med indvendige mål, som vægge og rum beregnes ud fra. */
   plan?: RoomPlan;
+  /** Saddeltag med gitterspær over arkets ydervægge (v0.12). */
+  roof?: Roof;
 }
+
+export type RoofCovering = 'tegl' | 'betontagsten' | 'fibercement' | 'tagpap' | 'stål';
+export type SoffitKind = 'vandret' | 'skrå' | 'åben';
+
+/**
+ * Saddeltag med gitterspær. Omridset følger ydervæggenes yderside (rektangel);
+ * spær, kip og udhæng beregnes ud fra målene her (src/roof/geometry.ts).
+ */
+export interface Roof {
+  kind: 'saddeltag';
+  truss: 'gitterspær';
+  /** Kippens retning på tegningen: 'auto' = langs bygningens lange side. */
+  ridge: 'auto' | 'x' | 'y';
+  /** Taghældning i grader. */
+  pitchDeg: number;
+  /** Udhæng ved tagfoden (vandret fra murens yderside til sternbrættet), mm. */
+  eaveOverhangMm: number;
+  /** Udhæng ved gavlene, mm. */
+  gableOverhangMm: number;
+  /** Største afstand mellem spærene (c/c), mm. Spærene fordeles jævnt mellem gavlene. */
+  trussSpacingMm: number;
+  /** Overflangens højde (fx 45 × 120), mm. */
+  topChordMm: number;
+  /** Underflangens højde, mm. */
+  bottomChordMm: number;
+  /** Spærenes bredde (tykkelse), mm. */
+  chordWidthMm: number;
+  /** Fra loftsfladen op til underflangens underside (forskalling + loftsbeklædning), mm. */
+  ceilingBuildUpMm: number;
+  /** Udhængsbeklædning: vandret, skrå (under spærene) eller åben (synlige spærender). */
+  soffit: SoffitKind;
+  covering: RoofCovering;
+}
+
+/** Hvor et symbol sidder i forhold til taget. 'ingen' = aldrig automatisk i udhænget. */
+export type RoofMount = 'underflange' | 'overflange' | 'udhæng' | 'ingen';
 
 export type PlanSide = 'n' | 's' | 'e' | 'w';
 export type PlanAlign = 'start' | 'end' | 'center' | 'offset' | 'free';
@@ -431,6 +469,8 @@ export interface Device {
   controllerId?: Id;
   /** Fysisk opbygning: indsats, tangent, ramme og underlag (v0.11). */
   assembly?: DeviceAssembly;
+  /** Sidder på et spær (under- eller overflange) eller i udhænget (v0.12). Højden følger taget. */
+  roofMount?: RoofMount;
 }
 
 export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
@@ -511,6 +551,8 @@ export interface DeviceProps {
   port?: string;
   /** Styring: type, fx ESP32, Raspberry Pi eller PLC. */
   controllerType?: string;
+  /** Indbygningsdybde (fx spot i udhænget), mm. */
+  recessDepthMm?: number;
 }
 
 export type CableRouting =

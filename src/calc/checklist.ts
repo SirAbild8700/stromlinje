@@ -13,6 +13,7 @@ export type ChecklistArea =
   | 'Særlige installationer'
   | 'Smarthome'
   | 'Lavvolt (SELV/PELV)'
+  | 'Tag og udhæng'
   | 'Bolig'
   | 'Ændringer af eksisterende installation'
   | 'Verifikation';
@@ -32,6 +33,9 @@ const hasRoom = (p: Project, t: string) => p.sheets.some((s) => s.rooms.some((r)
 const isDwelling = (p: Project) => (p.settings.building?.kind ?? 'enfamiliehus') !== 'andet';
 const isChange = (p: Project) => p.settings.building?.installation === 'ændring';
 const hasLv = (p: Project) => (p.dcSupplies?.length ?? 0) > 0 || p.sheets.some((s) => s.devices.some((d) => d.dcSupplyId));
+const hasRoof = (p: Project) => p.sheets.some((s) => !!s.roof);
+const hasTrussBoxes = (p: Project) => p.sheets.some((s) => s.devices.some((d) => d.roofMount === 'underflange' || d.roofMount === 'overflange'));
+const hasSoffit = (p: Project) => p.sheets.some((s) => s.devices.some((d) => d.roofMount === 'udhæng'));
 const hasSmart = (p: Project) => p.sheets.some((s) => s.devices.some((d) => (d.smart?.length ?? 0) > 0 || d.symbolId.startsWith('smart-')));
 
 export const CHECKLIST: ChecklistItem[] = [
@@ -96,6 +100,15 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: 'lv-maerkning', area: 'Lavvolt (SELV/PELV)', text: 'Lavvolt-forsyningerne er mærket i tavlen (navn, spænding, hvad de forsyner) og står i gruppefortegnelsen under den gruppe, der føder dem.', ref: 'BEK 1082 §§ 30 og 36', when: hasLv },
   { id: 'lv-stik', area: 'Lavvolt (SELV/PELV)', text: 'Eventuelle stik til lavvoltkredsene kan ikke sættes i stikkontakter til andre spændinger, og SELV-stik har ingen jordkontakt.', ref: 'DS/HD 60364-4-41, 414.4.3', when: hasLv },
 
+  // Tag og udhæng
+  { id: 'loft-adgang', area: 'Tag og udhæng', text: 'Der er adgang til loftrummet (lem og gangbro/fast underlag), så dåserne på spærene kan efterses.', ref: 'DS/HD 60364-5-52, 526.3', when: hasTrussBoxes },
+  { id: 'loft-daaser-fast', area: 'Tag og udhæng', text: 'Dåserne er skruet fast på spærene, og kablerne er fastgjort og ført ind med aflastning.', ref: 'BEK 1082 § 18, stk. 2; DS/HD 60364-5-52, 522.8 og 526', when: hasTrussBoxes },
+  { id: 'loft-kabler', area: 'Tag og udhæng', text: 'Kabler i loftrummet ligger, så de ikke beskadiges af færdsel, isolering eller spærenes samlinger (fx over gangzoner er de beskyttet).', ref: 'DS/HD 60364-5-52, 522.6 og 522.8', when: hasRoof },
+  { id: 'loft-isolering', area: 'Tag og udhæng', text: 'Kabler, der er dækket af isolering, er dimensioneret for det (installationsmetode/korrektion for varmeisolering).', ref: 'DS/HD 60364-5-52, 523 og tabel B.52.1 (varmeisolering)', when: hasRoof },
+  { id: 'loft-damp', area: 'Tag og udhæng', text: 'Gennemføringer i loftets dampspærre (loftudtag, spots, kabler) er tætnet efter producentens anvisning.', ref: 'Producentens anvisning; byggeriets fugtkrav', when: hasRoof },
+  { id: 'udhaeng-kapsling', area: 'Tag og udhæng', text: 'Spots, sensorer og stik i udhænget er egnet til udendørs brug (kapslingsklasse, UV-bestandighed), og kabelindføringen holder vandet ude.', ref: 'DS/HD 60364-5-51, 512.2; DS/HD 60364-5-52, 522.3', when: hasSoffit },
+  { id: 'udhaeng-spot-varme', area: 'Tag og udhæng', text: 'Indbyggede spots i udhænget har den afstand til brændbart materiale og isolering, som producenten kræver.', ref: 'DS/HD 60364-4-42, 421; producentens montagevejledning', when: hasSoffit },
+
   // Bolig
   { id: 'bolig-placering', area: 'Bolig', text: 'Beskyttelsesudstyret sidder i den bolig, det hører til (eller i et rum, der hører til boligen, uden adgang via fællesarealer).', ref: 'BEK 1082 § 55, stk. 1 og 3', when: isDwelling },
   { id: 'bolig-pe', area: 'Bolig', text: 'Beskyttelseslederen er ført frem til transportabelt stikkontakttilsluttet klasse I-materiel (krav i boliger opført efter 1. juli 2017).', ref: 'BEK 1082 § 54', when: isDwelling },
@@ -121,6 +134,7 @@ export const CHECKLIST_AREAS: ChecklistArea[] = [
   'Særlige installationer',
   'Smarthome',
   'Lavvolt (SELV/PELV)',
+  'Tag og udhæng',
   'Bolig',
   'Ændringer af eksisterende installation',
   'Verifikation',

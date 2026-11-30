@@ -21,7 +21,7 @@ export interface CableLength {
  * Ender uden symbol får projektets standardtillæg pr. ende.
  */
 export function verticalFromHeights(cable: Cable, settings: ProjectSettings, sheet: Sheet): number {
-  const route = cableRouteHeight(cable, settings);
+  const route = cableRouteHeight(cable, settings, sheet);
   let v = 0;
   for (const id of [cable.fromDeviceId, cable.toDeviceId]) {
     const d = id ? sheet.devices.find((x) => x.id === id) : undefined;

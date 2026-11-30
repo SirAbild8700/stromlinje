@@ -1,4 +1,5 @@
 import { defaultSettings } from '../model/defaults';
+import { ROOF_DEFAULTS } from '../roof/geometry';
 import type { Project } from '../model/types';
 import { PROJECT_FORMAT_VERSION } from '../model/types';
 
@@ -63,6 +64,16 @@ export function parseProject(text: string): Project {
           pl.interiorMm = typeof pl.interiorMm === 'number' ? pl.interiorMm : 110;
           pl.exteriorMm = typeof pl.exteriorMm === 'number' ? pl.exteriorMm : 350;
           pl.rectangular = pl.rectangular !== false;
+        }
+      }
+      // Tag (v0.12): manglende mål udfyldes med standardværdier.
+      if (sheet.roof) {
+        if (typeof sheet.roof !== 'object' || sheet.roof.kind !== 'saddeltag') delete sheet.roof;
+        else {
+          const r = { ...ROOF_DEFAULTS, ...sheet.roof };
+          for (const k of Object.keys(ROOF_DEFAULTS) as (keyof typeof ROOF_DEFAULTS)[])
+            if (typeof r[k] !== typeof ROOF_DEFAULTS[k]) (r as any)[k] = ROOF_DEFAULTS[k];
+          sheet.roof = r;
         }
       }
       // Komponenternes dele (v0.11): skal have en liste af dele; ellers fjernes de.

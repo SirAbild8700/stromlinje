@@ -1,4 +1,5 @@
 import { produce, type Draft } from 'immer';
+import { syncAllRoofs } from '../roof/sync';
 import { create } from 'zustand';
 import { newProject } from '../model/defaults';
 import type { Project, Sheet } from '../model/types';
@@ -45,7 +46,10 @@ export const useProject = create<ProjectState>((set, get) => ({
 
   mutate: (fn) => {
     const { project, past } = get();
-    const next = produce(project, fn);
+    const next = produce(project, (d) => {
+      fn(d);
+      syncAllRoofs(d);
+    });
     if (next === project) return;
     set({
       project: touch(next),
@@ -57,7 +61,10 @@ export const useProject = create<ProjectState>((set, get) => ({
 
   mutateTransient: (fn) => {
     const { project } = get();
-    const next = produce(project, fn);
+    const next = produce(project, (d) => {
+      fn(d);
+      syncAllRoofs(d);
+    });
     if (next === project) return;
     set({ project: next });
   },

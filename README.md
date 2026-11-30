@@ -36,6 +36,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
   - Standardsæt pr. symbol (LK FUGA som udgangspunkt; Opus 66, ELKO, Exxact og generisk kan vælges). Egne standardsæt gemmes på computeren.
   - Flere komponenter kan samles i én fælles ramme (fx stikkontakt + afbryder).
   - Mangler der en del (fx ramme), bliver komponenten rød i 3D, får et rødt mærke i 2D og en advarsel i regeltjekket. Delene kommer med i materialelisten.
+- **Saddeltag med gitterspær** lagt automatisk over ydervæggene: dåser på spærene (underflange eller skråspær) og spots, lamper og sensorer i udhænget, alt med den rigtige højde – også i 3D.
 - **Flere ark** (etager/bygninger), tekst og mål.
 - **Redigering:** fortryd/gentag, kopiér/sæt ind, flyt, drej og markér med træk.
 - **Gem løbende:** ikke-gemt arbejde gemmes jævnligt, så det kan gendannes efter et nedbrud.

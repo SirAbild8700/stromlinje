@@ -63,6 +63,11 @@ export function HelpDialog() {
               <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>
               <li>Se det hele i 3D med knapperne 2D / 2D | 3D / 3D øverst til højre. Træk i symboler og kabler i 3D for at ændre højder.</li>
               <li>
+                Tag: Fil → "Opret saddeltag" lægger et saddeltag med gitterspær over ydervæggene. Ret hældning, udhæng og spærafstand under
+                Egenskaber (intet valgt). Sæt dåser på spærene ved at vælge "Underflange" eller "Skråspær" i værktøjslinjen. Alt, du placerer under
+                udhænget, sidder i beklædningen med den rigtige højde.
+              </li>
+              <li>
                 Komponenter: stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D.
                 Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Vælg flere og
                 tryk "Saml i fælles ramme" for fx stikkontakt + afbryder i én ramme. Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.

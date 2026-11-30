@@ -23,7 +23,7 @@ export interface Viewport {
   zoom: number;
 }
 
-export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'cables' | 'devices' | 'texts' | 'dimensions';
+export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'roof' | 'cables' | 'devices' | 'texts' | 'dimensions';
 
 export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 
@@ -40,6 +40,8 @@ export interface View3DOptions {
   rooms: boolean;
   labels: boolean;
   zones: boolean;
+  /** Tagdækningen: vist, gennemsigtig eller skjult (spær og udhæng vises altid). */
+  roof: 'vis' | 'gennemsigtig' | 'skjul';
 }
 
 interface EditorState {
@@ -84,6 +86,8 @@ interface EditorState {
   smartPick: { hostId: string; moduleId: string; target: 'last' | 'indgang' | 'styring' | 'sensor'; index: number } | null;
   /** Lavvolt-forsyning, som nye lavvolt-symboler og -kabler får. */
   activeDcSupplyId: string | null;
+  /** Nye symboler (ikke vægmonterede) inde i huset under et tag: i rummet eller på spærene. */
+  roofPlace: 'rum' | 'underflange' | 'overflange';
 
   setTool: (tool: ToolId) => void;
   setSelection: (sel: ItemRef[]) => void;
@@ -112,6 +116,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     rooms: true,
     zones: true,
     walls: true,
+    roof: true,
     cables: true,
     devices: true,
     texts: true,
@@ -140,7 +145,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   section: 'tegning',
   smartPick: null,
   activeDcSupplyId: null,
-  view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true },
+  roofPlace: 'rum',
+  view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true, roof: 'gennemsigtig' },
 
   setTool: (tool) => {
     // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.

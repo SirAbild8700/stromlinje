@@ -16,6 +16,7 @@ import { getSymbol } from '../symbols/library';
 import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { isControllerSymbol, isLowVoltageSymbol } from '../calc/dc';
 import { standardKit } from '../assembly/catalog';
+import { roofGeom, snapToTruss, soffitHeightAt, trussMountHeight, zoneAt } from '../roof/geometry';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
 import { SIDE_NAME } from '../plan/actions';
@@ -993,8 +994,26 @@ export class ToolController {
       x = s.point.x;
       y = s.point.y;
     }
+    // Under et tag: på spærene i loftrummet (valgt i værktøjslinjen) eller i udhænget (automatisk).
+    let roofMount: Device['roofMount'];
+    let roofHeight: number | undefined;
+    const g = !sym.wallMounted ? roofGeom(sheet, settings) : null;
+    if (g) {
+      const zone = zoneAt(g, { x, y });
+      if (zone === 'inde' && ed.roofPlace !== 'rum') {
+        roofMount = ed.roofPlace;
+        const p = snapToTruss(g, { x, y });
+        x = p.x;
+        y = p.y;
+        roofHeight = Math.round(trussMountHeight(g, p, ed.roofPlace));
+      } else if (zone === 'tagfod' || zone === 'gavl') {
+        roofMount = 'udhæng';
+        roofHeight = Math.round(soffitHeightAt(g, { x, y }));
+      }
+    }
     return {
       id: 'preview',
+      ...(roofMount ? { roofMount } : {}),
       symbolId: sym.id,
       x,
       y,
@@ -1005,7 +1024,7 @@ export class ToolController {
       assembly: standardKit(sym.id),
       label: '',
       props: {
-        mountingHeightMm: sym.defaults?.mountingHeightMm,
+        mountingHeightMm: roofHeight ?? sym.defaults?.mountingHeightMm,
         ipRating: sym.defaults?.ipRating,
         powerW: sym.defaults?.powerW,
         quantity: sym.defaults?.quantity,
@@ -1019,9 +1038,17 @@ export class ToolController {
     const d = this.devicePlacement(cursor);
     this.api.setPreview({ shapes: [{ t: 'device', device: d }] });
     const sym = getSymbol(d.symbolId);
-    this.setStatus(
-      `${sym.name}: klik for at placere${sym.wallMounted ? ' (sætter sig selv på nærmeste væg)' : ''} · R drejer · Esc afslutter`,
-    );
+    const where =
+      d.roofMount === 'udhæng'
+        ? ` i udhænget (${d.props.mountingHeightMm} mm over gulv)`
+        : d.roofMount === 'underflange'
+          ? ' på spærets underflange'
+          : d.roofMount === 'overflange'
+            ? ` på skråspæret (${d.props.mountingHeightMm} mm over gulv)`
+            : sym.wallMounted
+              ? ' (sætter sig selv på nærmeste væg)'
+              : '';
+    this.setStatus(`${sym.name}: klik for at placere${where} · R drejer · Esc afslutter`);
   }
 
   private deviceClick(e: PointerInfo) {

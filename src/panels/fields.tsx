@@ -27,6 +27,7 @@ export function NumberInput({
   decimals,
   placeholder,
   width,
+  disabled,
 }: {
   value: number | undefined | null;
   onChange: (v: number | undefined) => void;
@@ -37,6 +38,7 @@ export function NumberInput({
   decimals?: number;
   placeholder?: string;
   width?: number;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(fmt(value, decimals));
   const [focus, setFocus] = useState(false);
@@ -66,6 +68,7 @@ export function NumberInput({
         value={text}
         inputMode="decimal"
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(e) => setText(e.target.value)}
         onFocus={() => setFocus(true)}
         onBlur={() => {

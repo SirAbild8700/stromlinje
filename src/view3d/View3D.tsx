@@ -15,6 +15,7 @@ export default function View3D() {
   const [error, setError] = useState<string | null>(null);
   const opts = useEditor((s) => s.view3d);
   const sheets = useProject((s) => s.project.sheets);
+  const hasRoof = sheets.some((x) => x.roof);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -128,6 +129,16 @@ export default function View3D() {
         <button className={'toggle' + (opts.rooms ? ' on' : '')} onClick={() => setOpt({ rooms: !opts.rooms })}>
           Rum
         </button>
+        {hasRoof && (
+          <button
+            className={'toggle' + (opts.roof !== 'skjul' ? ' on' : '')}
+            onClick={() => setOpt({ roof: opts.roof === 'gennemsigtig' ? 'vis' : opts.roof === 'vis' ? 'skjul' : 'gennemsigtig' })}
+            title="Tagfladen: gennemsigtig → vist → skjult (spær og udhæng ses altid)"
+            data-testid="roof-toggle"
+          >
+            Tag: {opts.roof}
+          </button>
+        )}
         <button className={'toggle' + (opts.labels ? ' on' : '')} onClick={() => setOpt({ labels: !opts.labels })}>
           Rumnavne
         </button>

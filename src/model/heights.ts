@@ -1,6 +1,6 @@
 import { getSymbol } from '../symbols/library';
 import { add, rotate, scale } from './geometry';
-import type { Cable, CableRouting, Device, Opening, Point, Project, ProjectSettings, Sheet, Wall } from './types';
+import type { Cable, CableRouting, Device, Opening, Point, Project, ProjectSettings, Roof, Sheet, Wall } from './types';
 
 /** Standard etageadskillelse oven på loftshøjden (bjælkelag/dæk). */
 export const DEFAULT_SLAB_MM = 300;
@@ -76,6 +76,23 @@ export function defaultRouteHeight(routing: CableRouting, settings: ProjectSetti
   }
 }
 
-export function cableRouteHeight(c: Cable, settings: ProjectSettings): number {
-  return c.routeHeightMm ?? defaultRouteHeight(c.routing, settings);
+/** Ydervæggenes højde (vægtoppen, hvor spærene ligger af). */
+export function exteriorWallTopMm(sheet: Sheet, settings: ProjectSettings): number {
+  const ext = sheet.walls.filter((w) => w.kind === 'ydervæg');
+  const ws = ext.length ? ext : sheet.walls;
+  return ws.length ? Math.max(...ws.map((w) => wallHeight(w, settings))) : settings.ceilingHeightMm;
+}
+
+/** Underflangens underside over gulvet (vægtop + forskalling og loftsbeklædning). */
+export function roofBearingMm(roof: Roof, sheet: Sheet, settings: ProjectSettings): number {
+  return exteriorWallTopMm(sheet, settings) + roof.ceilingBuildUpMm;
+}
+
+/**
+ * Kablets føringshøjde. Med gitterspær ligger kabler "skjult i loft" oven på underflangerne i loftrummet.
+ */
+export function cableRouteHeight(c: Cable, settings: ProjectSettings, sheet?: Sheet): number {
+  if (c.routeHeightMm != null) return c.routeHeightMm;
+  if (c.routing === 'skjult i loft' && sheet?.roof) return roofBearingMm(sheet.roof, sheet, settings) + sheet.roof.bottomChordMm;
+  return defaultRouteHeight(c.routing, settings);
 }

@@ -12,6 +12,8 @@ import type { Group, ItemRef, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import type { BathZone } from '../calc/zones';
 import { wallPolygons } from '../model/walls';
+import { roofGeom } from '../roof/geometry';
+import { buildRoof3D } from './roof3d';
 import {
   M,
   Materials,
@@ -37,6 +39,7 @@ export interface SceneState {
   labels: boolean;
   snapGrid: boolean;
   zones: boolean;
+  roof: 'vis' | 'gennemsigtig' | 'skjul';
   bathZones: Map<string, BathZone[]>;
 }
 
@@ -197,6 +200,8 @@ export class Scene3D {
       }
       if (state.rooms)
         for (const r of sheet.rooms) put(`r:${r.id}`, [r, elev, state.labels], () => buildRoom(r, elev, sid, state.labels));
+      const rg = sheet.roof ? roofGeom(sheet, settings) : null;
+      if (rg) put(`roof:${sid}`, [sheet.roof, sheet.walls, settings, elev, state.roof], () => buildRoof3D(rg, elev, { covering: state.roof, wallMaterial: this.mats.wall.ydervæg }));
       const issues = sheetAssemblyIssues(sheet);
       for (const d of sheet.devices) {
         const g = d.groupId ? groups.get(d.groupId) : undefined;
@@ -214,7 +219,7 @@ export class Scene3D {
         const from = c.fromDeviceId ? sheet.devices.find((x) => x.id === c.fromDeviceId) : undefined;
         const to = c.toDeviceId ? sheet.devices.find((x) => x.id === c.toDeviceId) : undefined;
         const col = color(c.groupId, DEFAULT_CABLE);
-        put(`c:${c.id}`, [c, from, to, settings, elev, col], () => buildCable(c, sheet, settings, elev, col, sid));
+        put(`c:${c.id}`, [c, from, to, settings, elev, col, sheet.roof, sheet.walls], () => buildCable(c, sheet, settings, elev, col, sid));
       }
     }
     for (const [key, e] of this.cache) {
@@ -378,7 +383,7 @@ export class Scene3D {
         plane: this.verticalPlaneFacingCamera(hit.point),
         elev,
         startY: hit.point.y,
-        h0: cableRouteHeight(c, settings),
+        h0: cableRouteHeight(c, settings, sheet),
       };
     }
     if (this.drag) {

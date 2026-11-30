@@ -25,7 +25,7 @@ import {
 import { dist, formatMeters, formatNumber, polygonArea, polylineLength } from '../model/geometry';
 import { cableIz, insulationOf } from '../calc/dimension';
 import { tablesFrom, useTables } from '../calc/tables';
-import { OPENING_DEFAULTS, defaultRouteHeight, sheetElevation } from '../model/heights';
+import { OPENING_DEFAULTS, cableRouteHeight, sheetElevation } from '../model/heights';
 import { clampOpeningsOnWall, syncCablesToDevice } from '../model/ops';
 import type { Cable, Device, Dimension, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
 import { clampOpeningOffset, wallFrame } from '../model/walls';
@@ -36,6 +36,7 @@ import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 import { SmartSection } from './SmartSection';
 import { AssemblySection } from './AssemblySection';
+import { DeviceRoofSection, RoofSection } from './RoofSection';
 import { hasAssembly, standardKit } from '../assembly/catalog';
 import { combine, comboMembers, repairCombos } from '../assembly/check';
 import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
@@ -248,6 +249,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
             unit="mm"
             allowEmpty
             min={0}
+            disabled={items.some((d) => d.roofMount && d.roofMount !== 'ingen')}
             onChange={(v) => upProp('mountingHeightMm', v)}
           />
         </Field>
@@ -312,6 +314,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
       {symbolId && !symbolId.startsWith('stik-') && !lowVoltage && (
         <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
       )}
+      <DeviceRoofSection items={items} sheet={sheet} />
       {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
       <AssemblySection items={items} sheet={sheet} />
       {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
@@ -485,7 +488,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
             value={common(items, (c) => c.routeHeightMm)}
             unit="mm"
             allowEmpty
-            placeholder={routing ? String(defaultRouteHeight(routing, settings)) : 'standard'}
+            placeholder={routing ? String(Math.round(cableRouteHeight({ routing } as Cable, settings, sheet))) : 'standard'}
             onChange={(v) => up((c) => void (c.routeHeightMm = v))}
           />
         </Field>
@@ -976,6 +979,7 @@ function SheetProperties({ sheet }: { sheet: Sheet }) {
           onChange={(v) => updateSheet((s) => void (s.elevationMm = v))}
         />
       </Field>
+      <RoofSection sheet={sheet} />
       <Section title="Plantegning (underlag)">
         {u ? (
           <>
