@@ -139,3 +139,48 @@ describe('tavledesign', () => {
     expect(boardHeat(b, p, T).deltaT).toBeGreaterThan(h.deltaT);
   });
 });
+
+describe('tavle i 3D', () => {
+  it('fører ledere bag skinnen og giver dem dybde', async () => {
+    const { boardDepths, wire3d } = await import('../src/board/layout');
+    const p = project();
+    const b = newBoard(p);
+    b.wires = suggestWiring(b, p).wires;
+    b.style = 'bag';
+    b.railStandoffMm = 30;
+    const g = boardGeom(b);
+    const routes = routeAll(b, g);
+    const D = boardDepths(b);
+    const behind = [...routes.values()].filter((r) => r.seg.includes('back'));
+    expect(behind.length).toBeGreaterThan(5);
+    expect(behind.every((r) => r.backD)).toBe(true);
+    const r = behind[0];
+    const pts = wire3d(b, g, r);
+    expect(pts.some((q) => Math.abs(q.z - D.back) < 0.01)).toBe(true);
+    // Bag skinnen ligger mellem bagpladen og skinnens bagside
+    expect(D.back).toBeGreaterThan(D.plate);
+    expect(D.back).toBeLessThan(D.railBack);
+    // Lederen starter og slutter ved klemmernes dybde
+    expect(pts[0].z === D.terminal || pts[0].y < 0).toBe(true);
+    // Vinkelrette ledere i 3D: hvert stykke ændrer kun én akse
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const c = pts[i];
+      const changed = [Math.abs(a.x - c.x) > 0.01, Math.abs(a.y - c.y) > 0.01, Math.abs(a.z - c.z) > 0.01].filter(Boolean).length;
+      expect(changed).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('lægger buede ledere hen over komponenterne i 3D', async () => {
+    const { boardDepths, wire3d } = await import('../src/board/layout');
+    const p = project();
+    const b = newBoard(p);
+    b.wires = suggestWiring(b, p).wires;
+    b.style = 'bue';
+    const g = boardGeom(b);
+    const r = [...routeAll(b, g).values()][5];
+    const pts = wire3d(b, g, r);
+    const D = boardDepths(b);
+    expect(Math.max(...pts.map((q) => q.z))).toBeCloseTo(D.over, 0);
+  });
+});

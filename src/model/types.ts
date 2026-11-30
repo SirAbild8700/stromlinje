@@ -79,7 +79,7 @@ export interface BoardItem {
   lossW?: number;
 }
 
-export type BoardWireStyle = 'kanal' | 'bundt' | 'bue' | 'lige';
+export type BoardWireStyle = 'kanal' | 'bundt' | 'bag' | 'bue' | 'lige';
 export type BoardWireKind = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE' | 'DC+' | 'DC-' | 'styring';
 
 /** Endepunkt for en leder: klemme på en komponent eller ind/ud ved tavlens kant. */
@@ -117,6 +117,8 @@ export interface BoardDesign {
   modulesPerRow: number;
   /** Afstand mellem DIN-skinnerne (mm). */
   railPitchMm: number;
+  /** Afstand fra bagpladen til DIN-skinnens forside (mm) – plads til ledere bag skinnen. */
+  railStandoffMm?: number;
   depthMm: number;
   material: 'plast' | 'metal';
   mounting: 'påvæg' | 'indbygget';

@@ -134,6 +134,21 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
       {Array.from({ length: b.rows }, (_, r) => (
         <rect key={'rail' + r} x={g.railX0 - 6} y={g.railY(r) - 3.75} width={g.railX1 - g.railX0 + 12} height={7.5} fill="#a8adb4" stroke="#7b8088" strokeWidth={0.4} />
       ))}
+      {/* Ledere, der løber bag skinnerne (komponenterne tegnes ovenpå) */}
+      {b.wires.map((w) => {
+        const r = routes.get(w.id);
+        if (!r || !r.backD) return null;
+        return (
+          <WirePath
+            key={w.id}
+            w={w}
+            r={r}
+            selected={sel?.kind === 'wire' && sel.id === w.id}
+            dim={false}
+            onDown={props.onWireDown ? (e) => props.onWireDown!(e, w) : undefined}
+          />
+        );
+      })}
       {/* Komponenter */}
       {b.items.map((it) => {
         if (props.ghost && props.ghost.item.id === it.id) return null;
@@ -180,7 +195,7 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
       {/* Ledere i kanalerne (under kanalernes låg) */}
       {b.wires.map((w) => {
         const r = routes.get(w.id);
-        if (!r || !r.inDuct) return null;
+        if (!r || !r.inDuct || r.backD) return null;
         return (
           <WirePath
             key={w.id}
@@ -204,7 +219,7 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
       {/* Øvrige ledere (oven på kanalerne) */}
       {b.wires.map((w) => {
         const r = routes.get(w.id);
-        if (!r || r.inDuct) return null;
+        if (!r || r.inDuct || r.backD) return null;
         return (
           <WirePath
             key={w.id}
@@ -213,6 +228,23 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
             selected={sel?.kind === 'wire' && sel.id === w.id}
             dim={false}
             onDown={props.onWireDown ? (e) => props.onWireDown!(e, w) : undefined}
+          />
+        );
+      })}
+      {/* Skjulte stykker bag skinnerne vises stiplet */}
+      {b.wires.map((w) => {
+        const r = routes.get(w.id);
+        if (!r?.backD) return null;
+        return (
+          <path
+            key={'bk' + w.id}
+            d={r.backD}
+            fill="none"
+            stroke={WIRE_COLORS[w.kind]}
+            strokeWidth={1.4}
+            strokeDasharray="5 3"
+            opacity={sel?.kind === 'wire' && sel.id === w.id ? 1 : 0.85}
+            pointerEvents="none"
           />
         );
       })}

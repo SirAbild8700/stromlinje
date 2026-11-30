@@ -1772,3 +1772,43 @@ button.link {
   margin: 0;
   font-size: 12.5px;
 }
+.bd-mode {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+}
+.bd-3d {
+  position: absolute;
+  inset: 0;
+}
+.bd-3d canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bd-3d-bar {
+  position: absolute;
+  top: 10px;
+  left: 110px;
+  right: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.bd-3d-bar .check {
+  background: var(--panel);
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.bd-3d-hint {
+  position: absolute;
+  bottom: 6px;
+  left: 10px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}

@@ -74,7 +74,8 @@ export function HelpDialog() {
               </li>
               <li>
                 Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring
-                (bundter, kabelkanaler, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre.
+                (bundter, kabelkanaler, bag skinnen, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre. Med 3D
+                ser du tavlen i dybden – gør komponenterne gennemsigtige for at se lederne bag DIN-skinnen.
               </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>

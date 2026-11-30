@@ -50,6 +50,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Komponenter placeres automatisk fra projektet og flyttes i hånden.
   - Lederstile: kabelkanaler, vinkelrette bundter, buede, lige.
   - Varme: effekttab + vejledende temperatur.
+  - 3D-visning af tavlen, hvor lederne kan ses løbe bag DIN-skinnen (besluttet nov. 2026).
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -130,6 +131,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `autoplace.ts`: `newBoard`, `projectBlocks`/`packBlocks`, `addMissing`, `orphanItems`, `canPlace`, `suggestWiring` (forsyning, RCD-blokke med kamskinne, N-skinner, afgange "Gr. N", PSU).
   - `heat.ts`: tab pr. pol × poler × (I/In)², PSU-tab ud fra virkningsgrad, ledere I²R (strøm = mindste af endernes), ΔT = P/(k·A_eff). Tabeller 'tavle-effekttab' (BL) og 'tavle-varme' (BH).
   - `BoardSvg.tsx` tegner tavlen (skærm og udskrift); siden er `pages/BoardDesignPage.tsx` med egen fortryd-genvej.
+  - 3D (v0.10): `WireRoute.seg` giver dybde pr. stykke ('front' | 'back' | 'duct' | 'over'); stilen 'bag' lægger lodrette stykker, der krydser en skinne, bag skinnen. `boardDepths` (bagplade, `railStandoffMm`, komponenter, klemmer), `wire3d` laver 3D-punkter med dybdespring. `Board3D.ts` (three.js, mm, lazy via `BoardView3D.tsx`) bygger scenen; `window.__strlBoard3d.stats` i tests.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

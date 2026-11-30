@@ -1,5 +1,5 @@
 import type { Draft } from 'immer';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { redo, undo } from '../app/commands';
 import { addMissing, canPlace, findFree, newBoard, orphanItems, suggestWiring } from '../board/autoplace';
 import { BoardSvg, termKey, type BoardSel } from '../board/BoardSvg';
@@ -18,6 +18,7 @@ import { StatusBadge } from './common';
 const STYLES: { value: BoardWireStyle; label: string }[] = [
   { value: 'bundt', label: 'Vinkelrette bundter' },
   { value: 'kanal', label: 'Kabelkanaler' },
+  { value: 'bag', label: 'Bag skinnen' },
   { value: 'bue', label: 'Buede ledere' },
   { value: 'lige', label: 'Lige linjer' },
 ];
@@ -26,6 +27,8 @@ const CS = [0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25];
 const fmt = (n: number, d = 1) => n.toLocaleString('da-DK', { maximumFractionDigits: d });
 
 type Tool = 'vælg' | 'leder' | 'kamskinne';
+
+const BoardView3D = lazy(() => import('../board/BoardView3D'));
 
 function upBoard(id: string, fn: (b: Draft<BoardDesign>) => void) {
   useProject.getState().mutate((d) => {
@@ -75,6 +78,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
   const tver = useTables((s) => s.verified);
   const T = useMemo(() => tablesFrom({ values: tv, verified: tver }), [tv, tver]);
   const [tool, setTool] = useState<Tool>('vælg');
+  const [mode, setMode] = useState<'2d' | '3d'>('2d');
   const [sel, setSel] = useState<BoardSel>(null);
   const [lastCs, setLastCs] = useState(2.5);
   const [hover, setHover] = useState<string | null>(null);
@@ -422,7 +426,21 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
       </aside>
 
       <div className="bd-canvas" ref={wrap}>
+        <span className="seg bd-mode" role="group" aria-label="Visning">
+          <button className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')} data-mode="2d">
+            2D
+          </button>
+          <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')} data-mode="3d">
+            3D
+          </button>
+        </span>
+        {mode === '3d' && (
+          <Suspense fallback={<p className="muted" style={{ padding: 20 }}>Indlæser 3D …</p>}>
+            <BoardView3D board={board} project={project} />
+          </Suspense>
+        )}
         <svg
+          style={{ display: mode === '3d' ? 'none' : undefined, cursor: tool === 'vælg' ? 'default' : 'crosshair' }}
           ref={svgRef}
           width={size.w}
           height={size.h}
@@ -432,7 +450,6 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
           onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}
           data-testid="board-svg"
-          style={{ cursor: tool === 'vælg' ? 'default' : 'crosshair' }}
         >
           <rect width={size.w} height={size.h} fill="#f6f7f9" />
           <g transform={`translate(${v.x} ${v.y}) scale(${v.s})`}>
@@ -582,6 +599,9 @@ function BoardProps({ board: b }: { board: BoardDesign }) {
           <NumberInput value={b.ambientC} unit="°C" min={-20} max={60} onChange={(v) => up((x) => void (x.ambientC = v ?? 25))} />
         </Field>
       </div>
+      <Field label="Afstand bagplade–skinne" hint="Plads til ledere bag DIN-skinnen">
+        <NumberInput value={b.railStandoffMm ?? 25} unit="mm" min={12} max={120} onChange={(v) => up((x) => void (x.railStandoffMm = v ?? 25))} />
+      </Field>
       <Field label="Lederføring">
         <Select value={b.style} options={STYLES} onChange={(v) => up((x) => void ((x.style = v), v === 'kanal' && (x.ducts = true)))} />
       </Field>

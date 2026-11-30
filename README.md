@@ -69,6 +69,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - Tavlen bygges op med DIN-skinner og komponenter fra projektet (træk rundt), plads og reserve.
 - Ledere fra klemme til klemme med fire føringsstile (bundter, kabelkanaler, buede, lige) og knækpunkter.
 - Vejledende varmeberegning: effekttab og temperatur inde i tavlen.
+- 3D-visning, hvor man kan se lederne løbe bag DIN-skinnerne (stilen "Bag skinnen").
 
 ## Priser (fase 4)
 

@@ -1,5 +1,16 @@
 # Ændringer
 
+## 0.10.0 – tavlen i 3D
+
+- **3D-visning af tavlen** (knappen 2D | 3D på tegnefladen i Tavledesign):
+  - bagplade og sider, DIN-skinner på afstandsstykker og komponenter i rigtig dybde med mærkefelt, håndtag og klemmeskruer
+  - kamskinner, nul-/jordskinner og kabelkanaler
+  - lederne som rør i deres farver (jord gul/grøn-stribet)
+  - Drej, panorér og zoom med musen, eller vælg forfra, fra siden eller oppefra.
+  - Komponenterne kan gøres gennemsigtige eller skjules, så man kan se lederne bag dem. Siderne og kanalerne kan slås fra.
+- **Ny føringsstil "Bag skinnen":** ledere mellem rækkerne går lodret bag DIN-skinnerne (i mellemrummet mellem bagplade og skinne). I 2D tegnes de skjulte stykker stiplet hen over komponenterne.
+- **Ny indstilling "Afstand bagplade–skinne"** (standard 25 mm) bestemmer, hvor meget plads der er bag skinnen.
+
 ## 0.9.0 – tavledesign
 
 - **Ny side Tavledesign:** byg tavlen op med DIN-skinner og komponenter i deres rigtige bredde (moduler á 17,5 mm).

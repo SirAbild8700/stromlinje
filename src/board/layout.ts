@@ -72,12 +72,22 @@ export function itemTerminals(b: BoardDesign, g: BoardGeom, it: BoardItem): { t:
   return out;
 }
 
+/** Hvor dybt et stykke af lederen ligger: foran (ved klemmerne), bag skinnen, i en kanal eller hen over komponenterne. */
+export type WireDepth = 'front' | 'back' | 'duct' | 'over';
+
 export interface WireRoute {
   points: Point[];
   d: string;
   length: number;
   /** Stykker, der ligger inde i en kabelkanal (tegnes dæmpet). */
   inDuct: boolean;
+  style: BoardWireStyle;
+  /** Dybde for hvert stykke mellem to punkter. */
+  seg: WireDepth[];
+  /** Punkter langs lederen (kurver er samplet). */
+  sample: Point[];
+  /** Sti for stykkerne bag skinnen (tegnes stiplet oven på komponenterne). */
+  backD?: string;
 }
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -205,7 +215,7 @@ export function routeAll(b: BoardDesign, g: BoardGeom = boardGeom(b)): Map<strin
     plans.push({ w, S: s.p, E: e.p, dS: s.dir, dE: e.dir, gS: s.gap, gE: e.gap, side, style });
   }
   // Baner i hvert mellemrum og i siderne (kun ledere uden egne knækpunkter, stil bundt/kanal).
-  const orth = plans.filter((p) => (p.style === 'bundt' || p.style === 'kanal') && !p.w.waypoints?.length);
+  const orth = plans.filter((p) => (p.style === 'bundt' || p.style === 'kanal' || p.style === 'bag') && !p.w.waypoints?.length);
   const laneY = new Map<string, number>();
   const laneX = new Map<string, number>();
   const byGap = new Map<number, Plan[]>();
@@ -223,7 +233,7 @@ export function routeAll(b: BoardDesign, g: BoardGeom = boardGeom(b)): Map<strin
     sorted.forEach((p, i) => laneY.set(`${p.w.id}:${gi}`, gp.mid + (i - (sorted.length - 1) / 2) * step));
   }
   for (const sd of ['l', 'r'] as const) {
-    const ps = orth.filter((p) => p.side === sd).sort((a, c) => (KIND_ORDER[a.w.kind] ?? 9) - (KIND_ORDER[c.w.kind] ?? 9));
+    const ps = orth.filter((p) => p.side === sd && p.style !== 'bag').sort((a, c) => (KIND_ORDER[a.w.kind] ?? 9) - (KIND_ORDER[c.w.kind] ?? 9));
     const base = sd === 'l' ? g.leftLane : g.rightLane;
     const step = Math.min(3.5, (g.side - 12) / Math.max(1, ps.length));
     ps.forEach((p, i) => laneX.set(p.w.id, base + (sd === 'l' ? 1 : -1) * (i - (ps.length - 1) / 2) * step));
@@ -248,7 +258,10 @@ export function routeAll(b: BoardDesign, g: BoardGeom = boardGeom(b)): Map<strin
         const yS = laneY.get(`${p.w.id}:${p.gS}`) ?? g.gap(p.gS).mid;
         const yE = laneY.get(`${p.w.id}:${p.gE}`) ?? g.gap(p.gE).mid;
         if (p.gS === p.gE) pts = dedupe([p.S, { x: p.S.x, y: yS }, { x: p.E.x, y: yS }, p.E]);
-        else {
+        else if (p.style === 'bag') {
+          // Lodret bag skinnerne til den anden række, vandret i dens mellemrum.
+          pts = dedupe([p.S, { x: p.S.x, y: yS }, { x: p.S.x, y: yE }, { x: p.E.x, y: yE }, p.E]);
+        } else {
           const x = laneX.get(p.w.id) ?? (p.side === 'l' ? g.leftLane : g.rightLane);
           pts = dedupe([p.S, { x: p.S.x, y: yS }, { x, y: yS }, { x, y: yE }, { x: p.E.x, y: yE }, p.E]);
         }
@@ -256,9 +269,104 @@ export function routeAll(b: BoardDesign, g: BoardGeom = boardGeom(b)): Map<strin
       d = roundedPath(pts, p.style === 'kanal' ? 3 : 7);
       sample = pts;
     }
-    out.set(p.w.id, { points: pts, d, length: polyLen(sample), inDuct: p.style === 'kanal' && b.ducts });
+    // Dybde pr. stykke
+    const nSeg = Math.max(0, pts.length - 1);
+    let seg: WireDepth[];
+    if (p.style === 'lige' || p.style === 'bue') seg = Array(nSeg).fill('over');
+    else if (p.style === 'kanal' && b.ducts) seg = Array.from({ length: nSeg }, (_, i) => (i === 0 || i === nSeg - 1 ? 'front' : 'duct'));
+    else if (p.style === 'bag') {
+      // Et lodret stykke, der krydser en skinne, ligger bag skinnen.
+      seg = Array.from({ length: nSeg }, (_, i) => {
+        const a = pts[i];
+        const c = pts[i + 1];
+        const vertical = Math.abs(a.x - c.x) < 0.01;
+        const y0 = Math.min(a.y, c.y);
+        const y1 = Math.max(a.y, c.y);
+        const crosses = Array.from({ length: b.rows }, (_, r) => g.railY(r)).some((ry) => ry > y0 + 1 && ry < y1 - 1);
+        return vertical && crosses && a.x > g.railX0 - 2 && a.x < g.railX1 + 2 ? 'back' : 'front';
+      });
+    } else seg = Array(nSeg).fill('front');
+    const backParts = seg.map((s, i) => (s === 'back' ? `M ${pts[i].x} ${pts[i].y} L ${pts[i + 1].x} ${pts[i + 1].y}` : '')).filter(Boolean);
+    out.set(p.w.id, {
+      points: pts,
+      d,
+      length: polyLen(sample),
+      inDuct: p.style === 'kanal' && b.ducts,
+      style: p.style,
+      seg,
+      sample,
+      backD: backParts.length ? backParts.join(' ') : undefined,
+    });
   }
   return out;
+}
+
+/** Dybder (mm fra bagpladen) for tavlen i 3D. */
+export function boardDepths(b: BoardDesign) {
+  const plate = 3;
+  const rail = Math.max(12, Math.min(b.railStandoffMm ?? 25, b.depthMm - 40));
+  const devBase = rail + 45;
+  const devFront = rail + 65;
+  return {
+    plate,
+    /** Forsiden af DIN-skinnen. */
+    rail,
+    railBack: rail - 7.5,
+    devBase,
+    devFront,
+    terminal: rail + 32,
+    back: (plate + rail - 7.5) / 2,
+    duct: Math.min(rail + 30, b.depthMm - 15) / 2 + plate / 2,
+    ductFront: Math.min(rail + 30, b.depthMm - 15),
+    over: devFront + 8,
+  };
+}
+
+export interface Point3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Lederens forløb i 3D (mm; y nedad som i tegningen, z fra bagpladen). */
+export function wire3d(b: BoardDesign, g: BoardGeom, r: WireRoute): Point3[] {
+  const D = boardDepths(b);
+  const Z: Record<WireDepth, number> = { front: D.terminal, back: D.back, duct: D.duct, over: D.over };
+  const pts = r.style === 'bue' ? r.sample : r.points;
+  if (pts.length < 2) return [];
+  const out: Point3[] = [];
+  const S = pts[0];
+  const E = pts[pts.length - 1];
+  // Ind udefra gennem kassens top/bund
+  if (S.y <= 0.01) out.push({ x: S.x, y: -40, z: D.terminal });
+  if (S.y >= g.H - 0.01) out.push({ x: S.x, y: g.H + 40, z: D.terminal });
+  if (r.style === 'bue' || r.style === 'lige') {
+    // Ud af klemmen, hen over komponenterne og ned i den anden klemme.
+    const total = polyLen(pts);
+    let acc = 0;
+    pts.forEach((p, i) => {
+      if (i) acc += dist(pts[i - 1], p);
+      const t = total ? acc / total : 0;
+      const blend = Math.min(1, Math.min(t, 1 - t) / 0.12);
+      out.push({ x: p.x, y: p.y, z: D.terminal + (D.over - D.terminal) * blend });
+    });
+  } else {
+    let z = D.terminal;
+    out.push({ x: S.x, y: S.y, z });
+    for (let i = 0; i < pts.length - 1; i++) {
+      const zi = Z[r.seg[i] ?? 'front'];
+      if (Math.abs(zi - z) > 0.01) {
+        out.push({ x: pts[i].x, y: pts[i].y, z: zi });
+        z = zi;
+      }
+      out.push({ x: pts[i + 1].x, y: pts[i + 1].y, z });
+    }
+    if (Math.abs(z - D.terminal) > 0.01) out.push({ x: E.x, y: E.y, z: D.terminal });
+  }
+  if (E.y <= 0.01) out.push({ x: E.x, y: -40, z: D.terminal });
+  if (E.y >= g.H - 0.01) out.push({ x: E.x, y: g.H + 40, z: D.terminal });
+  // Fjern dobbelte punkter
+  return out.filter((p, i) => i === 0 || Math.hypot(p.x - out[i - 1].x, p.y - out[i - 1].y, p.z - out[i - 1].z) > 0.01);
 }
 
 /** Kabelkanaler: vandrette i mellemrummene og lodrette i siderne. */
