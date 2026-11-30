@@ -12,6 +12,7 @@ import { calcAllDc, isLowVoltageSymbol, parallelLengthMm } from './dc';
 import { hasAssembly } from '../assembly/catalog';
 import { assemblyIssues } from '../assembly/check';
 import { LV, RT } from './tables';
+import { maxOf, PHASES, supplyLoad } from './supply';
 import { atticHeadroomAt, recessSpaceAt, roofGeom, soffitHeightAt, zoneAt as zoneAtRoof } from '../roof/geometry';
 import { getSymbol } from '../symbols/library';
 import { calcGroup, type CheckLevel } from './dimension';
@@ -108,6 +109,14 @@ const RULES: RuleDef[] = [
     title: 'Dimensionering af grupper',
     ref: 'DS/HD 60364-4-43, 433.1; DS/HD 60364-5-52, 523 og 525; DS/HD 60364-4-41, 411.4.4',
     about: 'Ib ≤ In ≤ Iz og I2 ≤ 1,45 Iz, spændingsfald efter anneks G og udkobling ved fejl (Zs × Ia ≤ U₀). Se detaljer på tavlesiden.',
+  },
+  {
+    id: 'supply-load',
+    area: 'Dimensionering',
+    title: 'Samlet belastning og fasefordeling',
+    ref: 'DS/HD 60364-1, 311.1 (største belastning og samtidighed); netselskabets stikledningssikring',
+    about:
+      'Grupperne lægges sammen pr. fase med deres typiske belastning og sammenlignes med stikledningens sikring. Tallet "hvis alt kører maks." viser det værste tilfælde. En jævn fasefordeling giver mindre strøm i den mest belastede fase og i nullen.',
   },
   {
     id: 'socket-fuse',
@@ -494,6 +503,38 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       }
     }
     return f.length ? f : [{ level: 'ok', items: [], message: 'Ingen fejl eller advarsler i dimensioneringen.' }];
+  });
+
+  // Samlet belastning pr. fase mod stikledningen
+  run('supply-load', () => {
+    if (project.groups.length === 0) return { na: 'Ingen grupper endnu.' };
+    const calcs = new Map(project.groups.map((g) => [g.id, calcGroup(project, g, T)]));
+    const L = supplyLoad(project, calcs);
+    const f: Finding[] = [];
+    const main = L.mainFuseA;
+    const used = L.phases === 1 ? (['L1'] as const) : PHASES;
+    if (!main) f.push({ level: 'info', items: [], message: 'Angiv stikledningssikringen under Tavle → Forsyning for at tjekke den samlede belastning.' });
+    for (const p of used) {
+      const t = L.typical[p];
+      const m = L.max[p];
+      const both = m > t + 0.05 ? ` (${fmt(m, 1)} A hvis alt kører maks.)` : '';
+      const name = L.phases === 1 ? 'Samlet' : p;
+      if (main && t > main) f.push({ level: 'advarsel', items: [], message: `${name}: ${fmt(t, 1)} A med typisk effekt${both} > stikledning ${main} A – overvej laststyring eller en større stikledning.` });
+      else if (main) f.push({ level: 'ok', items: [], message: `${name}: ${fmt(t, 1)} A med typisk effekt${both} ≤ stikledning ${main} A.` });
+      else f.push({ level: 'info', items: [], message: `${name}: ${fmt(t, 1)} A med typisk effekt${both}.` });
+    }
+    if (L.suggestion) {
+      const names = L.suggestion.moves.map((mv) => `gruppe ${project.groups.find((g) => g.id === mv.groupId)?.number ?? '?'} ${mv.from} → ${mv.to}`);
+      f.push({
+        level: 'info',
+        items: [],
+        message: `Bedre fasefordeling: flyt ${names.join(', ')}. Største fase bliver ${fmt(maxOf(L.suggestion.after), 1)} A i stedet for ${fmt(maxOf(L.typical), 1)} A (kan gøres på tavlesiden).`,
+      });
+    }
+    if (L.twoPhase) f.push({ level: 'info', items: [], message: `${L.twoPhase} tofaset(e) gruppe(r) er regnet på L1 og L2.` });
+    if (L.unknown.length)
+      f.push({ level: 'info', items: [], message: `${L.unknown.length} gruppe(r) uden kendt belastning er ikke med (${L.unknown.map((g) => g.number).join(', ')}) – angiv effekt på symbolerne eller Ib på gruppen.` });
+    return f;
   });
 
   // Sikring foran stikkontakter

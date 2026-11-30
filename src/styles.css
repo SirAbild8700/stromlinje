@@ -1874,3 +1874,54 @@ button.link {
   gap: 6px;
   margin: 6px 0;
 }
+
+/* Belastning og fasefordeling */
+.phase-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.phase-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 190px;
+  align-items: center;
+  gap: 10px;
+}
+.phase-name {
+  font-weight: 600;
+}
+.phase-track {
+  position: relative;
+  height: 18px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.phase-max {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(45deg, #dbe6f8, #dbe6f8 5px, #eef3fc 5px, #eef3fc 10px);
+}
+.phase-typ {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #3f7ad8;
+}
+.phase-typ.over {
+  background: #d9822b;
+}
+.phase-fuse {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--danger);
+}
+.phase-val {
+  font-variant-numeric: tabular-nums;
+}
+.phase-suggest button {
+  margin-left: 6px;
+}

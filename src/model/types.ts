@@ -553,6 +553,11 @@ export interface DeviceProps {
   controllerType?: string;
   /** Indbygningsdybde (fx spot i udhænget), mm. */
   recessDepthMm?: number;
+  /**
+   * Typisk effekt (W), fx gennemsnit over et vaskeprogram. Gruppens belastning Ib regnes af den;
+   * `powerW` er den største effekt. Hvis undefined: maks. × procent fra tabellen 'typisk-effekt'.
+   */
+  typicalPowerW?: number;
 }
 
 export type CableRouting =

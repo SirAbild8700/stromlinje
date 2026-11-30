@@ -61,6 +61,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Saddeltag med gitterspær, lagt automatisk over ydervæggene. Kun rektangulære bygninger for nu; vinkelhus (L) kommer senere. Hanebåndsspær/tagetage med skrå lofter er ikke med.
   - Dåser på spær: ejeren vælger underflange eller skråspær; højden regnes ud fra taget.
   - Udhæng: spots i beklædningen, lamper på facaden (tjek af plads under udhænget), udendørs stik og sensorer, og kabler fra loftrummet ud i udhænget.
+- **Samtidighed** (besluttet nov. 2026, v0.13): apparater har maks. effekt (`powerW`) og typisk effekt (`typicalPowerW`, ellers % fra tabel). Ib regnes af den typiske; kontrollen er OK, når typisk ≤ In, og viser begge tal. Samlet belastning pr. fase mod stikledningen med forslag til fasefordeling. (Ejeren valgte ikke "største + andel", faktor pr. gruppe eller "kører på skift".)
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -111,6 +112,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
     - Rettelser og "verificeret"-status gemmes i localStorage (`stromlinje.tabeller.v1`) og gælder alle projekter.
     - Værdierne er indtastet efter bedste viden og er IKKE verificeret, før ejeren markerer dem.
   - `dimension.ts`: beregning pr. gruppe (Ib, Iz, spændingsfald via korteste vej fra tavle, Zs/Ik/Ia) og checks med henvisninger.
+    - Ib af typisk effekt (`typicalPowerW`: angivet eller maks. × tabel 'typisk-effekt', `TYPICAL_ROW`), `ibMax` af maks. effekt. `phaseCurrent`: strøm pr. fase (3-faset /3, 2-faset /2).
+  - `supply.ts`: `supplyLoad` (strøm pr. fase, typisk og maks., 2-fasede på L1+L2, enfaset forsyning samlet), `suggestMoves` (flyt enfasede grupper fra mest til mindst belastede fase). Regel 'supply-load'; kort på tavlesiden.
   - `materials.ts`: materialeliste og CSV.
   - `izData.ts`: strømværdier genereret fra DS 183, tabel B.52.2–B.52.13 (Cu/Al, A1…D2 og E).
   - `zones.ts`: områder 0/1/2 i baderum (701.30).

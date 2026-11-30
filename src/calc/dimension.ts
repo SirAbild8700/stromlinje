@@ -7,7 +7,7 @@ import { dcInputW } from './dc';
 import { cableSpecLabel } from '../model/catalog';
 import type { Cable, CircuitKind, Device, Group, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
-import { CS_VALUES, IZ_METHODS, PARAM, type Tables } from './tables';
+import { CS_VALUES, IZ_METHODS, PARAM, TYPICAL_OTHER, TYPICAL_ROW, type Tables } from './tables';
 
 export type CheckLevel = 'ok' | 'advarsel' | 'fejl' | 'info';
 
@@ -53,9 +53,15 @@ export interface GroupCalc {
   kind: CircuitKind;
   kindDerived: boolean;
   devices: number;
+  /** Summen af maks. effekt (W). */
   powerW: number;
+  /** Summen af typisk effekt (W) – Ib regnes af den. */
+  typicalW: number;
   devicesWithPower: number;
+  /** Belastningsstrøm pr. fase (typisk effekt, eller angivet). */
   ib: number | null;
+  /** Strøm pr. fase, hvis alle apparater kører med maks. effekt på én gang. */
+  ibMax: number | null;
   ibSource: 'angivet' | 'effekt' | 'ukendt';
   inA: number;
   rcd: string | null;
@@ -268,6 +274,27 @@ function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
   return null;
 }
 
+/** Apparatets typiske effekt (W): angivet på symbolet, ellers maks. × procent fra tabellen 'typisk-effekt'. */
+export function typicalPowerW(d: Device, T: Tables): number {
+  if (d.props.typicalPowerW !== undefined) return d.props.typicalPowerW;
+  const max = d.props.powerW ?? 0;
+  if (!max) return 0;
+  const pct = T.get('typisk-effekt').values[TYPICAL_ROW[d.symbolId] ?? TYPICAL_OTHER][0];
+  return (max * (Number.isFinite(pct) ? pct : 100)) / 100;
+}
+
+/** Den procent af maks. effekt, tabellen giver for symbolet. */
+export function typicalPct(symbolId: string, T: Tables): number {
+  return T.get('typisk-effekt').values[TYPICAL_ROW[symbolId] ?? TYPICAL_OTHER][0];
+}
+
+/** Strøm pr. fase for en effekt (W) på gruppen. */
+export function phaseCurrent(powerW: number, g: Group, U0: number): number {
+  const cosPhi = g.cosPhi ?? 1;
+  const n = g.phase === '3-faset' ? 3 : g.phase === '2-faset' ? 2 : 1;
+  return powerW / (n * U0 * cosPhi);
+}
+
 const fmt = (n: number, d = 1): string => n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
@@ -284,20 +311,26 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   const kind = g.circuitKind ?? derivedKind;
   // Lavvolt-forsyninger i tavlen, der fødes fra gruppen, regnes med deres største optagne effekt.
   const psuW = (project.dcSupplies ?? []).filter((x) => x.groupId === g.id).reduce((sum, x) => sum + dcInputW(x), 0);
-  const powerW = devices.reduce((sum, d) => sum + (d.props.powerW ?? 0), 0) + psuW;
-  const devicesWithPower = devices.filter((d) => d.props.powerW).length;
+  // Maks. effekt (alt kører fuldt) og typisk effekt (samtidighed i gruppen).
+  const powerW = devices.reduce((sum, d) => sum + (d.props.powerW ?? d.props.typicalPowerW ?? 0), 0) + psuW;
+  const typicalW = devices.reduce((sum, d) => sum + typicalPowerW(d, T), 0) + psuW;
+  const devicesWithPower = devices.filter((d) => d.props.powerW || d.props.typicalPowerW).length;
   const cosPhi = g.cosPhi ?? 1;
   const threePhase = g.phase === '3-faset';
+  const r1 = (x: number) => Math.round(x * 10) / 10;
   let ib: number | null = null;
+  let ibMax: number | null = null;
   let ibSource: GroupCalc['ibSource'] = 'ukendt';
   if (g.designCurrentA !== undefined) {
     ib = g.designCurrentA;
+    ibMax = g.designCurrentA;
     ibSource = 'angivet';
-  } else if (powerW > 0) {
-    ib = threePhase ? powerW / (Math.sqrt(3) * U0 * Math.sqrt(3) * cosPhi) : powerW / (U0 * cosPhi);
-    ib = Math.round(ib * 10) / 10;
+  } else if (typicalW > 0) {
+    ib = r1(phaseCurrent(typicalW, g, U0));
+    ibMax = r1(phaseCurrent(powerW, g, U0));
     ibSource = 'effekt';
   }
+  const both = ibSource === 'effekt' && ibMax !== null && ib !== null && ibMax > ib + 0.05;
   const inA = g.protection.ratingA;
   const rcdUnit = g.rcdUnitId ? project.rcdUnits?.find((r) => r.id === g.rcdUnitId) : undefined;
   const hasRcd = !!rcdUnit || g.rcd.present || g.protection.type === 'RCBO';
@@ -320,9 +353,23 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
         ref: ref433,
       });
     } else if (ib > inA) {
-      checks.push({ id: 'ib', level: 'fejl', title: 'Belastningen er større end sikringen', detail: `Ib = ${fmt(ib)} A > In = ${inA} A.`, ref: ref433 });
+      checks.push({
+        id: 'ib',
+        level: 'fejl',
+        title: 'Belastningen er større end sikringen',
+        detail: both ? `Ib = ${fmt(ib)} A med typisk effekt > In = ${inA} A (${fmt(ibMax!)} A hvis alt kører maks.).` : `Ib = ${fmt(ib)} A > In = ${inA} A.`,
+        ref: ref433,
+      });
     } else {
-      checks.push({ id: 'ib', level: 'ok', title: 'Ib ≤ In', detail: `Ib = ${fmt(ib)} A ≤ In = ${inA} A (${ibSource === 'angivet' ? 'angivet' : 'ud fra effekt'}).`, ref: ref433 });
+      checks.push({
+        id: 'ib',
+        level: 'ok',
+        title: 'Ib ≤ In',
+        detail: both
+          ? `Ib = ${fmt(ib)} A med typisk effekt (${fmt(ibMax!)} A hvis alt kører maks.) ≤ In = ${inA} A.`
+          : `Ib = ${fmt(ib)} A ≤ In = ${inA} A (${ibSource === 'angivet' ? 'angivet' : 'ud fra effekt'}).`,
+        ref: ref433,
+      });
     }
     if (cables.length === 0) {
       checks.push({ id: 'iz', level: 'info', title: 'Ingen kabler i gruppen', detail: 'Tegn kablerne og giv dem gruppen for at kontrollere strømværdien.' });
@@ -476,8 +523,10 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
     kindDerived: g.circuitKind === undefined,
     devices: devices.length,
     powerW,
+    typicalW,
     devicesWithPower,
     ib,
+    ibMax,
     ibSource,
     inA,
     rcd,

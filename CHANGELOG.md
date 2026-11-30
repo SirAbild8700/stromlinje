@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.13.0 – samtidighed: typisk og maks. effekt
+
+- **Typisk og maks. effekt pr. apparat:** symbolerne har nu både "Effekt, maks." og "Typisk effekt".
+  - Gruppens belastning Ib regnes af den typiske effekt, fordi apparater med varmelegeme (vaskemaskine, tørretumbler, opvaskemaskine, ovn, kogeplade) kun bruger fuld effekt en del af tiden.
+  - Står feltet tomt, bruges en procent af maks. effekten fra den nye tabel "Typisk effekt i forhold til maks. effekt" under Tabelværdier (vejledende: vask og opvask 45 %, tørretumbler 60 %, ovn og kogeplade 50 %, øvrige 100 %).
+- **Kontrollen viser begge tal:** fx "Ib = 15,1 A med typisk effekt (30,0 A hvis alt kører maks.) ≤ In = 16 A". Spændingsfald og varme i tavlen regnes med den typiske belastning. Gruppefortegnelsen viser maks. i parentes.
+- **Ny: Belastning og fasefordeling** på tavlesiden og i regeltjekket:
+  - strøm pr. fase (typisk og maks.) sammenlignet med stikledningens sikring
+  - forslag til en bedre fasefordeling, som kan sættes i værk med "Flyt grupperne"
+  - Grupper uden kendt belastning (fx stikkontakter uden effekt) står nævnt.
+- **Rettet:** tofasede grupper regnes nu med strømmen pr. fase (før blev hele effekten lagt på én fase).
+
 ## 0.12.0 – saddeltag med gitterspær
 
 - **Saddeltag lagt automatisk over ydervæggene** (Fil → "Opret saddeltag" eller under Egenskaber, når intet er valgt):

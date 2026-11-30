@@ -87,6 +87,10 @@ export function HelpDialog() {
                 (bundter, kabelkanaler, bag skinnen, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre. Med 3D
                 ser du tavlen i dybden – gør komponenterne gennemsigtige for at se lederne bag DIN-skinnen.
               </li>
+              <li>
+                Samtidighed: skriv maks. effekt og evt. typisk effekt på apparaterne. Gruppens belastning regnes af den typiske effekt, og
+                tavlesiden viser belastningen pr. fase mod stikledningen – med forslag til en bedre fasefordeling.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

@@ -20,6 +20,7 @@ import { newDcSupply } from '../model/defaults';
 import { LV, tablesFrom, useTables } from '../calc/tables';
 import type { CheckLevel } from '../calc/dimension';
 import { getSymbol } from '../symbols/library';
+import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -91,6 +92,8 @@ export function BoardPage() {
         </section>
       </div>
 
+      {project.groups.length > 0 && <SupplyLoadCard project={project} calcs={calcs} />}
+
       <RcdUnits project={project} />
 
       <section className="card">
@@ -129,7 +132,15 @@ export function BoardPage() {
                       <td className="muted">{c.kind}</td>
                       <td>{protectionLabel(g)}</td>
                       <td>{g.phase}</td>
-                      <td className="num">{c.ib === null ? '–' : `${fmt(c.ib)} A`}</td>
+                      <td className="num">
+                        {c.ib === null ? '–' : `${fmt(c.ib)} A`}
+                        {c.ib !== null && c.ibMax !== null && c.ibMax > c.ib + 0.05 && (
+                          <span className="muted small ib-max" title="Hvis alle apparater kører med maks. effekt på én gang">
+                            {' '}
+                            (maks. {fmt(c.ibMax)})
+                          </span>
+                        )}
+                      </td>
                       <td>{c.weakest?.label ?? '–'}</td>
                       <td className="num">{c.weakest ? `${fmt(c.weakest.iz)} A` : '–'}</td>
                       <td className="num">{c.path ? `${fmt(c.path.lengthM)} m${c.path.connected ? '' : '*'}` : '–'}</td>
@@ -227,7 +238,10 @@ function GroupDetail({ group, calc, onClose }: { group: Group; calc: GroupCalc; 
           </table>
         )}
         <p className="muted small">
-          {calc.devices} symboler{calc.powerW > 0 ? ` · ${fmt(calc.powerW / 1000, 2)} kW angivet på ${calc.devicesWithPower}` : ''}
+          {calc.devices} symboler
+          {calc.powerW > 0
+            ? ` · ${fmt(calc.typicalW / 1000, 2)} kW typisk${calc.powerW > calc.typicalW + 1 ? ` / ${fmt(calc.powerW / 1000, 2)} kW maks.` : ''} angivet på ${calc.devicesWithPower}`
+            : ''}
           {calc.path ? ` · længste vej ${formatMeters(calc.path.lengthM * 1000, 1)}` : ''}
           {calc.zsOhm !== null ? ` · Zs ${fmt(calc.zsOhm, 2)} Ω` : ''}
         </p>
@@ -481,6 +495,70 @@ function DcSuppliesCard({ project }: { project: Project }) {
         Spændingen regnes fra tavlen ud gennem forsyningens kabler (frem- og returleder). 230 V-side = største optagne effekt, som lægges til den
         gruppe, der føder forsyningen. Detaljer står under Regeltjek → Lavvolt.
       </p>
+    </section>
+  );
+}
+
+/** Samlet belastning pr. fase mod stikledningen og forslag til bedre fasefordeling. */
+function SupplyLoadCard({ project, calcs }: { project: Project; calcs: Map<string, GroupCalc> }) {
+  const L = supplyLoad(project, calcs);
+  const main = L.mainFuseA;
+  const used: Phase[] = L.phases === 1 ? ['L1'] : PHASES;
+  const scale = Math.max(main ?? 0, ...used.map((p) => L.max[p]), 1) * 1.08;
+  const pct = (a: number) => `${Math.min(100, (a / scale) * 100)}%`;
+  const groupName = (id: string) => {
+    const g = project.groups.find((x) => x.id === id);
+    return g ? `gruppe ${g.number}${g.name ? ` (${g.name})` : ''}` : '?';
+  };
+  const apply = () =>
+    useProject.getState().mutate((d) => {
+      for (const mv of L.suggestion?.moves ?? []) {
+        const g = d.groups.find((x) => x.id === mv.groupId);
+        if (g) g.phase = mv.to;
+      }
+    });
+  return (
+    <section className="card" data-testid="supply-load">
+      <h3>Belastning og fasefordeling</h3>
+      <div className="phase-bars">
+        {used.map((p) => {
+          const t = L.typical[p];
+          const m = L.max[p];
+          const over = main !== undefined && t > main;
+          return (
+            <div className="phase-row" key={p}>
+              <span className="phase-name">{L.phases === 1 ? 'Samlet' : p}</span>
+              <div className="phase-track">
+                <div className="phase-max" style={{ width: pct(m) }} title={`Hvis alt kører maks.: ${fmt(m)} A`} />
+                <div className={'phase-typ' + (over ? ' over' : '')} style={{ width: pct(t) }} />
+                {main !== undefined && <div className="phase-fuse" style={{ left: pct(main) }} title={`Stikledning ${main} A`} />}
+              </div>
+              <span className="phase-val">
+                <b>{fmt(t)} A</b>
+                {m > t + 0.05 && <span className="muted"> · maks. {fmt(m)} A</span>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="muted small">
+        Mørk = typisk belastning (samtidighed), lys = hvis alt kører maks.{main !== undefined ? ` Stregen er stikledningens sikring (${main} A).` : ' Angiv stikledningssikringen under Forsyning for at sammenligne.'}
+        {L.twoPhase ? ` Tofasede grupper er regnet på L1 og L2.` : ''}
+      </p>
+      {L.unknown.length > 0 && (
+        <p className="muted small">
+          Ikke med (ukendt belastning): {L.unknown.map((g) => g.number).join(', ')} – angiv effekt på symbolerne eller Ib på gruppen.
+        </p>
+      )}
+      {L.suggestion && (
+        <div className="note phase-suggest" data-testid="phase-suggest">
+          <b>Bedre fasefordeling:</b> flyt {L.suggestion.moves.map((mv) => `${groupName(mv.groupId)} ${mv.from} → ${mv.to}`).join(', ')}. Største fase bliver{' '}
+          {fmt(maxOf(L.suggestion.after))} A i stedet for {fmt(maxOf(L.typical))} A.{' '}
+          <button className="small" onClick={apply}>
+            Flyt grupperne
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -44,6 +44,8 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 
 ## Tavle, beregning og materialeliste (fase 2)
 
+- **Samtidighed:** hvert apparat har maks. og typisk effekt. Gruppens belastning regnes af den typiske, og begge tal vises. Belastningen pr. fase sammenlignes med stikledningens sikring, og programmet foreslår en bedre fasefordeling.
+
 - **Tavle:**
   - gruppefortegnelse med dimensionering pr. gruppe: Ib ≤ In ≤ Iz, spændingsfald, Zs/Ik og udkobling
   - fælles fejlstrømsafbrydere og enstregsskema

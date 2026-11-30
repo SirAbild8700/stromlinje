@@ -23,7 +23,7 @@ import {
   cableSpecLabel,
 } from '../model/catalog';
 import { dist, formatMeters, formatNumber, polygonArea, polylineLength } from '../model/geometry';
-import { cableIz, insulationOf } from '../calc/dimension';
+import { cableIz, insulationOf, typicalPct, typicalPowerW } from '../calc/dimension';
 import { tablesFrom, useTables } from '../calc/tables';
 import { OPENING_DEFAULTS, cableRouteHeight, sheetElevation } from '../model/heights';
 import { clampOpeningsOnWall, syncCablesToDevice } from '../model/ops';
@@ -270,10 +270,11 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
             ))}
           </select>
         </Field>
-        <Field label="Effekt">
+        <Field label="Effekt, maks.">
           <NumberInput value={common(items, (d) => d.props.powerW)} unit="W" allowEmpty min={0} onChange={(v) => upProp('powerW', v)} />
         </Field>
       </div>
+      {!lowVoltage && <TypicalPowerField items={items} upProp={upProp} />}
       <div className="row2">
         <Field label="Rotation">
           <NumberInput
@@ -340,6 +341,36 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Typisk effekt: tom = maks. × procent fra Tabelværdier → "Typisk effekt". */
+function TypicalPowerField({
+  items,
+  upProp,
+}: {
+  items: Device[];
+  upProp: (k: 'typicalPowerW', v: number | undefined) => void;
+}) {
+  const values = useTables((s) => s.values);
+  const T = tablesFrom({ values, verified: {} });
+  const symbolId = common(items, (d) => d.symbolId);
+  const pct = symbolId ? typicalPct(symbolId, T) : null;
+  const auto = items.length === 1 && items[0].props.typicalPowerW === undefined && items[0].props.powerW ? Math.round(typicalPowerW(items[0], T)) : null;
+  return (
+    <Field
+      label="Typisk effekt"
+      hint={`Gruppens belastning regnes af den typiske effekt (samtidighed).${pct !== null && pct < 100 ? ` Tom: ${pct} % af maks.` : ' Tom: som maks.'} Procenten rettes under Tabelværdier.`}
+    >
+      <NumberInput
+        value={common(items, (d) => d.props.typicalPowerW)}
+        unit="W"
+        allowEmpty
+        min={0}
+        placeholder={auto !== null ? String(auto) : ''}
+        onChange={(v) => upProp('typicalPowerW', v)}
+      />
+    </Field>
   );
 }
 

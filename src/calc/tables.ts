@@ -345,7 +345,25 @@ const ROOF_PARAMS: NumTable = {
 };
 export const RT = { ipWater: 0, recessMm: 1, lampTopMm: 2, lampGapMm: 3, headroomMm: 4 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS];
+/** Typisk effekt i forhold til maks. effekt (samtidighed i gruppen, v0.13). */
+const TYPICAL_POWER: NumTable = {
+  id: 'typisk-effekt',
+  title: 'Typisk effekt i forhold til maks. effekt',
+  source:
+    'Egne vejledende værdier. DS/HD 60364-1, 311.1 tillader, at der tages hensyn til samtidighed, når den største belastning bestemmes, men giver ingen tal. Brug databladets energiforbrug pr. program eller egne målinger, hvor du kan.',
+  description:
+    'Gruppens belastning Ib regnes af apparaternes typiske effekt: maks. effekt × procenten her – medmindre der er skrevet en typisk effekt på symbolet. Apparater med varmelegeme (vask, tørring, opvask, madlavning) bruger kun fuld effekt en del af tiden. Maks. effekt vises også, så du kan se, hvad der sker, hvis alt kører fuldt på én gang.',
+  rowLabel: 'Apparat',
+  rows: ['Vaskemaskine', 'Tørretumbler', 'Opvaskemaskine', 'Ovn', 'Kogeplade', 'Komfurudtag', 'Øvrige (lamper, varme, motorer m.m.)'],
+  cols: ['% af maks.'],
+  values: [[45], [60], [45], [50], [50], [50], [100]],
+  unit: '%',
+};
+/** Række i 'typisk-effekt' pr. symbol; øvrige bruger TYPICAL_OTHER. */
+export const TYPICAL_ROW: Record<string, number> = { vaskemaskine: 0, toerretumbler: 1, opvask: 2, ovn: 3, kogeplade: 4, komfur: 5 };
+export const TYPICAL_OTHER = 6;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER];
 
 export const PARAM = {
   rhoCuVd: 0,
