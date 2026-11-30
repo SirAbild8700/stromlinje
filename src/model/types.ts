@@ -429,6 +429,36 @@ export interface Device {
   dcSupplyId?: Id;
   /** Lavvolt: styringen (fx ESP32/PLC), sensoren er tilsluttet. */
   controllerId?: Id;
+  /** Fysisk opbygning: indsats, tangent, ramme og underlag (v0.11). */
+  assembly?: DeviceAssembly;
+}
+
+export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
+export type AssemblyRole = 'indsats' | 'tangent' | 'ramme' | 'underlag' | 'blind';
+export type MountKind = 'indmuring' | 'hulmur' | 'panel' | 'påvæg';
+export type InsertFace = 'stik' | 'stik-jord' | 'stik-usb' | 'stik-ip44' | 'shaver' | 'afbryder' | 'tryk' | 'dæmper' | 'data' | 'antenne' | 'andet';
+
+export interface AssemblyPart {
+  role: AssemblyRole;
+  name: string;
+  elNumber?: string;
+  /** Antal (fx 2 indsatser i en dobbelt stikkontakt). */
+  qty?: number;
+  /** Indsats/tangent/blind: bredde i moduler. Ramme: plads i moduler i alt. */
+  modules?: number;
+  /** Indsatsens udseende i 3D. */
+  face?: InsertFace;
+  /** Underlag/dåse: hvordan den sidder. */
+  mount?: MountKind;
+  /** Ramme: antal pladser. */
+  positions?: number;
+}
+
+export interface DeviceAssembly {
+  series: SeriesId;
+  parts: AssemblyPart[];
+  /** Flere symboler i samme ramme. Rammen og underlaget ligger på "leader". */
+  combo?: { id: Id; index: number; leader: boolean; orientation: 'vandret' | 'lodret'; count?: number };
 }
 
 export interface SmartChannel {

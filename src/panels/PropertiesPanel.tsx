@@ -35,6 +35,9 @@ import { SYMBOL_CATEGORIES, SYMBOLS, getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 import { SmartSection } from './SmartSection';
+import { AssemblySection } from './AssemblySection';
+import { hasAssembly, standardKit } from '../assembly/catalog';
+import { combine, comboMembers, repairCombos } from '../assembly/check';
 import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
 
 type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions';
@@ -193,9 +196,27 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           value={symbolId ?? ''}
           onChange={(e) => {
             const def = getSymbol(e.target.value);
-            up((d) => {
+            up((d, s) => {
+              const changed = d.symbolId !== def.id;
               d.symbolId = def.id;
               if (def.defaults?.quantity !== undefined) d.props.quantity = def.defaults.quantity;
+              // Nyt symbol: nye dele (standardsættet) – en fælles ramme rettes til bagefter.
+              if (changed && (d.assembly || hasAssembly(def.id))) {
+                const kit = hasAssembly(def.id) ? standardKit(def.id) : undefined;
+                if (kit && d.assembly) kit.series = d.assembly.series;
+                const old = d.assembly;
+                const combo = old?.combo;
+                if (kit && combo) {
+                  // Rammen/underlaget i den fælles ramme beholdes og tilpasses.
+                  kit.parts = [...kit.parts.filter((p) => p.role !== 'ramme' && p.role !== 'underlag'), ...old!.parts.filter((p) => p.role === 'ramme' || p.role === 'underlag')];
+                  kit.combo = { ...combo };
+                }
+                d.assembly = kit;
+                if (combo) {
+                  if (kit) combine(s as Sheet, comboMembers(s as Sheet, combo.id).map((m) => m.id));
+                  else repairCombos(s as Sheet);
+                }
+              }
             });
           }}
           onKeyDown={(e) => e.stopPropagation()}
@@ -292,8 +313,10 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
         <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
       )}
       {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
+      <AssemblySection items={items} sheet={sheet} />
       {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
       <Section title="Produkt (til materialeliste)">
+        {items.every((d) => d.assembly) && <p className="muted small">Materialelisten bruger delene under Komponenter.</p>}
         <Field label="EL-nummer">
           <TextInput value={common(items, (d) => d.props.elNumber) ?? ''} onChange={(v) => upProp('elNumber', v.trim() || undefined)} placeholder="fx 1234567" />
         </Field>

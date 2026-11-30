@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { FrontLayout } from '../assembly/front';
+import { buildAssembly3D } from './assembly3d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROOM_FILL } from '../canvas/render/context';
 import { formatNumber, polygonArea, polygonCentroid } from '../model/geometry';
@@ -287,14 +289,33 @@ export function buildRoom(r: Room, elev: number, sheetId: string, labels: boolea
   return tag(g, { kind: 'room', id: r.id, sheetId });
 }
 
-export function buildDevice(d: Device, settings: ProjectSettings, elev: number, color: string, mats: Materials, sheetId: string): THREE.Object3D {
+/** Komponentens fysiske dele i 3D: model (eller 'member' = tegnes af en anden i samme ramme). */
+export type DeviceAssembly3D = { layout: FrontLayout; problem: boolean; offsetX: number; offsetY: number } | 'member' | null;
+
+export function buildDevice(d: Device, settings: ProjectSettings, elev: number, color: string, mats: Materials, sheetId: string, asm: DeviceAssembly3D = null): THREE.Object3D {
   const g = new THREE.Group();
   const sym = getSymbol(d.symbolId);
   const h = deviceHeight(d, settings);
   const mount = deviceMountPoint(d, settings);
   const base = to3(mount, h, elev);
   let iconPos: THREE.Vector3;
-  if (sym.wallMounted) {
+  let iconScale = 0.3;
+  if (sym.wallMounted && asm) {
+    // Rigtige dele: underlag, ramme og indsatser
+    const into = deviceIntoWall(d);
+    const out = new THREE.Vector3(-into.x, 0, -into.y);
+    if (asm !== 'member') {
+      const model = buildAssembly3D(asm.layout, asm.problem);
+      const right = new THREE.Vector3(0, 1, 0).cross(out).normalize();
+      model.position.copy(base).addScaledVector(right, asm.offsetX * M).add(new THREE.Vector3(0, asm.offsetY * M, 0));
+      model.lookAt(model.position.clone().add(out));
+      g.add(model);
+    }
+    // Ikonet svæver over komponenten, så det ikke dækker den.
+    const top = asm !== 'member' ? (asm.layout.h / 2 + asm.offsetY) * M : 0.045;
+    iconPos = base.clone().addScaledVector(out, 0.03).add(new THREE.Vector3(0, top + 0.1, 0));
+    iconScale = 0.16;
+  } else if (sym.wallMounted) {
     const into = deviceIntoWall(d);
     const out = new THREE.Vector3(-into.x, 0, -into.y);
     const big = d.symbolId.startsWith('tavle') || d.symbolId === 'maaler';
@@ -323,7 +344,7 @@ export function buildDevice(d: Device, settings: ProjectSettings, elev: number, 
   const smat = new THREE.SpriteMaterial({ map: symbolTexture(d.symbolId, color), transparent: true, depthTest: true });
   smat.userData.owned = true;
   const sprite = new THREE.Sprite(smat);
-  sprite.scale.set(0.3, 0.3, 1);
+  sprite.scale.set(iconScale, iconScale, 1);
   sprite.position.copy(iconPos);
   sprite.renderOrder = 4;
   sprite.userData.icon = true;

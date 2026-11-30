@@ -1,5 +1,20 @@
 # Ændringer
 
+## 0.11.0 – komponenter i 3D
+
+- **Stikkontakter, afbrydere og udtag har nu deres rigtige dele:** indsats, tangent/knap, ramme og underlag (indmuringsdåse, hulmursdåse, panelunderlag eller påvægsunderlag) – og evt. blindafdækning.
+  - Delene vises i 3D: panel- og påvægsunderlag på væggen, rammen med indsatserne, stikkontakternes huller og jord, afbrydernes vippe, lysdæmperens knap, data- og antennestik.
+  - Under Egenskaber → Komponenter: forsidevisning, serie (LK FUGA, LK Opus 66, ELKO Plus, Schneider Exxact eller generisk) og en liste over delene, hvor navn, EL-nr., antal, moduler, indsatstype og underlag kan rettes. Dele kan tilføjes og fjernes.
+- **Standardsæt:** nye symboler får automatisk et standardsæt (LK FUGA hvid). "Gem som standardsæt" gemmer delene på computeren til næste gang, du sætter samme symbol ind (gælder alle projekter); "Nulstil standardsæt" går tilbage til programmets. Ældre tegninger får delene med "Brug standardsæt" (også på alle symboler på én gang).
+- **Fælles ramme:** vælg fx en stikkontakt og en afbryder og tryk "Saml i fælles ramme". Rammen og underlaget lægges på den første, og rammen får plads til alle indsatserne – vandret eller lodret efter montagehøjderne. "Del rammen op" giver dem hver sin igen. Slettes en af dem, tilpasses rammen.
+- **Kontrol af dele:** mangler en indsats, tangent, ramme eller underlag, er rammen for lille, er der ledig plads uden blindafdækning eller blandede serier i samme ramme:
+  - komponenten bliver rød i 3D
+  - et rødt "!" ved symbolet i 2D (kun på skærmen)
+  - en advarsel under Regeltjek → Komponenter
+- **Materialeliste:** komponenter med dele giver en linje pr. del (indsats, tangent, ramme, underlag), lagt sammen efter EL-nr. eller navn.
+- Mål for rammer og indsatser pr. serie ligger i den nye tabel "Komponenter: mål pr. serie (3D)" under Tabelværdier (vejledende).
+- Ikonet i 3D svæver nu over komponenten, så det ikke dækker den.
+
 ## 0.10.0 – tavlen i 3D
 
 - **3D-visning af tavlen** (knappen 2D | 3D på tegnefladen i Tavledesign):

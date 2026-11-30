@@ -65,6 +65,15 @@ export function parseProject(text: string): Project {
           pl.rectangular = pl.rectangular !== false;
         }
       }
+      // Komponenternes dele (v0.11): skal have en liste af dele; ellers fjernes de.
+      sheet.devices = (Array.isArray(sheet.devices) ? sheet.devices : []).map((d: any) => {
+        if (d?.assembly && (typeof d.assembly !== 'object' || !Array.isArray(d.assembly.parts))) {
+          const { assembly: _drop, ...rest } = d;
+          return rest;
+        }
+        if (d?.assembly) d.assembly.parts = d.assembly.parts.filter((x: any) => x && typeof x.role === 'string' && typeof x.name === 'string');
+        return d;
+      });
       return sheet;
     }),
   };

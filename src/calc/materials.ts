@@ -1,5 +1,6 @@
 /** Materialeliste udledt af tegningen og tavlen. */
 import { cableLength } from '../model/cable';
+import { hasAssembly, ROLE_LABEL } from '../assembly/catalog';
 import { KIND_LABEL } from '../board/catalog';
 import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
@@ -63,6 +64,14 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
     for (const d of sheet.devices) {
       const sym = getSymbol(d.symbolId);
       if (sym.noMaterial) continue;
+      // Komponenter med dele: indsats, tangent, ramme og underlag som hver sin linje.
+      if (d.assembly && hasAssembly(d.symbolId)) {
+        for (const p of d.assembly.parts) {
+          const el = p.elNumber?.trim() ?? '';
+          add(el ? `el:${el}` : `del:${p.role}:${p.name}`, 'Materiel', p.name, p.qty ?? 1, 'stk', ROLE_LABEL[p.role].toLowerCase(), el);
+        }
+        continue;
+      }
       const el = d.props.elNumber?.trim() ?? '';
       const name = d.props.productName?.trim() || sym.materialName || sym.name;
       const key = el ? `el:${el}` : `sym:${d.symbolId}:${name}`;

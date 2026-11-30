@@ -9,6 +9,8 @@ import { angleDeg, projectOnSegment, pointInPolygon, polygonArea } from '../mode
 import { deviceHeight, deviceMountPoint } from '../model/heights';
 import type { BuildingSettings, Cable, Device, Group, ItemRef, Project, Room, Sheet } from '../model/types';
 import { calcAllDc, isLowVoltageSymbol, parallelLengthMm } from './dc';
+import { hasAssembly } from '../assembly/catalog';
+import { assemblyIssues } from '../assembly/check';
 import { LV } from './tables';
 import { getSymbol } from '../symbols/library';
 import { calcGroup, type CheckLevel } from './dimension';
@@ -26,7 +28,8 @@ export type RuleArea =
   | 'Jordkabler'
   | 'Særlige installationer'
   | 'Smarthome'
-  | 'Lavvolt (SELV/PELV)';
+  | 'Lavvolt (SELV/PELV)'
+  | 'Komponenter';
 
 export const RULE_AREAS: RuleArea[] = [
   'Beskyttelse og RCD',
@@ -38,6 +41,7 @@ export const RULE_AREAS: RuleArea[] = [
   'Særlige installationer',
   'Smarthome',
   'Lavvolt (SELV/PELV)',
+  'Komponenter',
 ];
 
 export interface RuleDef {
@@ -212,6 +216,14 @@ const RULES: RuleDef[] = [
     title: 'Gulv- og loftvarme',
     ref: 'DS/HD 60364-7-753, 753.415.1.1',
     about: 'Kredse til varmeenheder (varmekabler/-måtter) skal have RCD på højst 30 mA. RCD med tidsforsinkelse er ikke tilladt.',
+  },
+  {
+    id: 'assembly',
+    area: 'Komponenter',
+    title: 'Komponenterne er komplette',
+    ref: 'Producentens montagevejledning; BEK 1082 § 18, stk. 2',
+    about:
+      'Stikkontakter, afbrydere og udtag skal monteres med alle dele: indsats, tangent/knap (afbrydere), ramme og underlag/dåse. Uden ramme er indsatsens dele ikke dækket. Rammen skal passe til indsatserne – ledig plads lukkes med blindafdækning.',
   },
   {
     id: 'lv-supply',
@@ -1025,6 +1037,28 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       }
     }
     return f.length ? f : [{ level: 'info', items: [], message: 'Energimålerne har ingen angivne målepunkter.' }];
+  });
+
+  // --- Komponenter ------------------------------------------------------------------
+  run('assembly', () => {
+    const relevant = allDevices.filter(({ d }) => hasAssembly(d.symbolId));
+    if (!relevant.length) return { na: 'Ingen stikkontakter, afbrydere eller udtag på tegningen.' };
+    const f: Finding[] = [];
+    const without: FindingItem[] = [];
+    for (const { s, d } of relevant) {
+      const iss = assemblyIssues(d, s);
+      for (const x of iss) {
+        if (x.level === 'info') {
+          without.push(dev(s, d));
+          continue;
+        }
+        f.push({ level: x.level, items: [dev(s, d)], message: `${d.label || getSymbol(d.symbolId).name}: ${x.message}` });
+      }
+    }
+    if (without.length) f.push({ level: 'info', items: without, message: `${without.length} symbol(er) har ingen dele angivet – vælg dem og tryk "Brug standardsæt".` });
+    if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel'))
+      f.unshift({ level: 'ok', items: [], message: `${relevant.length - without.length} komponent(er) har indsats, ramme og underlag.` });
+    return f;
   });
 
   // --- Lavvolt (SELV/PELV) ---------------------------------------------------------

@@ -299,10 +299,33 @@ const BOARD_HEAT: NumTable = {
   values: [[3.5], [5.5], [0.6], [40], [0.9], [0.9], [1.4], [0.5], [0.0195]],
 };
 
+/** Komponenters mål pr. serie (3D-visning). Vejledende – tjek producentens mål. */
+const ASSEMBLY_DIMS: NumTable = {
+  id: 'komponent-maal',
+  title: 'Komponenter: mål pr. serie (3D)',
+  source: 'Egne vejledende mål til 3D-visningen. Tjek producentens målskitser.',
+  description: 'Bruges kun til at tegne indsatser, rammer og underlag i 3D og i forsidevisningen.',
+  rowLabel: 'Mål (mm)',
+  rows: ['Modulbredde', 'Indsatsens højde', 'Rammekant', 'Rammetykkelse', 'Indsatsens fremspring', 'Påvægsunderlag, dybde', 'Panelunderlag, dybde'],
+  cols: ['FUGA', 'Opus 66', 'ELKO', 'Exxact', 'Generisk'],
+  values: [
+    [33.3, 44, 36.7, 36.7, 33.3],
+    [50, 66, 55, 55, 50],
+    [16, 12, 14, 15, 15],
+    [9, 10, 9, 9, 9],
+    [4, 4, 4, 4, 4],
+    [40, 40, 40, 40, 40],
+    [25, 25, 25, 25, 25],
+  ],
+  unit: 'mm',
+};
+export const AD = { module: 0, insertH: 1, border: 2, frameT: 3, insertT: 4, surfaceD: 5, panelD: 6 } as const;
+export const AD_COLS = ['fuga', 'opus', 'elko', 'exxact', 'generisk'] as const;
+
 export const BL = { mcb: 0, rcbo: 1, rcd: 2, main: 3, smart: 4, surge: 5, socket: 6, other: 7, psuIdle: 8 } as const;
 export const BH = { kPlast: 0, kMetal: 1, rdf: 2, limitC: 3, fFront: 4, fSide: 5, fTop: 6, fBottom: 7, rho: 8 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT];
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS];
 
 export const PARAM = {
   rhoCuVd: 0,

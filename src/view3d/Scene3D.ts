@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { hasAssembly } from '../assembly/catalog';
+import { alongWall, comboMembers, sheetAssemblyIssues, type AssemblyIssue } from '../assembly/check';
+import { frontLayout } from '../assembly/front';
+import type { Device } from '../model/types';
+import type { DeviceAssembly3D } from './build';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DEFAULT_CABLE, INK } from '../canvas/render/context';
 import { cableRouteHeight, deviceCenterFromMountPoint, deviceHeight, deviceIntoWall, deviceMountPoint, sheetElevation } from '../model/heights';
@@ -192,10 +197,13 @@ export class Scene3D {
       }
       if (state.rooms)
         for (const r of sheet.rooms) put(`r:${r.id}`, [r, elev, state.labels], () => buildRoom(r, elev, sid, state.labels));
+      const issues = sheetAssemblyIssues(sheet);
       for (const d of sheet.devices) {
         const g = d.groupId ? groups.get(d.groupId) : undefined;
         const col = color(d.groupId, INK);
-        put(`d:${d.id}`, [d, settings, elev, g, col], () => buildDevice(d, settings, elev, col, this.mats, sid));
+        const asm = assembly3dFor(d, sheet, issues);
+        const sig = asm && asm !== 'member' ? JSON.stringify(asm) : asm;
+        put(`d:${d.id}`, [d, settings, elev, g, col, sig], () => buildDevice(d, settings, elev, col, this.mats, sid, asm));
       }
       if (state.zones)
         for (const z of state.bathZones.get(sheet.id) ?? []) {
@@ -498,4 +506,23 @@ export class Scene3D {
     this.renderNow();
     return this.renderer.domElement.toDataURL('image/png');
   }
+}
+
+/** 3D-data for en komponents dele (fælles rammer tegnes af lederen, centreret mellem komponenterne). */
+function assembly3dFor(d: Device, sheet: Sheet, issues: Map<string, AssemblyIssue[]>): DeviceAssembly3D {
+  if (!d.assembly || !hasAssembly(d.symbolId)) return null;
+  const combo = d.assembly.combo;
+  if (combo && !combo.leader) return 'member';
+  const members = combo ? comboMembers(sheet, combo.id) : [d];
+  const orientation = combo?.orientation ?? 'vandret';
+  const layout = frontLayout(members, orientation);
+  const problem = members.some((m) => issues.get(m.id)?.some((x) => x.level === 'fejl' || x.level === 'advarsel'));
+  let offsetX = 0;
+  let offsetY = 0;
+  if (members.length > 1) {
+    const dir = alongWall(d);
+    if (orientation === 'vandret') offsetX = members.reduce((s, m) => s + ((m.x - d.x) * dir.x + (m.y - d.y) * dir.y), 0) / members.length;
+    else offsetY = members.reduce((s, m) => s + ((m.props.mountingHeightMm ?? 0) - (d.props.mountingHeightMm ?? 0)), 0) / members.length;
+  }
+  return { layout, problem: !!problem, offsetX, offsetY };
 }

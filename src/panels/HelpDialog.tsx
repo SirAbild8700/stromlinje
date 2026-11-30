@@ -62,6 +62,11 @@ export function HelpDialog() {
               <li>Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.</li>
               <li>Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.</li>
               <li>Se det hele i 3D med knapperne 2D / 2D | 3D / 3D øverst til højre. Træk i symboler og kabler i 3D for at ændre højder.</li>
+              <li>
+                Komponenter: stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D.
+                Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Vælg flere og
+                tryk "Saml i fælles ramme" for fx stikkontakt + afbryder i én ramme. Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.
+              </li>
               <li>Smarthome: vælg en afbryder, et lampeudtag, en dåse eller tavlen, og tilføj et Shelly-/Zigbee-modul under Egenskaber → Smarthome. Forbind kanaler og indgange ved at klikke på tegningen.</li>
               <li>
                 Lavvolt (fx 24 V DC): opret forsyningen under Grupper → Lavvolt-forsyninger, placér sensorer og styringer fra gruppen "Lavvolt og

@@ -51,6 +51,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Lederstile: kabelkanaler, vinkelrette bundter, buede, lige.
   - Varme: effekttab + vejledende temperatur.
   - 3D-visning af tavlen, hvor lederne kan ses løbe bag DIN-skinnen (besluttet nov. 2026).
+- **Komponenter i 3D** (besluttet nov. 2026, v0.11):
+  - Stikkontakter/afbrydere/udtag har dele (indsats, tangent, ramme, underlag, blindafdækning), som vises i 3D.
+  - Serier: LK FUGA som standard + Opus 66, ELKO Plus, Exxact og generisk.
+  - Flere komponenter kan dele én ramme (kombination).
+  - Manglende dele: rød i 3D, advarsel i regeltjek, dele i materialelisten og rødt mærke i 2D.
+  - Standardsæt pr. symbol, gemt på computeren og redigerbart.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -132,6 +138,11 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `heat.ts`: tab pr. pol × poler × (I/In)², PSU-tab ud fra virkningsgrad, ledere I²R (strøm = mindste af endernes), ΔT = P/(k·A_eff). Tabeller 'tavle-effekttab' (BL) og 'tavle-varme' (BH).
   - `BoardSvg.tsx` tegner tavlen (skærm og udskrift); siden er `pages/BoardDesignPage.tsx` med egen fortryd-genvej.
   - 3D (v0.10): `WireRoute.seg` giver dybde pr. stykke ('front' | 'back' | 'duct' | 'over'); stilen 'bag' lægger lodrette stykker, der krydser en skinne, bag skinnen. `boardDepths` (bagplade, `railStandoffMm`, komponenter, klemmer), `wire3d` laver 3D-punkter med dybdespring. `Board3D.ts` (three.js, mm, lazy via `BoardView3D.tsx`) bygger scenen; `window.__strlBoard3d.stats` i tests.
+- `src/assembly/`: komponenternes dele (v0.11). `Device.assembly` (DeviceAssembly: series, parts med role/name/elNumber/qty/modules/face/mount/positions, evt. `combo`).
+  - `catalog.ts`: SERIES, labels, `DEFAULT_KITS` pr. symbol-id (`hasAssembly`), ejerens standardsæt i localStorage `stromlinje.standardsaet.v1` (`useKits`), `standardKit` (kopi). Placering giver standardsæt (controller.devicePlacement).
+  - `front.ts`: `frontLayout` (ramme, pladser pr. indsats, vandret/lodret) med mål fra tabellen 'komponent-maal' (AD-indeks).
+  - `check.ts`: `assemblyIssues` (fejl/advarsel/info), `sheetAssemblyIssues` (2D-mærke, 3D-rød), `combine`/`splitCombo`/`repairCombos`. Kombination: lederen (index 0, længst til venstre set forfra eller øverst) har ramme+underlag; `combo.count` afslører slettede medlemmer. `ops.deleteItems`/`pasteItems` kalder `repairCombos`.
+  - 3D: `view3d/assembly3d.ts` (lokalt x højre, y op, z ud af væggen); `build.buildDevice(..., asm)`; medlemmer tegner kun ikon. Regel 'assembly' (område Komponenter). Panel: `panels/AssemblySection.tsx`.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

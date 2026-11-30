@@ -15,6 +15,7 @@ import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { isControllerSymbol, isLowVoltageSymbol } from '../calc/dc';
+import { standardKit } from '../assembly/catalog';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
 import { SIDE_NAME } from '../plan/actions';
@@ -1001,6 +1002,7 @@ export class ToolController {
       mirrored: false,
       groupId: sym.lowVoltage ? undefined : (ed.activeGroupId ?? undefined),
       dcSupplyId: sym.lowVoltage ? this.defaultDcSupply() : undefined,
+      assembly: standardKit(sym.id),
       label: '',
       props: {
         mountingHeightMm: sym.defaults?.mountingHeightMm,

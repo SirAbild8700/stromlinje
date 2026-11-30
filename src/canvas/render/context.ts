@@ -9,6 +9,8 @@ export interface RenderCtx {
   groups: Map<string, Group>;
   /** Lavvolt-forsyninger (farve og navn på symboler og kabler). */
   dcSupplies?: Map<string, DcSupply>;
+  /** Komponenter, der mangler dele (vises med rødt mærke på skærmen). */
+  assemblyIssues?: Map<string, { level: string; message: string }[]>;
   colorByGroup: boolean;
   showCableLabels: boolean;
   showWallLengths?: boolean;

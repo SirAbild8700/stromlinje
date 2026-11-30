@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sheetAssemblyIssues } from '../assembly/check';
 import { sheetContentBounds } from '../model/ops';
 import { findSheet, useProject } from '../store/projectStore';
 import { useEditor, type Viewport } from '../store/editorStore';
@@ -197,12 +198,13 @@ export function DrawingCanvas() {
       zoom: viewport.zoom,
       settings: project.settings,
       groups: new Map(project.groups.map((g) => [g.id, g])),
-    dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
+      dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
+      assemblyIssues: sheet ? sheetAssemblyIssues(sheet) : undefined,
       colorByGroup,
       showCableLabels,
       showWallLengths,
     }),
-    [viewport.zoom, project.settings, project.groups, project.dcSupplies, colorByGroup, showCableLabels, showWallLengths],
+    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

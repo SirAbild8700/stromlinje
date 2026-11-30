@@ -276,6 +276,23 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
         </text>
       )}
       {d.smart && d.smart.length > 0 && !color && <SmartBadge device={d} size={size} />}
+      {ctx.mode === 'screen' && !color && ctx.assemblyIssues?.has(d.id) && <IssueBadge device={d} size={size} text={ctx.assemblyIssues.get(d.id)!.map((x) => x.message).join(' ')} />}
+    </g>
+  );
+}
+
+/** Rødt mærke: komponenten mangler dele (ramme, underlag …). */
+function IssueBadge({ device: d, size, text }: { device: Device; size: number; text: string }) {
+  const r = size * 0.22;
+  const x = d.x + size * 0.5;
+  const y = d.y + size * 0.42;
+  return (
+    <g data-issue={d.id}>
+      <title>{text}</title>
+      <circle cx={x} cy={y} r={r} fill="#e11d1d" stroke="#fff" strokeWidth={r * 0.18} />
+      <text x={x} y={y} fontSize={r * 1.5} fontWeight={800} fill="#fff" textAnchor="middle" dominantBaseline="central" style={FONT}>
+        !
+      </text>
     </g>
   );
 }

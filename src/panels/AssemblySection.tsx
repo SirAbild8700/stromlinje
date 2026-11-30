@@ -1,0 +1,267 @@
+import type { Draft } from 'immer';
+import { DEFAULT_KITS, FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, standardKit, useKits } from '../assembly/catalog';
+import { assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
+import { frontLayout, type FrontLayout } from '../assembly/front';
+import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, MountKind, SeriesId, Sheet } from '../model/types';
+import { draftSheet, useProject } from '../store/projectStore';
+import { useEditor } from '../store/editorStore';
+import { getSymbol } from '../symbols/library';
+import { NumberInput, Section, Select, TextInput } from './fields';
+
+function upSheet(fn: (s: Draft<Sheet>) => void) {
+  const id = useEditor.getState().activeSheetId;
+  useProject.getState().mutate((d) => {
+    const s = draftSheet(d, id);
+    if (s) fn(s);
+  });
+}
+
+function upAssembly(deviceId: string, fn: (a: Draft<DeviceAssembly>) => void) {
+  upSheet((s) => {
+    const d = s.devices.find((x) => x.id === deviceId);
+    if (d?.assembly) fn(d.assembly);
+  });
+}
+
+const NEW_PART: Record<AssemblyRole, AssemblyPart> = {
+  indsats: { role: 'indsats', name: 'Indsats 1½ modul', modules: 1.5, face: 'stik-jord' },
+  tangent: { role: 'tangent', name: 'Tangent 1 modul', modules: 1 },
+  ramme: { role: 'ramme', name: 'Ramme 1½ modul', modules: 1.5, positions: 1 },
+  underlag: { role: 'underlag', name: 'Indmuringsdåse', mount: 'indmuring', positions: 1 },
+  blind: { role: 'blind', name: 'Blindafdækning ½ modul', modules: 0.5 },
+};
+
+/** Forsidevisning: ramme og indsatser (mm-tegning skaleret ind i feltet). */
+function FrontPreview({ f, problem, mount }: { f: FrontLayout; problem: boolean; mount: MountKind | null }) {
+  const pad = 6;
+  return (
+    <div className="asm-front" data-testid="asm-front">
+      <svg viewBox={`${-pad} ${-pad} ${f.w + 2 * pad} ${f.h + 2 * pad}`} style={{ width: Math.min(260, (f.w + 2 * pad) * 1.6), maxWidth: '100%' }}>
+        {mount === 'påvæg' || mount === 'panel' ? <rect x={-3} y={-3} width={f.w + 6} height={f.h + 6} rx={4} fill="#eceef1" stroke="#9ca3af" strokeWidth={0.6} /> : null}
+        {f.hasFrame ? (
+          <rect x={0} y={0} width={f.w} height={f.h} rx={4} fill="#fbfbf8" stroke="#6b7280" strokeWidth={0.8} />
+        ) : (
+          <rect x={0} y={0} width={f.w} height={f.h} rx={4} fill="none" stroke="#e11d1d" strokeWidth={1} strokeDasharray="4 3" />
+        )}
+        {f.slots.map((s, i) => {
+          const cx = s.x + s.w / 2;
+          const cy = s.y + s.h / 2;
+          const m = Math.min(s.w, s.h);
+          const sock = s.face === 'stik' || s.face === 'stik-jord' || s.face === 'stik-usb' || s.face === 'shaver' || s.face === 'stik-ip44';
+          return (
+            <g key={i}>
+              <rect x={s.x + 0.6} y={s.y + 0.6} width={s.w - 1.2} height={s.h - 1.2} rx={1.5} fill={problem ? '#ffe4e1' : '#ffffff'} stroke="#9ca3af" strokeWidth={0.5} />
+              {sock && <circle cx={cx} cy={cy} r={m * 0.38} fill="#eceef1" stroke="#b6bcc4" strokeWidth={0.5} />}
+              {sock && (
+                <>
+                  <circle cx={cx - 9.5} cy={cy} r={2.3} fill="#1f2328" />
+                  <circle cx={cx + 9.5} cy={cy} r={2.3} fill="#1f2328" />
+                </>
+              )}
+              {(s.face === 'stik-jord' || s.face === 'stik-usb') && <circle cx={cx} cy={cy + 9} r={2} fill="#1f2328" />}
+              {(s.face === 'afbryder' || s.face === 'tryk') &&
+                (s.covered ? (
+                  <rect x={s.x + 2.5} y={s.y + 2.5} width={s.w - 5} height={s.h - 5} rx={1.5} fill="#fdfdfb" stroke="#c9ced6" strokeWidth={0.6} />
+                ) : (
+                  <rect x={cx - 5} y={cy - 8} width={10} height={16} fill="#9aa1a9" />
+                ))}
+              {s.face === 'dæmper' && <circle cx={cx} cy={cy} r={s.covered ? m * 0.3 : 3} fill={s.covered ? '#fdfdfb' : '#9aa1a9'} stroke="#c9ced6" strokeWidth={0.6} />}
+              {s.face === 'data' && <rect x={cx - 6} y={cy - 5} width={12} height={10} fill="#1f2328" />}
+              {s.face === 'antenne' && (
+                <>
+                  <circle cx={cx - 8} cy={cy} r={4.5} fill="#9aa1a9" />
+                  <circle cx={cx + 8} cy={cy} r={4.5} fill="#9aa1a9" />
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <span className="muted small">
+        {f.hasFrame ? `Ramme ${Math.round(f.w)} × ${Math.round(f.h)} mm` : 'Ingen ramme'}
+        {mount ? ` · ${MOUNT_LABEL[mount]}` : ' · intet underlag'}
+      </span>
+    </div>
+  );
+}
+
+/** Komponentens dele: indsats, tangent, ramme og underlag – og fælles ramme med andre. */
+export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Sheet }) {
+  useKits((s) => s.kits);
+  const relevant = items.filter((d) => hasAssembly(d.symbolId));
+  if (!relevant.length) return null;
+  const without = sheet.devices.filter((d) => hasAssembly(d.symbolId) && !d.assembly).length;
+
+  if (relevant.length > 1) {
+    const combos = new Set(relevant.map((d) => d.assembly?.combo?.id).filter(Boolean));
+    return (
+      <Section title="Komponenter">
+        <p className="muted small">{relevant.length} komponenter valgt.</p>
+        {relevant.length <= 6 && (
+          <button
+            onClick={() => upSheet((s) => void combine(s as Sheet, relevant.map((d) => d.id)))}
+            title="Saml de valgte i én ramme og ét underlag"
+            data-testid="asm-combine"
+          >
+            Saml i fælles ramme
+          </button>
+        )}
+        {combos.size > 0 && <button onClick={() => upSheet((s) => combos.forEach((id) => splitCombo(s as Sheet, id!)))}>Del rammerne op</button>}
+        {relevant.some((d) => !d.assembly) && (
+          <button
+            onClick={() =>
+              upSheet((s) => {
+                for (const d of s.devices) if (relevant.some((r) => r.id === d.id) && !d.assembly) d.assembly = standardKit(d.symbolId);
+              })
+            }
+          >
+            Brug standardsæt
+          </button>
+        )}
+      </Section>
+    );
+  }
+
+  const d = relevant[0];
+  const sym = getSymbol(d.symbolId);
+  const a = d.assembly;
+  if (!a)
+    return (
+      <Section title="Komponenter">
+        <p className="note">Ingen dele angivet (indsats, ramme, underlag).</p>
+        <button className="primary" onClick={() => upSheet((s) => void (s.devices.find((x) => x.id === d.id)!.assembly = standardKit(d.symbolId)))} data-testid="asm-use-kit">
+          Brug standardsæt
+        </button>
+        {without > 1 && (
+          <button
+            onClick={() =>
+              upSheet((s) => {
+                for (const x of s.devices) if (hasAssembly(x.symbolId) && !x.assembly) x.assembly = standardKit(x.symbolId);
+              })
+            }
+          >
+            Brug standardsæt på alle {without} uden dele
+          </button>
+        )}
+      </Section>
+    );
+
+  const combo = a.combo;
+  const members = combo ? comboMembers(sheet, combo.id) : [d];
+  const lead = members.find((m) => m.assembly?.combo?.leader) ?? d;
+  const issues = members.flatMap((m) => assemblyIssues(m, sheet)).filter((x) => x.level !== 'info');
+  const f = frontLayout(combo ? members : [d], combo?.orientation ?? 'vandret');
+  const up = (fn: (x: Draft<DeviceAssembly>) => void) => upAssembly(d.id, fn);
+  const setPart = (i: number, patch: Partial<AssemblyPart>) =>
+    up((x) => {
+      const p = x.parts[i];
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === undefined || v === '') delete (p as Record<string, unknown>)[k];
+        else (p as Record<string, unknown>)[k] = v;
+      }
+    });
+  const ownKit = !!useKits.getState().kits[d.symbolId];
+
+  return (
+    <Section title="Komponenter">
+      <FrontPreview f={f} problem={issues.length > 0} mount={f.mount} />
+      {issues.length > 0 && (
+        <ul className="asm-issues" data-testid="asm-issues">
+          {issues.map((x, i) => (
+            <li key={i} className={x.level}>
+              {x.message}
+            </li>
+          ))}
+        </ul>
+      )}
+      {combo && (
+        <p className="note">
+          Fælles ramme ({combo.orientation}) med {members.filter((m) => m.id !== d.id).map((m) => m.label || getSymbol(m.symbolId).name.toLowerCase()).join(', ')}.
+          {combo.leader ? ' Rammen og underlaget står på denne.' : ' Rammen og underlaget står på den første i rammen.'}
+        </p>
+      )}
+      <label className="field">
+        <span className="field-label">Serie</span>
+        <Select value={a.series} options={SERIES.map((s) => ({ value: s.id, label: s.label }))} onChange={(v: SeriesId) => up((x) => void (x.series = v))} />
+      </label>
+      <table className="asm-parts" data-testid="asm-parts">
+        <tbody>
+          {a.parts.map((p, i) => (
+            <tr key={i}>
+              <td className="asm-role">{ROLE_LABEL[p.role]}</td>
+              <td>
+                <TextInput value={p.name} onChange={(v) => setPart(i, { name: v || p.name })} />
+                <div className="asm-row2">
+                  <TextInput value={p.elNumber ?? ''} placeholder="EL-nr." onChange={(v) => setPart(i, { elNumber: v.trim() || undefined })} />
+                  {(p.role === 'indsats' || p.role === 'tangent' || p.role === 'blind') && (
+                    <NumberInput value={p.qty ?? 1} unit="stk" min={1} max={6} width={70} onChange={(v) => setPart(i, { qty: v && v > 1 ? Math.round(v) : undefined })} />
+                  )}
+                  {p.role !== 'underlag' && (
+                    <Select
+                      value={p.modules ?? 1.5}
+                      options={(p.role === 'ramme' ? [1, 1.5, 2, 2.5, 3, 4, 4.5, 6] : [0.5, 1, 1.5, 2]).map((m) => ({ value: m, label: `${fmtMod(m)} mod.` }))}
+                      onChange={(v) => setPart(i, { modules: v })}
+                    />
+                  )}
+                  {p.role === 'indsats' && (
+                    <Select value={p.face ?? 'andet'} options={(Object.keys(FACE_LABEL) as InsertFace[]).map((k) => ({ value: k, label: FACE_LABEL[k] }))} onChange={(v) => setPart(i, { face: v })} />
+                  )}
+                  {p.role === 'underlag' && (
+                    <Select
+                      value={p.mount ?? 'indmuring'}
+                      options={(Object.keys(MOUNT_LABEL) as MountKind[]).map((k) => ({ value: k, label: MOUNT_LABEL[k] }))}
+                      onChange={(v) => {
+                        // Står der standardnavnet, følger navnet med (fx "Indmuringsdåse 2-fag" → "Panelunderlag 2-fag").
+                        const old = Object.values(MOUNT_LABEL).find((l) => p.name.startsWith(l));
+                        setPart(i, { mount: v, name: old ? MOUNT_LABEL[v] + p.name.slice(old.length) : p.name });
+                      }}
+                    />
+                  )}
+                </div>
+              </td>
+              <td>
+                <button className="small" title="Fjern delen" onClick={() => up((x) => void x.parts.splice(i, 1))}>
+                  ×
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="asm-buttons">
+        <select
+          value=""
+          onChange={(e) => {
+            const r = e.target.value as AssemblyRole;
+            if (r) up((x) => void x.parts.push({ ...NEW_PART[r] }));
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          data-testid="asm-add"
+        >
+          <option value="">+ Tilføj del …</option>
+          {(Object.keys(ROLE_LABEL) as AssemblyRole[]).map((r) => (
+            <option key={r} value={r}>
+              {ROLE_LABEL[r]}
+            </option>
+          ))}
+        </select>
+        {combo && <button onClick={() => upSheet((s) => splitCombo(s as Sheet, combo.id))}>Del rammen op</button>}
+        {combo?.leader && <button onClick={() => upSheet((s) => void combine(s as Sheet, members.map((m) => m.id)))}>Tilpas rammen</button>}
+      </div>
+      <div className="asm-buttons">
+        <button onClick={() => useKits.getState().save(d.symbolId, { series: a.series, parts: lead === d || !combo ? a.parts : a.parts })} title={`Brug disse dele, når du sætter ${sym.name.toLowerCase()} ind`} data-testid="asm-save-kit">
+          Gem som standardsæt
+        </button>
+        <button onClick={() => upSheet((s) => void (s.devices.find((x) => x.id === d.id)!.assembly = standardKit(d.symbolId)))}>Brug standardsæt</button>
+        {ownKit && (
+          <button className="small" onClick={() => useKits.getState().reset(d.symbolId)} title="Gå tilbage til programmets standardsæt">
+            Nulstil standardsæt
+          </button>
+        )}
+      </div>
+      <p className="muted small">
+        {seriesLabel(a.series)}. Standardsættet bruges, når du sætter {sym.name.toLowerCase()} ind{DEFAULT_KITS[d.symbolId] ? '' : ''}. Navne og mål er vejledende – skriv EL-nr. fra grossisten.
+      </p>
+    </Section>
+  );
+}

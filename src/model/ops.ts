@@ -3,6 +3,7 @@ import { boundsOfPoints, rotate, unionRect, type Rect } from './geometry';
 import { newId } from './ids';
 import { clampOpeningOffset } from './walls';
 import { applyPlan, removePlanRoom } from '../plan/generate';
+import { repairCombos } from '../assembly/check';
 import type { Cable, Device, Dimension, ItemRef, Opening, Point, Room, Sheet, TextNote, Wall } from './types';
 
 type S = Sheet | Draft<Sheet>;
@@ -147,6 +148,8 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
       for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(inp.switchDeviceId)) inp.switchDeviceId = undefined;
     }
   if (planChanged) applyPlan(sheet as Sheet);
+  // Fælles rammer: en slettet komponent må ikke efterlade rammen uden ejer.
+  if (devices.size) repairCombos(sheet as Sheet);
 }
 
 /** Referencepunkt for et element (bruges til snap ved flytning). */
@@ -332,6 +335,16 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     sheet.devices.push(d);
     refs.push({ kind: 'device', id });
   }
+  // Fælles rammer: kopierne får deres egne kombinationer.
+  const comboMap = new Map<string, string>();
+  for (const d of c.devices) {
+    const cb = d.assembly?.combo;
+    if (cb) {
+      if (!comboMap.has(cb.id)) comboMap.set(cb.id, newId('kombi'));
+      cb.id = comboMap.get(cb.id)!;
+    }
+  }
+  if (comboMap.size) repairCombos(sheet as Sheet);
   // Smarthome-moduler: nye id'er; forbindelser til kopierede symboler følger med.
   for (const d of c.devices) {
     if (d.controllerId) d.controllerId = devMap.get(d.controllerId) ?? d.controllerId;
