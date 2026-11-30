@@ -1,10 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react';
+import { flushPrices, usePrices } from './prices/store';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
 import { parseProject, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
+import { PricesPage } from './pages/PricesPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
 import { HelpDialog } from './panels/HelpDialog';
@@ -40,6 +42,7 @@ export function App() {
     if (!ed.activeSheetId) ed.setActiveSheet(p.sheets[0].id);
     requestAnimationFrame(() => zoomToFit());
     const off = installKeyboard();
+    void usePrices.getState().load();
 
     (async () => {
       const initial = await platform.getInitialFile();
@@ -75,6 +78,7 @@ export function App() {
       window.stromlinje?.onOpenFile((path) => void openProjectPath(path));
       window.stromlinje?.onCloseRequest(async () => {
         if (await confirmDiscard()) {
+          await flushPrices();
           await platform.clearRecovery();
           window.stromlinje?.confirmClose();
         }
@@ -114,6 +118,11 @@ export function App() {
       {section === 'materialer' && (
         <div className="main page-wrap">
           <MaterialsPage />
+        </div>
+      )}
+      {section === 'priser' && (
+        <div className="main page-wrap">
+          <PricesPage />
         </div>
       )}
       {section === 'regler' && (

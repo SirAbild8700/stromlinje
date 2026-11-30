@@ -64,6 +64,12 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Tjekliste** til det, der ikke kan ses på tegningen.
 - Udskrift/PDF af det hele.
 
+## Priser (fase 4)
+
+- Fælles prisbog på computeren: nettopriser ekskl. moms pr. EL-nr. og grossist (Lemvigh-Müller, Solar, Brdr. Dahl) med dato.
+- Import af prisfiler (CSV/Excel) fra grossisternes webshops med automatisk kolonnevalg.
+- Materialelisten viser billigste grossist (kan låses pr. vare), beløb, total ekskl./inkl. moms og ordren delt pr. grossist.
+
 ## Lavvolt (24 V DC), sensorer og styringer
 
 - Lavvolt-forsyninger i tavlen (fx 24 V DC på DIN-skinne) med spænding, mærkestrøm, SELV/PELV og den gruppe, der føder dem.
@@ -86,7 +92,7 @@ Tryk **F1** i programmet for at se alle tastaturgenveje.
 | 1b | 3D-visning med redigering | ✅ v0.2 |
 | 2 | Tavle-/gruppeskema, materialeliste, dimensionering (strømværdi, spændingsfald, kortslutning) | ✅ v0.3 |
 | 3 | Regeltjek efter bekendtgørelse 1082 og DS/HD 60364 + tjekliste | ✅ v0.4 |
-| 4 | Priser: links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, manuelle priser, total, ordre delt pr. grossist | planlagt |
+| 4 | Priser: prisbog, import af prisfiler, links til varen hos Lemvigh-Müller, Solar og Brdr. Dahl, total, ordre delt pr. grossist | ✅ v0.8 |
 | 5 | Dokumentation og tilbud | planlagt |
 | senere | Byggemarkeder (Lavprisel, Jem & Fix, Harald Nyborg) | senere |
 

@@ -1,7 +1,7 @@
 /** Materialeliste udledt af tegningen og tavlen. */
 import { cableLength } from '../model/cable';
 import { cableSpecLabel } from '../model/catalog';
-import type { ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
+import type { SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import { getProduct } from '../smart/catalog';
 
@@ -22,6 +22,8 @@ export interface MaterialLine {
   extraId?: string;
   /** Linjen er rettet i hånden (EL-nr eller navn). */
   edited: boolean;
+  /** Låst grossist (fase 4). */
+  supplier?: SupplierKey;
 }
 
 interface Acc {
@@ -117,6 +119,7 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       basis,
       hidden: !!o.hidden,
       edited: o.elNumber !== undefined || o.name !== undefined,
+      supplier: o.supplier,
     };
   });
   if (!sheetId) {
@@ -138,13 +141,19 @@ function extraLine(e: ExtraMaterial): MaterialLine {
     hidden: false,
     extraId: e.id,
     edited: false,
+    supplier: e.supplier,
   };
 }
 
-/** CSV til regneark og grossisternes hurtigbestilling (semikolon, dansk Excel). */
-export function materialsCsv(lines: MaterialLine[]): string {
+/** CSV til regneark og grossisternes hurtigbestilling (semikolon, dansk Excel). Med priser, hvis de gives. */
+export function materialsCsv(lines: MaterialLine[], prices?: Map<string, { supplier: string; unitPrice: number | null; amount: number | null }>): string {
   const q = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const rows = [['EL-nr', 'Betegnelse', 'Antal', 'Enhed', 'Kategori']];
-  for (const l of lines) if (!l.hidden) rows.push([l.elNumber, l.name, String(l.quantity).replace('.', ','), l.unit, l.category]);
+  const n = (v: number | null | undefined) => (v === null || v === undefined ? '' : v.toFixed(2).replace('.', ','));
+  const rows = [['EL-nr', 'Betegnelse', 'Antal', 'Enhed', 'Kategori', ...(prices ? ['Grossist', 'Stykpris ekskl. moms', 'Beløb ekskl. moms'] : [])]];
+  for (const l of lines)
+    if (!l.hidden) {
+      const p = prices?.get(l.key);
+      rows.push([l.elNumber, l.name, String(l.quantity).replace('.', ','), l.unit, l.category, ...(prices ? [p?.supplier ?? '', n(p?.unitPrice), n(p?.amount)] : [])]);
+    }
   return '﻿' + rows.map((r) => r.map(q).join(';')).join('\r\n') + '\r\n';
 }

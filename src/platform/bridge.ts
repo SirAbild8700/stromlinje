@@ -22,6 +22,9 @@ export interface StromlinjeBridge {
   confirmClose(): void;
   getVersion(): Promise<string>;
   openExternal(url: string): Promise<void>;
+  readPricebook(): Promise<string | null>;
+  writePricebook(content: string): Promise<void>;
+  openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
 }
 
 declare global {

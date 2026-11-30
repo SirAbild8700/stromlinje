@@ -257,6 +257,36 @@ ipcMain.handle('recovery:clear', async () => {
   await fs.rm(recoveryPath(), { force: true });
 });
 
+// Fælles prisbog i programmets datamappe. Den forrige version gemmes som backup.
+const pricebookPath = () => path.join(app.getPath('userData'), 'prisbog.json');
+ipcMain.handle('pricebook:read', async () => {
+  try {
+    return await fs.readFile(pricebookPath(), 'utf8');
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle('pricebook:write', async (_e, content: string) => {
+  const p = pricebookPath();
+  const tmp = p + '.tmp';
+  await fs.writeFile(tmp, content, 'utf8');
+  await fs.copyFile(p, p.replace(/\.json$/, '.backup.json')).catch(() => {});
+  await fs.rename(tmp, p);
+});
+ipcMain.handle('data:open', async () => {
+  const r = await dialog.showOpenDialog(mainWindow!, {
+    title: 'Vælg prisfil',
+    filters: [
+      { name: 'Prisfil (CSV, Excel)', extensions: ['csv', 'txt', 'tsv', 'xlsx'] },
+      { name: 'Alle filer', extensions: ['*'] },
+    ],
+    properties: ['openFile'],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  return { name: path.basename(f), ext: path.extname(f).slice(1).toLowerCase(), data: new Uint8Array(await fs.readFile(f)) };
+});
+
 ipcMain.handle('app:initial-file', () => {
   const f = pendingOpenFile;
   pendingOpenFile = null;

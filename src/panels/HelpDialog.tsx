@@ -67,6 +67,10 @@ export function HelpDialog() {
                 Lavvolt (fx 24 V DC): opret forsyningen under Grupper → Lavvolt-forsyninger, placér sensorer og styringer fra gruppen "Lavvolt og
                 styring", og tegn 24 V-kablerne (fx LiYY) fra tavlen ud til sensorerne. Programmet regner belastning og spænding ved hver sensor.
               </li>
+              <li>
+                Priser: hent en prisliste/favoritliste som CSV eller Excel fra grossistens webshop, og importér den under Priser. Materialelisten
+                viser så den billigste grossist (kan låses pr. vare), beløb og total ekskl. og inkl. moms.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

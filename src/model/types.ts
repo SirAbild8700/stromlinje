@@ -72,10 +72,15 @@ export interface RcdUnit {
   poles: number;
 }
 
+/** Grossist (fase 4): Lemvigh-Müller, Solar eller Brdr. Dahl. */
+export type SupplierKey = 'lm' | 'solar' | 'dahl';
+
 export interface MaterialLineOverride {
   elNumber?: string;
   name?: string;
   hidden?: boolean;
+  /** Varen er låst til denne grossist (ellers bruges den billigste pris). */
+  supplier?: SupplierKey;
 }
 
 export interface ExtraMaterial {
@@ -84,6 +89,7 @@ export interface ExtraMaterial {
   name: string;
   quantity: number;
   unit: string;
+  supplier?: SupplierKey;
 }
 
 export interface MaterialSettings {

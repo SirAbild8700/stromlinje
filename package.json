@@ -1,7 +1,7 @@
 {
   "name": "stromlinje",
   "productName": "Strømlinje",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Strømlinje – el-tegning, materialeliste og regeltjek til egne projekter",
   "private": true,
   "main": "dist-electron/main.cjs",
@@ -65,6 +65,7 @@
     "electron": "^39.8.10",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.25.12",
+    "fflate": "^0.8.2",
     "immer": "^10.2.0",
     "pdfjs-dist": "^5.7.284",
     "react": "^19.3.1",

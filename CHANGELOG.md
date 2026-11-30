@@ -1,5 +1,22 @@
 # Ændringer
 
+## 0.8.0 – priser (fase 4)
+
+- **Ny side Priser** med en fælles prisbog, der gemmes på computeren og bruges i alle projekter. Nettopriser ekskl. moms pr. EL-nr. og grossist (Lemvigh-Müller, Solar, Brdr. Dahl) med dato.
+- **Import af prisfiler** (CSV eller Excel .xlsx), fx en prisliste, favoritliste eller ordrehistorik hentet fra grossistens webshop:
+  - Programmet gætter kolonnerne (EL-nr., betegnelse, enhed, nettopris) og overskriftsrækken. Du kan rette valget, og det huskes pr. grossist.
+  - Danske tal (1.234,56) og Windows-tegnsæt læses korrekt.
+  - Efter importen vises nye varer, nye priser og de største prisstigninger og -fald.
+- **Priser i materialelisten:**
+  - Den billigste grossist vælges automatisk. En vare kan låses til en bestemt grossist.
+  - Stykpris og beløb pr. linje. Priser kan skrives direkte i listen og gemmes i prisbogen.
+  - Advarsel ved priser ældre end 3 måneder (kan ændres) og ved forskellig enhed hos grossisten (fx RL mod m).
+  - Total ekskl. moms, moms 25 % og total inkl. moms, plus subtotal pr. grossist.
+  - "Vis ordren delt pr. grossist".
+  - "Find vare…" søger i prisbogen og giver linjen EL-nr. og betegnelse.
+  - CSV-eksport og udskrift med priser og totaler.
+- **Links til varen** hos hver grossist via EL-nr. Søgeadresserne kan rettes og testes under Priser.
+
 ## 0.7.0 – lavvolt (24 V DC), sensorer og styringer
 
 - **Lavvolt-forsyninger i tavlen:** opret fx en 24 V DC-strømforsyning på DIN-skinne under Grupper → Lavvolt-forsyninger eller på Tavle-siden. Angiv spænding, mærkestrøm, SELV/PELV, DC-sikring, den 230 V-gruppe den fødes fra, EL-nr. og produkt.

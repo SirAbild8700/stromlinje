@@ -9,7 +9,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   1. tegning (færdig v0.1) + 3D-visning med redigering (v0.2) + rumplan ud fra indvendige mål (v0.6)
   2. tavle-/gruppeskema, materialeliste, dimensionering (v0.3)
   3. regeltjek efter BEK 1082 og DS/HD 60364 + tjekliste (v0.4)
-  4. priser
+  4. priser (v0.8: prisbog, import, priser i materialelisten)
   5. dokumentation og tilbud
   - Byggemarkeder kommer senere.
 - **Regeltjek:**
@@ -26,6 +26,9 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Ordren skal kunne deles op pr. grossist; ejeren har gratis fragt fra grossisterne.
   - Besluttet (nov. 2026): fælles prisbog på computeren (pris pr. EL-nr. og grossist med dato, genbruges i alle projekter).
   - Priserne tastes som nettopris ekskl. moms; totalen vises ekskl. og inkl. 25 % moms.
+  - Besluttet (nov. 2026): kun import af priser IND (ingen bestillingsfiler ud). Billigste grossist vælges automatisk, men kan låses pr. vare. Advarsel ved priser ældre end 3 måneder.
+  - Ejeren finder ud af, hvilke eksportfiler grossisterne har, og sender eksempelfiler – så kan der laves faste opsætninger pr. grossist.
+  - Grossisternes hjemmesider kan ikke nås fra containeren; søge-links er et bedste bud og kan rettes under Priser.
 - **Smarthome** (besluttet nov. 2026):
   - Shelly (indbygning, Pro DIN, energimålere) og Zigbee/Hue/IKEA.
   - Funktioner: placere og forbinde, tekniske tjek og materialeliste. Ingen opsætningsplan/eksport.
@@ -107,6 +110,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `calcDcSupply`: korteste vej fra tavlen over forsyningens kabler, strøm pr. kabel = sum bagved, spænding = U − I·2ρL/A. `dcInputW` lægges til den fødende gruppes Ib.
   - Tabeller 'lavvolt' (LV-indeks) og 'iz-lavvolt'. Regler 'lv-*' i rules.ts; `parallelLengthMm` finder nærføring til 230 V.
   - Shelly Plus Uni og i4 DC er `lowVoltage`-produkter (værter: styring, sensor-*, dåse). Sensor som indgang på en 230 V-Shelly giver fejl.
+- `src/prices/`: fase 4 (v0.8).
+  - `pricebook.ts`: PriceBook (items pr. EL-nr. med quotes pr. grossist 'lm'|'solar'|'dahl', dato), `normEl`, `parsePrice` (dansk/engelsk), `priceFor` (låst eller billigste), `applyImport`, `searchItems`, link-skabeloner med {elnr}.
+  - `store.ts` (`usePrices`): indlæses ved start, gemmes 400 ms efter ændring via `platform.writePricebook` (Electron: userData/prisbog.json + prisbog.backup.json; browser: localStorage). `flushPrices` ved lukning.
+  - `importFile.ts`: CSV (separator- og tegnsæt-gæt) og .xlsx (fflate + regex-XML), `guessHeaderRow`, `guessMapping`, `rowsFromTable`. Kolonnevalg huskes pr. grossist (`book.mappings`).
+  - `pricing.ts`: pris pr. materialelinje og totaler. Låst grossist i `materials.overrides[key].supplier` / `ExtraMaterial.supplier`.
+  - Sider: `PricesPage.tsx` (+ `PriceImportDialog.tsx`), priser i `MaterialsPage.tsx`.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

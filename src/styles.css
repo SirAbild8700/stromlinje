@@ -1557,3 +1557,101 @@ button.link {
   padding: 2px 0;
   border-top: 1px solid var(--line);
 }
+
+/* Priser */
+.row-inline {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.prices-page .search {
+  flex: 1;
+  min-width: 240px;
+}
+.price-cell {
+  white-space: nowrap;
+}
+.price-cell.cheapest .num-input input {
+  background: #eaf7ee;
+}
+.price-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.price-date {
+  font-size: 11px;
+  color: var(--muted);
+}
+.price-date.old,
+.warn-text {
+  color: #9a5b00;
+  font-weight: 600;
+}
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.price-import .import-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.import-preview {
+  overflow: auto;
+  max-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.import-preview th,
+.import-preview td {
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.import-preview .col-key {
+  background: #e6efff;
+}
+.import-preview .col-opt {
+  background: #f2f5fa;
+}
+.totals-card .totals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto) 1fr;
+  gap: 8px 32px;
+  align-items: end;
+}
+.total-big {
+  font-size: 20px;
+  font-weight: 700;
+}
+.total-mid {
+  font-size: 16px;
+  font-weight: 600;
+}
+.totals-sup {
+  font-size: 12.5px;
+  justify-self: end;
+  text-align: right;
+}
+.totals-notes {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12.5px;
+  align-items: center;
+}
+.find-results {
+  max-height: 420px;
+  overflow: auto;
+}

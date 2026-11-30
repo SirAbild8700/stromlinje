@@ -7,6 +7,7 @@ import type { FileResult } from './bridge';
 export const isElectron = typeof window !== 'undefined' && !!window.stromlinje;
 
 const RECOVERY_KEY = 'stromlinje.recovery';
+const PRICEBOOK_KEY = 'stromlinje.prisbog.v1';
 
 function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -112,6 +113,34 @@ export const platform = {
 
   async getVersion(): Promise<string> {
     return window.stromlinje ? window.stromlinje.getVersion() : 'udvikling';
+  },
+
+  /** Den fælles prisbog (fil i programmets datamappe; i browser: localStorage). */
+  async readPricebook(): Promise<string | null> {
+    if (window.stromlinje) return window.stromlinje.readPricebook();
+    try {
+      return localStorage.getItem(PRICEBOOK_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async writePricebook(content: string): Promise<void> {
+    if (window.stromlinje) return window.stromlinje.writePricebook(content);
+    try {
+      localStorage.setItem(PRICEBOOK_KEY, content);
+    } catch {
+      /* fuld eller blokeret */
+    }
+  },
+
+  /** Vælg en prisfil (CSV/Excel). */
+  async openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null> {
+    if (window.stromlinje) return window.stromlinje.openDataFile();
+    const f = await pickFile('.csv,.txt,.xlsx,.tsv');
+    if (!f) return null;
+    const ext = (f.name.split('.').pop() ?? '').toLowerCase();
+    return { name: f.name, ext, data: new Uint8Array(await f.arrayBuffer()) };
   },
 
   async openExternal(url: string) {
