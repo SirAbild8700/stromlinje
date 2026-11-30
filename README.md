@@ -64,6 +64,12 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Tjekliste** til det, der ikke kan ses på tegningen.
 - Udskrift/PDF af det hele.
 
+## Tavledesign
+
+- Tavlen bygges op med DIN-skinner og komponenter fra projektet (træk rundt), plads og reserve.
+- Ledere fra klemme til klemme med fire føringsstile (bundter, kabelkanaler, buede, lige) og knækpunkter.
+- Vejledende varmeberegning: effekttab og temperatur inde i tavlen.
+
 ## Priser (fase 4)
 
 - Fælles prisbog på computeren: nettopriser ekskl. moms pr. EL-nr. og grossist (Lemvigh-Müller, Solar, Brdr. Dahl) med dato.

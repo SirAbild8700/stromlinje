@@ -36,6 +36,7 @@ export function parseProject(text: string): Project {
     groups: Array.isArray(data.groups) ? data.groups : [],
     rcdUnits: Array.isArray(data.rcdUnits) ? data.rcdUnits : [],
     dcSupplies: Array.isArray(data.dcSupplies) ? data.dcSupplies : [],
+    boards: Array.isArray(data.boards) ? data.boards : [],
     materials: {
       overrides: data.materials?.overrides && typeof data.materials.overrides === 'object' ? data.materials.overrides : {},
       extra: Array.isArray(data.materials?.extra) ? data.materials.extra : [],

@@ -1,5 +1,7 @@
 /** Materialeliste udledt af tegningen og tavlen. */
 import { cableLength } from '../model/cable';
+import { KIND_LABEL } from '../board/catalog';
+import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
 import type { SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
 import { getSymbol } from '../symbols/library';
@@ -105,6 +107,38 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       add(el ? `el:${el}` : `psu:${name}`, 'Tavle', name, 1, 'stk', 'lavvolt-forsyning', el);
       if (x.fuseA) add(`dcfuse:${x.fuseA}`, 'Tavle', `Sikring ${fmtNum(x.fuseA)} A til DC-side`, 1, 'stk', 'lavvolt-forsyning');
     }
+    // Tavledesign: kasse, ledninger i tavlen, kamskinner, skinner, kanaler og komponenter, der ikke kommer fra grupperne.
+    const COLOR: Record<string, string> = { L: 'brun', L1: 'brun', L2: 'sort', L3: 'grå', N: 'blå', PE: 'gul/grøn', 'DC+': 'rød', 'DC-': 'sort', styring: 'orange' };
+    for (const b of project.boards ?? []) {
+      const basis = `tavle: ${b.name}`;
+      add(`tavle:${b.rows}x${b.modulesPerRow}:${b.material}`, 'Tavle', `Tavle ${b.rows} rækker × ${b.modulesPerRow} moduler (${b.material})`, 1, 'stk', basis);
+      const routes = routeAll(b);
+      for (const w of b.wires) {
+        const len = ((routes.get(w.id)?.length ?? 0) / 1000) * 1.1;
+        const cs = String(w.crossSectionMm2).replace('.', ',');
+        add(`ledning:${w.crossSectionMm2}:${COLOR[w.kind]}`, 'Tavle', `Installationsledning H07V-K ${cs} mm² ${COLOR[w.kind]}`, len, 'm', basis);
+      }
+      for (const bb of b.busbars) {
+        const n = bb.to - bb.from + 1;
+        add(`kam:${bb.phases}:${n}`, 'Tavle', `Kamskinne ${bb.phases === 3 ? '3-faset' : '1-faset'}, ${n} moduler`, 1, 'stk', basis);
+      }
+      for (const it of b.items) {
+        if (it.groupId || it.rcdUnitId || it.dcSupplyId || it.smart) continue;
+        const name =
+          it.kind === 'hovedafbryder'
+            ? `Hovedafbryder ${it.poles}-polet${it.ratingA ? ` ${it.ratingA} A` : ''}`
+            : it.kind === 'n-skinne' || it.kind === 'pe-skinne'
+              ? `${KIND_LABEL[it.kind]} til DIN-skinne, ${it.poles} klemmer`
+              : it.label || KIND_LABEL[it.kind];
+        if (it.kind === 'mcb' || it.kind === 'rcbo' || it.kind === 'rcd') continue; // kommer fra grupperne
+        add(`tk:${it.kind}:${name}`, 'Tavle', name, 1, 'stk', basis);
+      }
+      if (b.ducts) {
+        const g = boardGeom(b);
+        const len = ductRects(b, g).reduce((s, d) => s + Math.max(d.w, d.h), 0) / 1000;
+        add(`kanal:${b.ductMm}`, 'Tavle', `Kabelkanal til tavle ${b.ductMm} mm`, len, 'm', basis);
+      }
+    }
     for (const r of project.rcdUnits ?? []) {
       add(`rcd:${r.ratingA}:${r.ratingMa}:${r.type}:${r.poles}`, 'Tavle', `Fejlstrømsafbryder ${r.ratingA} A ${r.ratingMa} mA type ${r.type} ${r.poles}-polet`, 1, 'stk', 'fejlstrømsafbryder');
     }
@@ -113,7 +147,11 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
   const lines: MaterialLine[] = [...acc.values()].map((a) => {
     const o: MaterialLineOverride = overrides[a.key] ?? {};
     const quantity = a.unit === 'm' ? Math.ceil(a.quantity) : a.quantity;
-    const basis = [...a.basis.entries()].map(([k, n]) => (a.unit === 'm' ? `${n} ${n === 1 ? 'kabel' : 'kabler'}` : `${n} × ${k}`)).join(', ');
+    const basis = [...a.basis.entries()]
+      .map(([k, n]) =>
+        a.key.startsWith('ledning:') ? `${n} ${n === 1 ? 'leder' : 'ledere'} i ${k.replace('tavle: ', '')}` : a.key.startsWith('kabel:') ? `${n} ${n === 1 ? 'kabel' : 'kabler'}` : `${n} × ${k}`,
+      )
+      .join(', ');
     return {
       key: a.key,
       category: a.category,

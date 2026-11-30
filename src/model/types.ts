@@ -34,6 +34,102 @@ export interface Project {
   ruleOverrides?: Record<string, { disabled: boolean; reason?: string }>;
   /** Lavvolt-forsyninger (fx 24 V DC på DIN-skinne i tavlen). */
   dcSupplies?: DcSupply[];
+  /** Tavledesign: opbygning, ledere og varme (v0.9). */
+  boards?: BoardDesign[];
+}
+
+// --- Tavledesign -------------------------------------------------------------------
+
+export type BoardItemKind =
+  | 'hovedafbryder'
+  | 'mcb'
+  | 'rcbo'
+  | 'rcd'
+  | 'psu'
+  | 'smart'
+  | 'stik'
+  | 'overspænding'
+  | 'klemme'
+  | 'n-skinne'
+  | 'pe-skinne'
+  | 'blind'
+  | 'andet';
+
+/** Komponent på en DIN-skinne i tavlen. */
+export interface BoardItem {
+  id: Id;
+  kind: BoardItemKind;
+  /** Række (0 = øverst). */
+  row: number;
+  /** Første modul (0 = længst til venstre). */
+  pos: number;
+  /** Bredde i moduler á 17,5 mm. */
+  width: number;
+  /** Antal poler/klemmer pr. side. */
+  poles: number;
+  label: string;
+  /** Kobling til projektet (så den kan følge med, når projektet ændres). */
+  groupId?: Id;
+  rcdUnitId?: Id;
+  dcSupplyId?: Id;
+  smart?: { deviceId: Id; moduleId: Id };
+  /** Mærkestrøm (A) til varmeberegning, hvis den ikke kommer fra projektet. */
+  ratingA?: number;
+  /** Effekttab (W) ved mærkestrøm – overstyrer tabelværdien. */
+  lossW?: number;
+}
+
+export type BoardWireStyle = 'kanal' | 'bundt' | 'bue' | 'lige';
+export type BoardWireKind = 'L' | 'L1' | 'L2' | 'L3' | 'N' | 'PE' | 'DC+' | 'DC-' | 'styring';
+
+/** Endepunkt for en leder: klemme på en komponent eller ind/ud ved tavlens kant. */
+export type BoardTerminal =
+  | { itemId: Id; side: 'top' | 'bottom'; pole: number }
+  | { edge: 'top' | 'bottom'; x: number; label?: string };
+
+export interface BoardWire {
+  id: Id;
+  from: BoardTerminal;
+  to: BoardTerminal;
+  kind: BoardWireKind;
+  crossSectionMm2: number;
+  /** Egen stil for denne leder (ellers tavlens). */
+  style?: BoardWireStyle;
+  /** Knækpunkter sat i hånden (mm i tavlen). */
+  waypoints?: Point[];
+}
+
+/** Kamskinne over klemmerne på en række. */
+export interface BoardBusbar {
+  id: Id;
+  row: number;
+  /** Første og sidste modul, skinnen dækker. */
+  from: number;
+  to: number;
+  side: 'top' | 'bottom';
+  phases: 1 | 3;
+}
+
+export interface BoardDesign {
+  id: Id;
+  name: string;
+  rows: number;
+  modulesPerRow: number;
+  /** Afstand mellem DIN-skinnerne (mm). */
+  railPitchMm: number;
+  depthMm: number;
+  material: 'plast' | 'metal';
+  mounting: 'påvæg' | 'indbygget';
+  /** Tavlens største effekttab efter databladet (W). */
+  maxLossW?: number;
+  ambientC: number;
+  style: BoardWireStyle;
+  /** Kabelkanaler mellem rækkerne og i siderne. */
+  ducts: boolean;
+  ductMm: number;
+  items: BoardItem[];
+  wires: BoardWire[];
+  busbars: BoardBusbar[];
 }
 
 /** En lavvolt-strømforsyning (SELV/PELV) i tavlen, fx 24 V DC. */

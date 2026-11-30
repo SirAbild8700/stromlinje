@@ -72,6 +72,10 @@ export function HelpDialog() {
                 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres
                 under Priser; materialelisten viser beløb og total ekskl. og inkl. moms.
               </li>
+              <li>
+                Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring
+                (bundter, kabelkanaler, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

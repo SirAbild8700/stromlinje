@@ -1679,3 +1679,96 @@ button.link {
 .sup-btn:hover {
   filter: brightness(0.95);
 }
+
+/* Tavledesign */
+.board-designer {
+  display: grid;
+  grid-template-columns: 230px 1fr 320px;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+.bd-left,
+.bd-right {
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bd-right {
+  border-right: none;
+  border-left: 1px solid var(--line);
+}
+.bd-canvas {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+.bd-canvas svg {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bd-boards {
+  display: flex;
+  gap: 6px;
+}
+.bd-boards select {
+  flex: 1;
+}
+.bd-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bd-tools button.on {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.bd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.bd-section h4 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+.bd-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bd-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  font-size: 12px;
+}
+.bd-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 5px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.bd-warn {
+  font-size: 12px;
+  color: #9a5b00;
+}
+.bd-kv {
+  margin: 0;
+  font-size: 12.5px;
+}

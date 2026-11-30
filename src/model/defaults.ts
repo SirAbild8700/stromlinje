@@ -44,6 +44,7 @@ export function newProject(name = 'Nyt projekt'): Project {
     groups: [],
     rcdUnits: [],
     dcSupplies: [],
+    boards: [],
     materials: { overrides: {}, extra: [] },
     checklist: {},
     ruleOverrides: {},

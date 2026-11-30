@@ -45,6 +45,11 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Tjek: belastning, spændingsfald, adskillelse fra 230 V og materialeliste.
   - Både færdige sensortyper og et fælles "egen enhed"-symbol.
   - Forbindelser til styring (ESP32/PLC …), til Shelly-indgange og datakabel (bus).
+- **Tavledesign** (besluttet nov. 2026): ejeren vil se pladsen i tavlen, regne varme og lege med det visuelle udtryk.
+  - Fri størrelse (rækker × moduler, rækkeafstand, dybde, plast/metal, påvæg/indbygget, max effekttab).
+  - Komponenter placeres automatisk fra projektet og flyttes i hånden.
+  - Lederstile: kabelkanaler, vinkelrette bundter, buede, lige.
+  - Varme: effekttab + vejledende temperatur.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -119,6 +124,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `pricing.ts`: pris pr. materialelinje og totaler. Låst grossist i `materials.overrides[key].supplier` / `ExtraMaterial.supplier`. Linjer uden EL-nr.: `price` på override/extra.
   - Varelinks/EAN: `PriceItem.links/ean` (med EL-nr.) eller `override.links/ean` (uden). `openTarget` vælger gemt link → EL-nr. → EAN → betegnelse; `parsePastedRefs` finder link (grossist ud fra domæne), EAN og EL-nr./LM-nr. i indsat tekst.
   - Sider: `PricesPage.tsx` (+ `PriceImportDialog.tsx`), priser i `MaterialsPage.tsx`.
+- `src/board/`: tavledesign (v0.9). `Project.boards` (BoardDesign: items på skinner med row/pos/width/poles og kobling til gruppe/RCD/PSU/Shelly, wires klemme→klemme eller kant, busbars, stil, kanaler).
+  - `catalog.ts`: bredder (17,5 mm-moduler), polernes funktion (`poleKind`), lederfarver, navne (`itemLabel` følger projektet).
+  - `layout.ts`: geometri (skinner, mellemrum/"gaps", sidebaner, klemmer), `routeAll` (lige, bue, bundt med parallelle baner og runde hjørner, kanal), `dragCorner` (knækpunkter; vinkelrette stile holdes vinkelrette), `ductRects`.
+  - `autoplace.ts`: `newBoard`, `projectBlocks`/`packBlocks`, `addMissing`, `orphanItems`, `canPlace`, `suggestWiring` (forsyning, RCD-blokke med kamskinne, N-skinner, afgange "Gr. N", PSU).
+  - `heat.ts`: tab pr. pol × poler × (I/In)², PSU-tab ud fra virkningsgrad, ledere I²R (strøm = mindste af endernes), ΔT = P/(k·A_eff). Tabeller 'tavle-effekttab' (BL) og 'tavle-varme' (BH).
+  - `BoardSvg.tsx` tegner tavlen (skærm og udskrift); siden er `pages/BoardDesignPage.tsx` med egen fortryd-genvej.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

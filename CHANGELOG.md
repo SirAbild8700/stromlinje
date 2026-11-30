@@ -1,5 +1,21 @@
 # Ændringer
 
+## 0.9.0 – tavledesign
+
+- **Ny side Tavledesign:** byg tavlen op med DIN-skinner og komponenter i deres rigtige bredde (moduler á 17,5 mm).
+  - Fri størrelse: rækker, moduler pr. række, rækkeafstand, dybde, plast/metal, påvæg/indbygget, max effekttab fra databladet og omgivelsestemperatur.
+  - Komponenterne hentes fra projektet og placeres automatisk: hovedafbryder, fejlstrømsafbrydere med deres automatsikringer, kombiafbrydere, 24 V-forsyninger og Shelly Pro-moduler, plus nul- og jordskinner. Træk dem rundt langs skinnerne (de kan ikke overlappe).
+  - Tilføj selv fx stikkontakt til DIN-skinne, overspændingsbeskyttelse, klemrække eller blindmoduler. "Tilføj manglende" henter nye grupper fra projektet.
+  - Plads: brugte og ledige moduler og reserve i procent.
+- **Ledere i tavlen:**
+  - "Foreslå ledninger" tegner forsyning ind, hovedafbryder → fejlstrømsafbrydere, kamskinner, nul og jord til skinnerne, afgange for hver gruppe og 24 V ud.
+  - Tegn selv ledere fra klemme til klemme (eller ind/ud ved kanten) og kamskinner.
+  - Fire føringsstile: vinkelrette bundter (parallelle baner med runde bukninger), kabelkanaler, buede ledere og lige linjer – for hele tavlen eller pr. leder.
+  - Træk i knækpunkterne for at ændre føringen. Farver efter funktion (L1 brun, L2 sort, L3 grå, N blå, PE gul/grøn, DC rød/sort) og tykkelse efter tværsnit.
+- **Varme (vejledende):** effekttab fra komponenterne (skaleret med belastningen) og lederne (I²R) sammenlignet med tavlens max, og temperaturstigningen inde i tavlen ud fra størrelse, materiale og montage. Advarsel over 40 °C. Værdierne kan rettes under Tabelværdier.
+- **Materialeliste:** tavlen, installationsledning i tavlen efter farve og tværsnit, kamskinner, nul-/jordskinner, kabelkanal og de komponenter, der er tilføjet i tavledesigneren.
+- **Udskriv tavletegning** som PDF.
+
 ## 0.8.1 – knapper til grossisterne
 
 - **LM / Solar / Dahl-knapper på hver linje i materialelisten.** De åbner varen i din almindelige browser, hvor du er logget ind og ser dine egne priser. Knappen bruger:

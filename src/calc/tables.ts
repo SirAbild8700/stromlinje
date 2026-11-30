@@ -254,7 +254,55 @@ export const LV_IZ_CS = [0.14, 0.25, 0.34, 0.5, 0.75, 1, 1.5, 2.5];
 
 export const LV = { rho: 0, maxDropPct: 1, loadWarnPct: 2, nearMm: 3, nearLenMm: 4 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ];
+/** Tavledesign: effekttab pr. komponent (vejledende – tjek databladet). */
+const BOARD_LOSS: NumTable = {
+  id: 'tavle-effekttab',
+  title: 'Tavle: effekttab pr. komponent',
+  source: 'Egne vejledende værdier ud fra typiske datablade. Brug producentens effekttab (W pr. pol ved mærkestrøm), hvor det kendes.',
+  description: 'Tab pr. pol ved mærkestrøm skaleres med (I/In)². Faste tab gælder pr. komponent.',
+  rowLabel: 'Komponent',
+  rows: [
+    'Automatsikring (MCB), W pr. pol ved In',
+    'Kombiafbryder (RCBO), W pr. pol ved In',
+    'Fejlstrømsafbryder (RCD), W pr. pol ved In',
+    'Hovedafbryder, W pr. pol ved In',
+    'Smarthome-modul (fast, W)',
+    'Overspændingsbeskyttelse (fast, W)',
+    'Stikkontakt til DIN-skinne (fast, W)',
+    'Andet (fast, W)',
+    'Strømforsyning: tomgangstab (W)',
+  ],
+  cols: ['W'],
+  values: [[2.5], [3], [2], [2], [1.5], [0.3], [0.5], [1], [1]],
+  unit: 'W',
+};
+
+/** Tavledesign: varmeafgivelse (forenklet metode: ΔT = P / (k · A_eff)). */
+const BOARD_HEAT: NumTable = {
+  id: 'tavle-varme',
+  title: 'Tavle: varmeafgivelse',
+  source: 'Forenklet beregning efter samme princip som IEC TR 60890 (k · effektiv overflade). Vejledende – tavleproducentens data går forud.',
+  description: 'Overfladefaktorerne siger, hvor meget hver flade tæller ved påvægsmontage. Ved indbygning tæller kun fronten.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Varmeovergang, plastkapsling (W/m²·K)',
+    'Varmeovergang, metalkapsling (W/m²·K)',
+    'Belastningsgrad, når Ib ikke kendes (0–1)',
+    'Grænse for temperatur inde i tavlen (°C)',
+    'Overfladefaktor: front',
+    'Overfladefaktor: sider',
+    'Overfladefaktor: top',
+    'Overfladefaktor: bund',
+    'Resistivitet Cu i tavlen (Ω·mm²/m), ca. 40 °C',
+  ],
+  cols: ['Værdi'],
+  values: [[3.5], [5.5], [0.6], [40], [0.9], [0.9], [1.4], [0.5], [0.0195]],
+};
+
+export const BL = { mcb: 0, rcbo: 1, rcd: 2, main: 3, smart: 4, surge: 5, socket: 6, other: 7, psuIdle: 8 } as const;
+export const BH = { kPlast: 0, kMetal: 1, rdf: 2, limitC: 3, fFront: 4, fSide: 5, fTop: 6, fBottom: 7, rho: 8 } as const;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT];
 
 export const PARAM = {
   rhoCuVd: 0,
