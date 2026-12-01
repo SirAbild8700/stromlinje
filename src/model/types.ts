@@ -522,6 +522,42 @@ export interface Device {
   roofMount?: RoofMount;
   /** Sidder ved inventaret (fx over bordpladen); højden følger inventaret (v0.15). */
   furniturePlace?: FurniturePlace;
+  /** Ledernes forbindelser i symbolet, rettet i hånden (v0.16). Mangler: forbindes automatisk. */
+  wiring?: DeviceWiring;
+  /** Afbryder: lamper/udtag, den styrer (udgang 1). Mangler: udledes automatisk. */
+  controls?: Id[];
+  /** Krone-/serieafbryder: lamper på udgang 2. */
+  controls2?: Id[];
+}
+
+/** Hvor en lederende er forbundet i symbolet: 'T:<klemme>', 'J:<samleklemme>', 'M:<modul>:<klemme>' eller 'X' (isoleret/reserve). */
+export interface WireEnd {
+  cableId: Id;
+  core: number;
+  to: string;
+}
+
+export interface WireJunction {
+  id: Id;
+  label: string;
+}
+
+export interface DeviceWiring {
+  ends: WireEnd[];
+  junctions: WireJunction[];
+  /** Lus/forbindelser i dåsen mellem to klemmer (fx Shelly-udgang → lampens L). */
+  bridges?: [string, string][];
+}
+
+export type CoreColor = 'brun' | 'blå' | 'gulgrøn' | 'sort' | 'grå' | 'hvid' | 'rød' | 'orange';
+
+/** En leder i et kabel (farve, evt. ommærkning, reserve). */
+export interface CableCore {
+  color: CoreColor;
+  /** Ommærket (tape) til denne farve, fx blå brugt som tilbageleder → 'brun'. */
+  mark?: CoreColor;
+  /** Ubrugt leder, isoleret i begge ender. */
+  spare?: boolean;
 }
 
 export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
@@ -682,6 +718,8 @@ export interface Cable {
   fastening: CableFastening;
   /** Kabelkanal/installationsrør (v0.14). */
   containment?: CableContainment;
+  /** Ledernes farver og ommærkning, rettet i hånden (v0.16). Mangler: standardfarver. */
+  cores?: CableCore[];
   /** Lodret tillæg i alt (mm). Hvis undefined: projektets standard pr. ende. */
   verticalAllowanceMm?: number;
   /** Fast længde i meter, der overstyrer beregningen. */

@@ -44,6 +44,8 @@ export interface SceneState {
   roof: 'vis' | 'gennemsigtig' | 'skjul';
   trusses: boolean;
   roofTrim: boolean;
+  /** Tændte lamper i simuleringen. */
+  lit: Set<string>;
   bathZones: Map<string, BathZone[]>;
 }
 
@@ -217,7 +219,8 @@ export class Scene3D {
         const asm = assembly3dFor(d, sheet, issues);
         const sig = asm && asm !== 'member' ? JSON.stringify(asm) : asm;
         const inFurn = !!sheet.furniture?.length && !getSymbol(d.symbolId).wallMounted && runsContaining(sheet, d).length > 0;
-        put(`d:${d.id}`, [d, settings, elev, g, col, sig, inFurn], () => buildDevice(d, settings, elev, col, this.mats, sid, asm, inFurn));
+        const isLit = state.lit.has(d.id);
+        put(`d:${d.id}`, [d, settings, elev, g, col, sig, inFurn, isLit], () => buildDevice(d, settings, elev, col, this.mats, sid, asm, inFurn, isLit));
       }
       if (state.zones)
         for (const z of state.bathZones.get(sheet.id) ?? []) {

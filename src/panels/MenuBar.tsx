@@ -192,6 +192,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: 'tegning', label: 'Tegning' },
   { id: 'tavle', label: 'Tavle' },
   { id: 'tavledesign', label: 'Tavledesign' },
+  { id: 'stroemveje', label: 'Strømveje' },
   { id: 'materialer', label: 'Materialeliste' },
   { id: 'priser', label: 'Priser' },
   { id: 'regler', label: 'Regeltjek' },

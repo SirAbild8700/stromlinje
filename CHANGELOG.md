@@ -1,5 +1,36 @@
 # Ændringer
 
+## 0.16.0 – ledere, forbindelser og simuleret strøm
+
+- **Lederne i hvert kabel:** kablerne har nu deres ledere med farver (3G: brun, blå, gul/grøn; 4G: brun, sort, grå, gul/grøn; 5G med blå). Ledere kan ommærkes (fx blå brugt som tilbageleder → brun) og markeres som reserve.
+- **Automatisk forbindelse:** programmet forbinder alle ledere og retter sig efter, hvilke lamper hver afbryder styrer (lamper i samme rum, ellers den nærmeste – kan vælges under "Afbryderen styrer").
+  - Fase, nul og jord føres videre gennem stikkontakter og dåser.
+  - Afbryderen sættes i fasen, og der føres tilbageleder til lampen. Ved afbryderben ommærkes den blå automatisk.
+  - Korrespondance og kryds får trappeledere.
+  - Krone/serieafbryder har to udgange. 2-polet afbryder, lysdæmper og PIR understøttes.
+  - Shelly bag afbryderen tilsluttes med L, N, indgang og udgang.
+  - Har kablet for få ledere (fx 3-leder til en korrespondance), får du besked.
+- **Forbindelsesvindue (Egenskaber → "Forbind ledere…"):** se ind i dåsen.
+  - Hver leder vælges til en klemme, en samleklemme eller "isoleret (reserve)".
+  - Du kan lave lus mellem klemmer, ommærke ledere og tilføje eller fjerne samleklemmer.
+  - Rettelser gemmes på symbolet. "Forbind automatisk" går tilbage til programmets forslag.
+- **Ny side Strømveje:**
+  - skema pr. gruppe (eller alle) med tavlens gruppeklemmer, alle symboler med klemmer og samleklemmer, og hver leder i sin farve
+  - liste over fejl med "Vis"
+  - Klik på et symbol for at åbne forbindelsesvinduet.
+- **Simuleret strøm ("Sæt strøm på" på Strømveje eller "Strøm" nederst på tegningen):**
+  - Tryk på afbryderne i skemaet, på tegningen eller i 3D. Lamperne lyser (gul glorie i 2D og 3D), og ledere med fase lyser rødt i skemaet.
+  - Sikringerne kan slås fra og til.
+  - Stikkontakter viser status: grøn = spænding og jord, rød = mangler jord, orange = fase og nul byttet om.
+  - Kortslutning (fase mod nul eller mellem faser) slår sikringen fra. Jordfejl og nul forbundet med jord efter tavlen slår fejlstrømsafbryderen fra. Tavlen viser "UDLØST" med årsagen.
+- **Tjek af forbindelserne** (på Strømveje og i Regeltjek → "Ledere og forbindelser"):
+  - løse ledere og kabelender uden symbol
+  - klemmer uden leder, fx manglende jord i stikkontakten
+  - gul/grøn brugt som andet end jord, blå med fase uden ommærkning, brun/sort brugt som nul
+  - afbryder, der bryder nullen i stedet for fasen
+  - nul fra en anden gruppe, grupper forbundet sammen
+  - Shelly uden nul, for få ledere i kablet
+
 ## 0.15.0 – inventar: køkken, bad og skabe
 
 - **Nyt værktøj Inventar (I):**

@@ -39,6 +39,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
   - Mangler der en del (fx ramme), bliver komponenten rød i 3D, får et rødt mærke i 2D og en advarsel i regeltjekket. Delene kommer med i materialelisten.
 - **Saddeltag med gitterspær** lagt automatisk over ydervæggene: dåser på spærene (underflange eller skråspær) og spots, lamper og sensorer i udhænget, alt med den rigtige højde – også i 3D.
 - **Inventar:** køkkenskabe med bordplade, overskabe, højskabe, køkkenø, vaskeskab, spejlskab og frie skabe – i rækker eller modul for modul, med hvidevarer og vist i 3D. Stikkontakter over bordpladen følger bordhøjden, "Foreslå el" placerer stik til hvidevarer og over bordpladen, og regeltjekket tæller stikkene ved bordpladen.
+- **Ledere og simuleret strøm:** alle ledere forbindes automatisk (fase, nul, jord, tilbageledere, trappeledere, Shelly) og kan rettes pr. dåse i et forbindelsesvindue. Siden Strømveje viser skemaet pr. gruppe. Med strøm på kan du trykke på afbryderne og se lamperne lyse – kortslutning, jordfejl, løse ledere, forkerte farver og afbryder i nullen bliver fundet.
 - **Flere ark** (etager/bygninger), tekst og mål.
 - **Redigering:** fortryd/gentag, kopiér/sæt ind, flyt, drej og markér med træk.
 - **Gem løbende:** ikke-gemt arbejde gemmes jævnligt, så det kan gendannes efter et nedbrud.

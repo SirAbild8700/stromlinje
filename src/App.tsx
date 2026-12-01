@@ -10,7 +10,9 @@ import { BoardDesignPage } from './pages/BoardDesignPage';
 import { PricesPage } from './pages/PricesPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
+import { CircuitsPage } from './pages/CircuitsPage';
 import { HelpDialog } from './panels/HelpDialog';
+import { WiringDialog } from './panels/WiringDialog';
 import { MenuBar } from './panels/MenuBar';
 import { RightPanel } from './panels/RightPanel';
 import { PlanRoomDialog } from './panels/PlanRoomDialog';
@@ -136,6 +138,11 @@ export function App() {
           <RulesPage />
         </div>
       )}
+      {section === 'stroemveje' && (
+        <div className="main page-wrap">
+          <CircuitsPage />
+        </div>
+      )}
       {section === 'tabeller' && (
         <div className="main page-wrap">
           <TablesPage />
@@ -163,6 +170,7 @@ export function App() {
       <PlanRoomDialog />
       <DialogHost />
       <HelpDialog />
+      <WiringDialog />
       <PrintDialog />
       <PrintHost />
     </div>

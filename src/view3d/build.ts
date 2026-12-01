@@ -93,6 +93,24 @@ export function setTextureReadyCallback(cb: (() => void) | null) {
   onTextureReady = cb;
 }
 
+let glowTex: THREE.Texture | null = null;
+/** Gul glorie til tændte lamper. */
+export function glowTexture(): THREE.Texture {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  const gr = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,240,160,1)');
+  gr.addColorStop(0.35, 'rgba(255,210,60,0.75)');
+  gr.addColorStop(1, 'rgba(255,200,0,0)');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+
 export function symbolTexture(symbolId: string, color: string): THREE.Texture {
   return svgTexture(`sym:${symbolId}:${color}`, symbolSvgString(symbolId, color, 128), 128);
 }
@@ -303,6 +321,7 @@ export function buildDevice(
   sheetId: string,
   asm: DeviceAssembly3D = null,
   inFurniture = false,
+  lit = false,
 ): THREE.Object3D {
   const g = new THREE.Group();
   const sym = getSymbol(d.symbolId);
@@ -377,6 +396,17 @@ export function buildDevice(
     g.add(body, edges);
     iconPos = base.clone().add(new THREE.Vector3(0, atCeiling ? -0.2 : 0.45, 0));
     if (d.roofMount === 'udhæng') iconScale = 0.2;
+  }
+  if (lit) {
+    // Simuleret strøm: lampen lyser
+    const gm = new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    gm.userData.owned = true;
+    const glow = new THREE.Sprite(gm);
+    glow.scale.set(0.7, 0.7, 1);
+    glow.position.copy(base);
+    glow.renderOrder = 7;
+    glow.raycast = () => {};
+    g.add(glow);
   }
   const smat = new THREE.SpriteMaterial({ map: symbolTexture(d.symbolId, color), transparent: true, depthTest: true });
   smat.userData.owned = true;

@@ -1,3 +1,4 @@
+import { isSwitchProfile, profileOf } from '../../wiring/terminals';
 import { memo, useMemo } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
@@ -267,9 +268,35 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
   const psu = d.dcSupplyId ? ctx.dcSupplies?.get(d.dcSupplyId) : undefined;
   const tag = [psu?.name ?? group?.number, d.label].filter(Boolean).join(' · ');
   const ts = size * 0.4;
+  const sim = ctx.mode === 'screen' && !color ? ctx.sim : undefined;
+  const lit = sim?.lamps.get(d.id);
+  const sock = sim?.sockets.get(d.id);
   return (
     <g>
+      {lit && <circle cx={d.x} cy={d.y} r={size * 0.75} fill="#ffd400" fillOpacity={0.45} stroke="#f0b400" strokeWidth={sw(ctx, size * 0.02, 1)} data-lit={d.id} />}
       <SymbolGlyph symbolId={d.symbolId} x={d.x} y={d.y} rotationDeg={d.rotationDeg} mirrored={d.mirrored} size={size} color={stroke} strokeUnit={unit} />
+      {sock && (
+        <circle
+          cx={d.x - size * 0.45}
+          cy={d.y - size * 0.45}
+          r={size * 0.12}
+          fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#c5cad2'}
+          stroke="#fff"
+          strokeWidth={sw(ctx, size * 0.02, 1)}
+        >
+          <title>{sock.swapped ? 'Fase og nul byttet om' : sock.live ? (sock.pe ? 'Spænding – OK' : 'Spænding, men ingen jord') : 'Ingen spænding'}</title>
+        </circle>
+      )}
+      {sim && sim.switches !== undefined && isSwitchProfile(profileOf(d)) && (
+        <text x={d.x} y={d.y + size * 0.85} fontSize={size * 0.32} textAnchor="middle" fontWeight={700} fill={(sim.switches[d.id] ?? 0) ? '#2e9a4b' : '#6b7280'} style={FONT}>
+          {profileOf(d) === 'korr' || profileOf(d) === 'kryds' ? ((sim.switches[d.id] ?? 0) ? 'B' : 'A') : (sim.switches[d.id] ?? 0) ? 'TIL' : 'FRA'}
+        </text>
+      )}
+      {sim?.tripped && profileOf(d) === 'board' && (
+        <text x={d.x} y={d.y - size * 0.75} fontSize={size * 0.32} textAnchor="middle" fontWeight={800} fill="#e11d1d" style={FONT}>
+          UDLØST
+        </text>
+      )}
       {tag && !color && (
         <text x={d.x + size * 0.45} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} style={FONT}>
           {tag}

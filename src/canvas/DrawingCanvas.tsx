@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sheetAssemblyIssues } from '../assembly/check';
+import { useSimulation } from '../wiring/useWiring';
 import { sheetContentBounds } from '../model/ops';
 import { findSheet, useProject } from '../store/projectStore';
 import { useEditor, type Viewport } from '../store/editorStore';
@@ -192,6 +193,8 @@ export function DrawingCanvas() {
     controller.doubleClick(p);
   };
 
+  const { sim } = useSimulation(sheet?.id);
+  const simSwitches = useEditor((s) => s.sim.switches);
   const ctx: RenderCtx = useMemo(
     () => ({
       mode: 'screen',
@@ -200,11 +203,12 @@ export function DrawingCanvas() {
       groups: new Map(project.groups.map((g) => [g.id, g])),
       dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
       assemblyIssues: sheet ? sheetAssemblyIssues(sheet) : undefined,
+      sim: sim ? { lamps: sim.lamps, sockets: sim.sockets, switches: simSwitches, tripped: sim.tripped.size > 0 } : undefined,
       colorByGroup,
       showCableLabels,
       showWallLengths,
     }),
-    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths],
+    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths, sim, simSwitches],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

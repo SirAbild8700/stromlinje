@@ -19,6 +19,8 @@ import { standardKit } from '../assembly/catalog';
 import { roofGeom, snapToTruss, soffitHeightAt, trussMountHeight, zoneAt } from '../roof/geometry';
 import { FURNITURE_KINDS, newRun, PLACE_LABEL, splitModules } from '../furniture/catalog';
 import { RI, tablesFrom, useTables } from '../calc/tables';
+import { isSwitchProfile, profileOf } from '../wiring/terminals';
+import { toggleSwitch } from '../wiring/useWiring';
 import { furnitureHeight, placeOptions, runEnds, snapRunToWall } from '../furniture/geometry';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
@@ -512,6 +514,15 @@ export class ToolController {
     const sheet = this.sheet;
     if (!sheet) return;
     const ed = this.ed;
+    // Simuleret strøm: klik på en afbryder skifter den
+    if (ed.sim.on && !e.shift) {
+      const hit = hitTest(sheet, e.world, this.hitOpts());
+      const d = hit?.kind === 'device' ? sheet.devices.find((x) => x.id === hit.id) : undefined;
+      if (d && isSwitchProfile(profileOf(d))) {
+        toggleSwitch(d.id, profileOf(d) === 'krone');
+        return;
+      }
+    }
     // Håndtag på enkelt valgt element.
     const handles = handlesForSelection(sheet, ed.selection);
     const h = hitHandle(handles, e.world, 7 / this.api.zoom());

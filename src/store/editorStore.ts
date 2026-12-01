@@ -31,7 +31,7 @@ export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'materialer' | 'priser' | 'regler' | 'tabeller';
+export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'regler' | 'tabeller';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */
@@ -93,6 +93,10 @@ interface EditorState {
   activeDcSupplyId: string | null;
   /** Nye symboler (ikke vægmonterede) inde i huset under et tag: i rummet eller på spærene. */
   roofPlace: 'rum' | 'underflange' | 'overflange';
+  /** Simuleret strøm: afbrydernes stilling og slåede sikringer (v0.16). */
+  sim: { on: boolean; switches: Record<string, number>; mcbOff: string[] };
+  /** Forbindelsesvinduet er åbent for dette symbol. */
+  wiringDeviceId: string | null;
   /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
   furnitureKind: FurnitureKind;
   furnitureMode: 'række' | 'modul';
@@ -156,6 +160,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   smartPick: null,
   activeDcSupplyId: null,
   roofPlace: 'rum',
+  sim: { on: false, switches: {}, mcbOff: [] },
+  wiringDeviceId: null,
   furnitureKind: 'underskab',
   furnitureMode: 'række',
   furnitureModuleMm: 600,

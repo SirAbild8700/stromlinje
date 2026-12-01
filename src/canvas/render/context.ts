@@ -11,6 +11,13 @@ export interface RenderCtx {
   dcSupplies?: Map<string, DcSupply>;
   /** Komponenter, der mangler dele (vises med rødt mærke på skærmen). */
   assemblyIssues?: Map<string, { level: string; message: string }[]>;
+  /** Simuleret strøm (kun på skærmen). */
+  sim?: {
+    lamps: Map<string, boolean>;
+    sockets: Map<string, { live: boolean; swapped: boolean; pe: boolean }>;
+    switches: Record<string, number>;
+    tripped: boolean;
+  };
   colorByGroup: boolean;
   showCableLabels: boolean;
   showWallLengths?: boolean;

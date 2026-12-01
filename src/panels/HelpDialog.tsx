@@ -101,6 +101,11 @@ export function HelpDialog() {
                 modulerne (skuffer, opvasker, vask, kogeplade, ovn …) under Egenskaber, og tryk "Foreslå el". Stikkontakter over bordpladen følger
                 bordhøjden, og regeltjekket tæller stikkene ved bordpladen.
               </li>
+              <li>
+                Ledere og strøm: programmet forbinder lederne automatisk. Vælg et symbol og tryk "Forbind ledere…" for at se ind i dåsen og rette
+                forbindelserne. Under Strømveje ses skemaet; tryk "Sæt strøm på" (eller "Strøm" nederst på tegningen), og klik på afbryderne for at se
+                lamperne lyse. Kortslutninger, jordfejl og løse eller forkerte ledere vises med det samme.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

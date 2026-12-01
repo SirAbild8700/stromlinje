@@ -12,6 +12,7 @@ export function StatusBar() {
   const msg = useEditor((s) => s.statusMessage);
   const set = useEditor((s) => s.set);
   const toggleLayer = useEditor((s) => s.toggleLayer);
+  const simOn = useEditor((s) => s.sim.on);
   const roofLayer = useEditor((s) => s.layers.roof);
   const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   // Omtrentlig målestok på skærmen ved 96 dpi: 1 skærm-mm = 96/25,4 px = (96/25,4)/zoom verdens-mm.
@@ -31,6 +32,14 @@ export function StatusBar() {
         </button>
         <button className={'toggle' + (ortho ? ' on' : '')} onClick={() => set({ ortho: !ortho })} title="Ortogonal – kun vandret/lodret (F8)">
           Ortogonal
+        </button>
+        <button
+          className={'toggle' + (simOn ? ' on sim-on' : '')}
+          onClick={() => set({ sim: { ...useEditor.getState().sim, on: !simOn } })}
+          title="Simuleret strøm: tryk på afbryderne på tegningen og se lamperne lyse (Strømveje viser skemaet)"
+          data-testid="sim-status-toggle"
+        >
+          {simOn ? 'Strøm på ⚡' : 'Strøm'}
         </button>
         {hasRoof && (
           <button

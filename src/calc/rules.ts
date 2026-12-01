@@ -12,6 +12,9 @@ import { calcAllDc, isLowVoltageSymbol, parallelLengthMm } from './dc';
 import { hasAssembly } from '../assembly/catalog';
 import { assemblyIssues } from '../assembly/check';
 import { LV, RI, RT } from './tables';
+import { planWiring } from '../wiring/auto';
+import { simulate } from '../wiring/simulate';
+import { isPowerCable } from '../wiring/terminals';
 import { hasWorktop, runFrame, runLength, runPoint, runsAtDevice, worktopTop } from '../furniture/geometry';
 import { CONTENT_LABEL, isAppliance } from '../furniture/catalog';
 import { maxOf, PHASES, supplyLoad } from './supply';
@@ -35,7 +38,8 @@ export type RuleArea =
   | 'Smarthome'
   | 'Lavvolt (SELV/PELV)'
   | 'Komponenter'
-  | 'Tag og udhæng';
+  | 'Tag og udhæng'
+  | 'Ledere og forbindelser';
 
 export const RULE_AREAS: RuleArea[] = [
   'Beskyttelse og RCD',
@@ -49,6 +53,7 @@ export const RULE_AREAS: RuleArea[] = [
   'Lavvolt (SELV/PELV)',
   'Komponenter',
   'Tag og udhæng',
+  'Ledere og forbindelser',
 ];
 
 export interface RuleDef {
@@ -255,6 +260,14 @@ const RULES: RuleDef[] = [
     ref: 'Producentens montagevejledning; BEK 1082 § 18, stk. 2',
     about:
       'Stikkontakter, afbrydere og udtag skal monteres med alle dele: indsats, tangent/knap (afbrydere), ramme og underlag/dåse. Uden ramme er indsatsens dele ikke dækket. Rammen skal passe til indsatserne – ledig plads lukkes med blindafdækning.',
+  },
+  {
+    id: 'wiring',
+    area: 'Ledere og forbindelser',
+    title: 'Lederne er forbundet rigtigt',
+    ref: 'BEK 1082 §§ 23 og 37; DS/HD 60364-5-51, 514.3 (farver og mærkning); DS/HD 60364-5-53, 530.3 (afbryder i fasen)',
+    about:
+      'Alle ledere skal være forbundet eller isoleret som reserve. Gul/grøn må kun bruges som beskyttelsesleder, blå er forbeholdt nul (brugt som andet skal den ommærkes). Afbrydere til lys skal bryde fasen, ikke nullen. Hver gruppe har sin egen nul, og stikkontakter skal have jord og rigtig polaritet. Tjekket bruger lederne, som de er forbundet (automatisk eller rettet i hånden), med alle afbrydere slået fra.',
   },
   {
     id: 'roof-outdoor',
@@ -1266,6 +1279,27 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     if (without.length) f.push({ level: 'info', items: without, message: `${without.length} symbol(er) har ingen dele angivet – vælg dem og tryk "Brug standardsæt".` });
     if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel'))
       f.unshift({ level: 'ok', items: [], message: `${relevant.length - without.length} komponent(er) har indsats, ramme og underlag.` });
+    return f;
+  });
+
+  // --- Ledere og forbindelser ------------------------------------------------------------
+  run('wiring', () => {
+    const f: Finding[] = [];
+    let any = false;
+    for (const s of project.sheets) {
+      if (!s.cables.some((c) => isPowerCable(c))) continue;
+      any = true;
+      const plan = planWiring(project, s);
+      const sim = simulate(project, s, plan, { switches: {}, mcbOff: [] });
+      for (const x of sim.issues)
+        f.push({
+          level: x.level,
+          items: [...(x.deviceIds ?? []).map((id) => dev(s, s.devices.find((d) => d.id === id)!)).filter((i) => i.ref.id), ...(x.cableIds ?? []).map((id) => ({ sheetId: s.id, ref: { kind: 'cable' as const, id } }))],
+          message: x.message,
+        });
+    }
+    if (!any) return { na: 'Ingen 230 V-kabler endnu.' };
+    if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel')) f.unshift({ level: 'ok', items: [], message: 'Ingen løse eller forkert forbundne ledere fundet.' });
     return f;
   });
 

@@ -6,6 +6,9 @@ import { useEditor } from '../store/editorStore';
 import { tablesFrom, useTables } from '../calc/tables';
 import { bathZones } from '../calc/zones';
 import { Scene3D, type SceneState } from './Scene3D';
+import { simulate } from '../wiring/simulate';
+import { toggleSwitch, wiringPlanFor } from '../wiring/useWiring';
+import { isSwitchProfile, profileOf } from '../wiring/terminals';
 
 export default function View3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -24,6 +27,15 @@ export default function View3D() {
       scene = new Scene3D(canvas, {
         select: (pick, additive) => {
           const ed = useEditor.getState();
+          // Simuleret strøm: klik på en afbryder skifter den
+          if (pick && pick.kind === 'device' && ed.sim.on) {
+            const sh = useProject.getState().project.sheets.find((x) => x.id === pick.sheetId);
+            const dv = sh?.devices.find((x) => x.id === pick.id);
+            if (dv && isSwitchProfile(profileOf(dv))) {
+              toggleSwitch(dv.id, profileOf(dv) === 'krone');
+              return;
+            }
+          }
           if (!pick) {
             if (!additive) ed.clearSelection();
             return;
@@ -55,8 +67,15 @@ export default function View3D() {
       const ed = useEditor.getState();
       const project = useProject.getState().project;
       const T = tablesFrom(useTables.getState());
+      const lit = new Set<string>();
+      if (ed.sim.on)
+        for (const sh of project.sheets) {
+          const r = simulate(project, sh, wiringPlanFor(project, sh), { switches: ed.sim.switches, mcbOff: ed.sim.mcbOff });
+          for (const [id, on] of r.lamps) if (on) lit.add(id);
+        }
       return {
         project,
+        lit,
         bathZones: new Map(project.sheets.map((sh) => [sh.id, bathZones(project, sh, T)])),
         activeSheetId: ed.activeSheetId,
         selection: ed.selection,
@@ -82,6 +101,7 @@ export default function View3D() {
         (s.selection !== p.selection ||
           s.activeSheetId !== p.activeSheetId ||
           s.view3d !== p.view3d ||
+          s.sim !== p.sim ||
           s.colorByGroup !== p.colorByGroup) &&
         schedule(),
     );

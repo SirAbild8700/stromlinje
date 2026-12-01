@@ -36,6 +36,7 @@ import { SYMBOL_CATEGORIES, SYMBOLS, getSymbol } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 import { SmartSection } from './SmartSection';
+import { SwitchControlsSection, WiringSection } from './WiringDialog';
 import { AssemblySection } from './AssemblySection';
 import { DeviceRoofSection, RoofSection } from './RoofSection';
 import { CableDiameterField, CableRouteSection, useDefaultSpacing } from './CableRouteSection';
@@ -324,6 +325,8 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
       <DeviceFurnitureSection items={items} sheet={sheet} />
       {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
       <AssemblySection items={items} sheet={sheet} />
+      {items.length === 1 && <SwitchControlsSection device={items[0]} sheet={sheet} />}
+      {items.length === 1 && <WiringSection device={items[0]} sheet={sheet} />}
       {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
       <Section title="Produkt (til materialeliste)">
         {items.every((d) => d.assembly) && <p className="muted small">Materialelisten bruger delene under Komponenter.</p>}
