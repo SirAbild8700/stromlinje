@@ -1,5 +1,31 @@
 # Ændringer
 
+## 0.15.0 – inventar: køkken, bad og skabe
+
+- **Nyt værktøj Inventar (I):**
+  - typer: underskabe med bordplade, overskabe, højskabe, køkkenø, vaskeskab og spejlskab til badet, og "Andet" (fri kasse, fx garderobe)
+  - **Række:** klik ved start og slut langs væggen. Rækken sætter sig med bagkanten mod væggen og deles i moduler à 60 cm (resten bliver et mindre modul eller en pasliste).
+  - **Modul:** ét klik pr. modul i valgfri bredde. Modulet sætter sig i forlængelse af de andre.
+  - Under Egenskaber rettes type, dybde, højder, bordplade og hvert moduls bredde og indhold: skuffer, låger, opvasker, ovn, mikro, kogeplade, vask, køleskab, fryser, emhætte, vaskemaskine, tørretumbler og pasliste.
+- **Tegning og 3D:**
+  - I 2D vises bordplade, moduler, vask og kogeplade. Overskabe og andre hængende skabe er stiplet.
+  - I 3D ses sokkel, korpus, fronter med greb, bordplade, vask med armatur, kogeplade, ovn/mikro i glas, køleskabslåger og spejlskab.
+  - Inventaret kan vælges, flyttes, drejes, kopieres og slettes som de andre elementer. Laget "Inventar" kan slås fra under Vis.
+- **El følger inventaret:**
+  - En stikkontakt på væggen bag bordpladen sætter sig automatisk over bordpladen (bordhøjde + 200 mm), og højden følger med, hvis bordet ændres.
+  - Andre placeringer kan vælges: under bordkanten, i underskabet, i overskabet, øverst i højskabet, under overskabet (lys) og oven på skabet – eller fri højde.
+- **Foreslå el:** på hver række foreslås:
+  - stikkontakter over den frie bordplade (ikke over kogeplade og vask), fordelt på køkkengrupperne
+  - stik til opvasker, ovn og køleskab i nabo-skabet eller øverst i højskabet, så de kan nås
+  - komfurudtag under kogepladen
+  - hvidevarernes symboler med effekt
+  - LED-lys under overskabene og stik i overskabet
+  - Du vælger selv, hvad der tilføjes.
+- **Regeltjek:**
+  - Køkkenkravet (§ 57, stk. 2) tæller nu kun stikkontakterne ved bordpladen, når der er tegnet en bordplade.
+  - Ny kontrol "Stikkontakter ved inventaret": advarsel ved stik lige over kogeplade/vask, bag en indbygget hvidevare, bag eller for tæt under et overskab, og oplysning om hvidevarer uden stik i nærheden.
+- Ny tabel "Inventar og el" under Tabelværdier (højde over bordpladen, afstande og forslagets tæthed).
+
 ## 0.14.0 – tag til/fra, zoner om brusevægge, kanal, rør og clips
 
 - **Tag til/fra:**

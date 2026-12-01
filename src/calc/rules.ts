@@ -11,7 +11,9 @@ import type { BuildingSettings, Cable, Device, Group, ItemRef, Project, Room, Sh
 import { calcAllDc, isLowVoltageSymbol, parallelLengthMm } from './dc';
 import { hasAssembly } from '../assembly/catalog';
 import { assemblyIssues } from '../assembly/check';
-import { LV, RT } from './tables';
+import { LV, RI, RT } from './tables';
+import { hasWorktop, runFrame, runLength, runPoint, runsAtDevice, worktopTop } from '../furniture/geometry';
+import { CONTENT_LABEL, isAppliance } from '../furniture/catalog';
 import { maxOf, PHASES, supplyLoad } from './supply';
 import { cableOuterDiameter, conduitFor, ductPlan, RF } from './routes';
 import { atticHeadroomAt, recessSpaceAt, roofGeom, soffitHeightAt, zoneAt as zoneAtRoof } from '../roof/geometry';
@@ -118,6 +120,14 @@ const RULES: RuleDef[] = [
     ref: 'DS/HD 60364-1, 311.1 (største belastning og samtidighed); netselskabets stikledningssikring',
     about:
       'Grupperne lægges sammen pr. fase med deres typiske belastning og sammenlignes med stikledningens sikring. Tallet "hvis alt kører maks." viser det værste tilfælde. En jævn fasefordeling giver mindre strøm i den mest belastede fase og i nullen.',
+  },
+  {
+    id: 'kitchen-furniture',
+    area: 'Grupper og stikkontakter',
+    title: 'Stikkontakter ved inventaret',
+    ref: 'Hvidevarernes installationsvejledning; DS/HD 60364-5-51, 512.2 (vand); BEK 1082 § 57, stk. 2',
+    about:
+      'Stikkontakter over bordpladen bør ikke sidde lige over kogepladen eller vasken. Stik til indbyggede hvidevarer skal kunne nås, når hvidevaren er sat ind (fx i nabo-skabet) – ellers kræver de fleste producenter en flerpolet afbryder. Stik over bordpladen skal kunne være under overskabene.',
   },
   {
     id: 'socket-fuse',
@@ -546,6 +556,74 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     return f;
   });
 
+  // Stikkontakter ved inventaret
+  run('kitchen-furniture', () => {
+    const P = (i: number) => T.get('inventar').values[i][0];
+    const keep = P(RI.keepAway);
+    const below = P(RI.belowWallCab);
+    const f: Finding[] = [];
+    let n = 0;
+    for (const s of project.sheets) {
+      if (!s.furniture?.length) continue;
+      for (const d of s.devices) {
+        if (!isSocket(d) && d.symbolId !== 'komfur') continue;
+        const here = runsAtDevice(s, d, project.settings);
+        if (!here.length) continue;
+        n++;
+        const name = d.label || getSymbol(d.symbolId).name;
+        const h = d.props.mountingHeightMm ?? 0;
+        const item = [dev(s, d)];
+        for (const { run, s: pos, module } of here) {
+          if (hasWorktop(run) && h >= worktopTop(run)) {
+            // Over bordpladen: ikke lige over kogeplade eller vask
+            const fr = runFrame(run);
+            run.modules.forEach((m, i) => {
+              if (m.content !== 'kogeplade' && m.content !== 'vask') return;
+              if (pos >= fr.starts[i] - keep && pos <= fr.starts[i] + m.widthMm + keep)
+                f.push({ level: 'advarsel', items: item, message: `${name} sidder over ${m.content === 'vask' ? 'vasken' : 'kogepladen'} – flyt den mindst ${keep} mm til siden.` });
+            });
+          }
+          if (run.kind === 'overskab' && h < run.bottomMm && h > run.bottomMm - below - 40 && d.furniturePlace === 'over-bord')
+            f.push({ level: 'advarsel', items: item, message: `${name} sidder kun ${Math.round(run.bottomMm - h)} mm under overskabet – mindst ${below} mm (stikket skal kunne bruges).` });
+          if (run.kind === 'overskab' && h >= run.bottomMm && h <= run.topMm && d.furniturePlace === 'over-bord')
+            f.push({ level: 'advarsel', items: item, message: `${name} sidder bag overskabet (${h} mm, overskabet starter ${run.bottomMm} mm).` });
+          // Bag en indbygget hvidevare
+          if (module >= 0 && h < (hasWorktop(run) ? run.topMm : run.topMm - 400)) {
+            const c = run.modules[module].content;
+            if (isAppliance(c) && c !== 'kogeplade' && d.symbolId !== 'komfur')
+              f.push({
+                level: 'advarsel',
+                items: item,
+                message: `${name} sidder bag hvidevaren (${CONTENT_LABEL[c].toLowerCase()}) i modul ${module + 1} – sæt den i nabo-skabet, så den kan nås (eller brug flerpolet afbryder).`,
+              });
+          }
+        }
+      }
+      // Hvidevarer uden stik/udtag i nærheden
+      for (const run of s.furniture) {
+        const fr = runFrame(run);
+        run.modules.forEach((m, i) => {
+          if (!isAppliance(m.content)) return;
+          const s0 = fr.starts[i] - 700;
+          const s1 = fr.starts[i] + m.widthMm + 700;
+          const near = s.devices.some((d) => {
+            if (!isSocket(d) && d.symbolId !== 'komfur') return false;
+            return runsAtDevice(s, d, project.settings).some((x) => x.run.id === run.id && x.s >= s0 && x.s <= s1);
+          });
+          if (!near)
+            f.push({
+              level: 'info',
+              items: [{ sheetId: s.id, ref: { kind: 'furniture', id: run.id } }],
+              message: `${CONTENT_LABEL[m.content]} i modul ${i + 1}: ingen stikkontakt/udtag i nærheden – brug "Foreslå el" på inventaret.`,
+            });
+        });
+      }
+    }
+    if (!n && !f.length) return { na: 'Ingen stikkontakter ved inventar.' };
+    if (!f.some((x) => x.level === 'advarsel' || x.level === 'fejl')) f.unshift({ level: 'ok', items: [], message: `${n} stikkontakter/udtag ved inventaret sidder fornuftigt.` });
+    return f;
+  });
+
   // Sikring foran stikkontakter
   run('socket-fuse', () => {
     const sockets = allDevices.filter(({ d }) => isSocket(d));
@@ -649,21 +727,29 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     const need = T.rule(RP.kitchenSockets);
     const needGroups = T.rule(RP.kitchenGroups);
     for (const { s, r } of kitchens) {
-      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id);
+      // Med bordplade i køkkenet tælles kun stik ved bordpladen (køkkenregionen).
+      const worktops = (s.furniture ?? []).filter((f) => hasWorktop(f) && f.kind !== 'vaskeskab' && pointInPolygon(runPoint(f, runLength(f) / 2, f.depthMm / 2), r.points));
+      const atWorktop = (d: Device) => {
+        const here = runsAtDevice(s, d, project.settings).map((x) => x.run);
+        return here.some((f) => worktops.includes(f)) && (d.props.mountingHeightMm ?? 0) >= Math.min(...worktops.map((f) => f.topMm));
+      };
+      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id && (!worktops.length || atWorktop(d)));
       const dbl = T.rule(RP.doubleSocketCount);
       const count = sockets.reduce((n, d) => n + (dbl > 1 ? (getSymbol(d.symbolId).defaults?.quantity ?? 1) : 1), 0);
       const grp = new Set(sockets.map((d) => d.groupId).filter(Boolean));
       const items = [{ sheetId: s.id, ref: { kind: 'room' as const, id: r.id } }, ...sockets.map((d) => dev(s, d))];
-      if (count < need) f.push({ level: 'fejl', items, message: `${r.name}: ${count} stikkontakter – mindst ${need} i køkkenregionen.` });
+      if (count < need)
+        f.push({ level: 'fejl', items, message: `${r.name}: ${count} stikkontakter${worktops.length ? ' ved bordpladen' : ''} – mindst ${need} i køkkenregionen.` });
       if (grp.size < needGroups)
         f.push({
           level: b.installation === 'ændring' ? 'advarsel' : 'fejl',
           items,
           message: `${r.name}: stikkontakterne er på ${grp.size} gruppe(r) – mindst ${needGroups}.${b.installation === 'ændring' ? ' Ved ændringer må op til to nye stikkontakter dog tilføjes uden fordeling (§ 66).' : ''}`,
         });
-      if (count >= need && grp.size >= needGroups) f.push({ level: 'ok', items, message: `${r.name}: ${count} stikkontakter på ${grp.size} grupper.` });
+      if (count >= need && grp.size >= needGroups)
+        f.push({ level: 'ok', items, message: `${r.name}: ${count} stikkontakter${worktops.length ? ' ved bordpladen' : ''} på ${grp.size} grupper.` });
+      if (!worktops.length) f.push({ level: 'info', items: [], message: `${r.name}: tegn bordpladen (Inventar), så tælles kun stikkontakterne ved bordpladen.` });
     }
-    f.push({ level: 'info', items: [], message: 'Tjek også, at stikkontakterne sidder, hvor brugsgenstandene skal bruges (ved bordpladen).' });
     return f;
   });
 

@@ -1947,3 +1947,37 @@ button.link {
   border-color: #f0c48a;
   background: #fff6ea;
 }
+
+/* Inventar */
+.furn-modules {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+.furn-modules td {
+  padding: 2px 3px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.furn-modules select {
+  max-width: 130px;
+}
+.furn-modules .nowrap {
+  white-space: nowrap;
+}
+.suggest-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suggest-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.suggest-list .muted {
+  padding-left: 22px;
+}

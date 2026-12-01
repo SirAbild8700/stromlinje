@@ -1,11 +1,12 @@
 import { dimensionGeometry } from '../model/dimension';
 import { normalizeRect } from '../model/geometry';
-import { idsOf, textBounds } from '../model/ops';
+import { furnitureCorners, idsOf, textBounds } from '../model/ops';
 import type { ItemRef, Sheet } from '../model/types';
 import { smartLinks } from '../smart/links';
 import { formatM, solutionFor } from '../plan/actions';
 import { openingGeometry } from '../model/walls';
 import { CableShape, DeviceShape, DimensionShape, OpeningShape, TextShape } from './render/Layers';
+import { RunShape } from './render/FurnitureLayer';
 import { SELECT, sw, useRenderCtx } from './render/context';
 import type { Handle, Preview } from './preview';
 
@@ -21,9 +22,24 @@ export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; 
   const texts = ids('text');
   const dims = ids('dimension');
   const openings = ids('opening');
+  const furn = ids('furniture');
   const size = ctx.settings.symbolSizeMm;
   return (
     <g pointerEvents="none">
+      {(sheet.furniture ?? [])
+        .filter((f) => furn.has(f.id))
+        .map((f) => (
+          <polygon
+            key={f.id}
+            points={furnitureCorners(f)
+              .map((p) => `${p.x},${p.y}`)
+              .join(' ')}
+            fill={SELECT}
+            fillOpacity={0.1}
+            stroke={SELECT}
+            strokeWidth={w}
+          />
+        ))}
       {sheet.rooms
         .filter((r) => rooms.has(r.id))
         .map((r) => (
@@ -161,6 +177,8 @@ export function PreviewOverlay({ preview }: { preview: Preview | null }) {
             );
           case 'dimension':
             return <DimensionShape key={i} dim={s.dim} color="#1d5fd1" />;
+          case 'furniture':
+            return <RunShape key={i} run={s.run} preview />;
           case 'label':
             return <Label key={i} at={s.at} text={s.text} z={z} />;
           case 'marker':

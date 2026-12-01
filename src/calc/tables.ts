@@ -386,7 +386,25 @@ const ROUTE_PARAMS: NumTable = {
   values: [[2], [500], [40], [600], [75], [3], [1500], [50]],
 };
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS];
+/** Inventar og el (v0.15). */
+const FURNITURE_PARAMS: NumTable = {
+  id: 'inventar',
+  title: 'Inventar og el',
+  source: 'Egne vejledende værdier – brug hvidevarernes installationsvejledning og egen praksis.',
+  description: 'Bruges til højden på stikkontakter over bordpladen, forslag til el ved inventaret og tjek af stik nær kogeplade og vask.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Stikkontakt over bordplade: højde over bordpladen (mm)',
+    'Forslag: én dobbelt stikkontakt pr. (mm) fri bordplade',
+    'Stik ikke over kogeplade/vask – afstand til siden (mm)',
+    'Stik over bordplade: mindste afstand op til overskab (mm)',
+  ],
+  cols: ['Værdi'],
+  values: [[200], [1200], [100], [100]],
+};
+export const RI = { overWorktop: 0, socketEvery: 1, keepAway: 2, belowWallCab: 3 } as const;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS];
 
 export const PARAM = {
   rhoCuVd: 0,

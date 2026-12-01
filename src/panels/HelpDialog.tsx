@@ -11,6 +11,7 @@ const KEYS: [string, string][] = [
   ['U', 'Rum – klik inde mellem væggene (eller tegn hjørnerne)'],
   ['P', 'Rumplan – rum ud fra indvendige mål (klik ved siden af et rum for at tilføje det næste)'],
   ['S', 'Symbol (vælg i paletten)'],
+  ['I', 'Inventar – klik start og slut langs væggen (række) eller ét klik pr. modul'],
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],
   ['M', 'Mål'],
@@ -94,6 +95,11 @@ export function HelpDialog() {
               <li>
                 Fastgørelse: vælg føringsvej og fastgørelse på kablet. Antal clips, meter kanal (med hjørner, T-stykker, endestykker og skruer), rør
                 med rørclips og kabelbakke med ophæng står ved kablet og kommer med i materialelisten.
+              </li>
+              <li>
+                Inventar (I): vælg fx "Underskabe med bordplade", og klik ved rækkens start og slut langs væggen – eller ét modul ad gangen. Ret
+                modulerne (skuffer, opvasker, vask, kogeplade, ovn …) under Egenskaber, og tryk "Foreslå el". Stikkontakter over bordpladen følger
+                bordhøjden, og regeltjekket tæller stikkene ved bordpladen.
               </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>

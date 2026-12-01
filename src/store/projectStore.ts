@@ -1,5 +1,17 @@
 import { produce, type Draft } from 'immer';
 import { syncAllRoofs } from '../roof/sync';
+import { syncFurnitureDevices } from '../furniture/geometry';
+import { RI, tablesFrom, useTables } from '../calc/tables';
+
+/** Symboler ved inventaret: højden følger inventaret. */
+function syncAllFurniture(d: Draft<Project>) {
+  let off: number | undefined;
+  for (const s of d.sheets) {
+    if (!s.furniture?.length && !s.devices.some((x) => x.furniturePlace)) continue;
+    off ??= tablesFrom(useTables.getState()).get('inventar').values[RI.overWorktop][0];
+    syncFurnitureDevices(s, d.settings, off);
+  }
+}
 import { create } from 'zustand';
 import { newProject } from '../model/defaults';
 import type { Project, Sheet } from '../model/types';
@@ -49,6 +61,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     const next = produce(project, (d) => {
       fn(d);
       syncAllRoofs(d);
+      syncAllFurniture(d);
     });
     if (next === project) return;
     set({
@@ -64,6 +77,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     const next = produce(project, (d) => {
       fn(d);
       syncAllRoofs(d);
+      syncAllFurniture(d);
     });
     if (next === project) return;
     set({ project: next });

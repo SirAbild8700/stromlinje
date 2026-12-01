@@ -32,6 +32,7 @@ const LAYER_LABELS: Record<LayerId, string> = {
   rooms: 'Rum',
   zones: 'Områder i baderum (0, 1, 2)',
   walls: 'Vægge, døre og vinduer',
+  furniture: 'Inventar (skabe, bordplader)',
   roof: 'Tag og spær',
   cables: 'Kabler',
   devices: 'Symboler',

@@ -275,7 +275,56 @@ export interface Sheet {
   plan?: RoomPlan;
   /** Saddeltag med gitterspær over arkets ydervægge (v0.12). */
   roof?: Roof;
+  /** Inventar: køkkenskabe, bordplader, bad, garderobe … (v0.15). */
+  furniture?: FurnitureRun[];
 }
+
+export type FurnitureKind = 'underskab' | 'overskab' | 'hoejskab' | 'oe' | 'vaskeskab' | 'spejlskab' | 'fri';
+export type FurnitureContent =
+  | 'skuffer'
+  | 'låger'
+  | 'åben'
+  | 'pasliste'
+  | 'opvasker'
+  | 'ovn'
+  | 'mikro'
+  | 'kogeplade'
+  | 'vask'
+  | 'køleskab'
+  | 'fryser'
+  | 'emhætte'
+  | 'vaskemaskine'
+  | 'tørretumbler';
+
+export interface FurnitureModule {
+  widthMm: number;
+  content: FurnitureContent;
+}
+
+/**
+ * En række inventar (fx underskabe med bordplade langs en væg). Bagkanten starter i (x, y) og går i retningen
+ * `rotationDeg`; dybden går til den side, `side` angiver (1 = venstre for retningen set ovenfra med y nedad).
+ * Længden er summen af modulernes bredder.
+ */
+export interface FurnitureRun {
+  id: Id;
+  kind: FurnitureKind;
+  name?: string;
+  x: number;
+  y: number;
+  rotationDeg: number;
+  side: 1 | -1;
+  depthMm: number;
+  /** Korpusets underkant og overkant over gulv (mm). Underskab: sokkel → korpus (uden bordplade). */
+  bottomMm: number;
+  topMm: number;
+  /** Bordplade (underskab, ø, vaskeskab): tykkelse i mm. 0/undefined = ingen. */
+  worktopMm?: number;
+  modules: FurnitureModule[];
+}
+
+/** Hvor et symbol sidder ved inventaret; højden følger inventaret (undtagen 'fri'). */
+export type FurniturePlace = 'over-bord' | 'under-bordkant' | 'i-underskab' | 'i-overskab' | 'i-hoejskab' | 'under-overskab' | 'oven-paa' | 'fri';
 
 export type RoofCovering = 'tegl' | 'betontagsten' | 'fibercement' | 'tagpap' | 'stål';
 export type SoffitKind = 'vandret' | 'skrå' | 'åben';
@@ -471,6 +520,8 @@ export interface Device {
   assembly?: DeviceAssembly;
   /** Sidder på et spær (under- eller overflange) eller i udhænget (v0.12). Højden følger taget. */
   roofMount?: RoofMount;
+  /** Sidder ved inventaret (fx over bordpladen); højden følger inventaret (v0.15). */
+  furniturePlace?: FurniturePlace;
 }
 
 export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
@@ -706,7 +757,7 @@ export interface Group {
 export type CircuitKind = 'belysning' | 'stikkontakter' | 'fast tilslutning' | 'motor' | 'varme' | 'andet';
 
 /** Alle elementtyper på et ark, til markering. */
-export type ItemKind = 'wall' | 'opening' | 'room' | 'device' | 'cable' | 'text' | 'dimension';
+export type ItemKind = 'wall' | 'opening' | 'room' | 'device' | 'cable' | 'text' | 'dimension' | 'furniture';
 
 export interface ItemRef {
   kind: ItemKind;

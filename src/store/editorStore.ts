@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ItemKind, ItemRef, Point, WallKind } from '../model/types';
+import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
 
 export type ToolId =
   | 'select'
@@ -13,7 +13,8 @@ export type ToolId =
   | 'text'
   | 'dimension'
   | 'calibrate'
-  | 'plan';
+  | 'plan'
+  | 'furniture';
 
 export interface Viewport {
   /** Verdens-koordinat i øverste venstre hjørne af lærredet. */
@@ -23,7 +24,7 @@ export interface Viewport {
   zoom: number;
 }
 
-export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'roof' | 'cables' | 'devices' | 'texts' | 'dimensions';
+export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'furniture' | 'roof' | 'cables' | 'devices' | 'texts' | 'dimensions';
 
 export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 
@@ -92,6 +93,10 @@ interface EditorState {
   activeDcSupplyId: string | null;
   /** Nye symboler (ikke vægmonterede) inde i huset under et tag: i rummet eller på spærene. */
   roofPlace: 'rum' | 'underflange' | 'overflange';
+  /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
+  furnitureKind: FurnitureKind;
+  furnitureMode: 'række' | 'modul';
+  furnitureModuleMm: number;
 
   setTool: (tool: ToolId) => void;
   setSelection: (sel: ItemRef[]) => void;
@@ -120,6 +125,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     rooms: true,
     zones: true,
     walls: true,
+    furniture: true,
     roof: true,
     cables: true,
     devices: true,
@@ -150,6 +156,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   smartPick: null,
   activeDcSupplyId: null,
   roofPlace: 'rum',
+  furnitureKind: 'underskab',
+  furnitureMode: 'række',
+  furnitureModuleMm: 600,
   view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true, roof: 'gennemsigtig', trusses: true, roofTrim: true },
 
   setTool: (tool) => {

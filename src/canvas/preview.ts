@@ -1,4 +1,4 @@
-import type { Device, Dimension, Opening, Point, Wall } from '../model/types';
+import type { Device, Dimension, FurnitureRun, Opening, Point, Wall } from '../model/types';
 import type { SnapKind } from './snap';
 
 export type PreviewShape =
@@ -8,7 +8,8 @@ export type PreviewShape =
   | { t: 'opening'; wall: Wall; opening: Opening }
   | { t: 'dimension'; dim: Dimension }
   | { t: 'label'; at: Point; text: string }
-  | { t: 'marker'; at: Point };
+  | { t: 'marker'; at: Point }
+  | { t: 'furniture'; run: FurnitureRun };
 
 export interface Preview {
   shapes: PreviewShape[];

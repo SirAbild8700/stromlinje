@@ -21,7 +21,7 @@ export function to3(p: Point, heightMm: number, elevationMm: number): THREE.Vect
 }
 
 export interface PickInfo {
-  kind: 'wall' | 'opening' | 'room' | 'device' | 'cable';
+  kind: 'wall' | 'opening' | 'room' | 'device' | 'cable' | 'furniture';
   id: string;
   sheetId: string;
 }
@@ -294,7 +294,16 @@ export function buildRoom(r: Room, elev: number, sheetId: string, labels: boolea
 /** Komponentens fysiske dele i 3D: model (eller 'member' = tegnes af en anden i samme ramme). */
 export type DeviceAssembly3D = { layout: FrontLayout; problem: boolean; offsetX: number; offsetY: number } | 'member' | null;
 
-export function buildDevice(d: Device, settings: ProjectSettings, elev: number, color: string, mats: Materials, sheetId: string, asm: DeviceAssembly3D = null): THREE.Object3D {
+export function buildDevice(
+  d: Device,
+  settings: ProjectSettings,
+  elev: number,
+  color: string,
+  mats: Materials,
+  sheetId: string,
+  asm: DeviceAssembly3D = null,
+  inFurniture = false,
+): THREE.Object3D {
   const g = new THREE.Group();
   const sym = getSymbol(d.symbolId);
   const h = deviceHeight(d, settings);
@@ -332,8 +341,21 @@ export function buildDevice(d: Device, settings: ProjectSettings, elev: number, 
     edges.quaternion.copy(plate.quaternion);
     g.add(plate, edges);
     iconPos = base.clone().addScaledVector(out, size[2] + 0.11);
-  } else if (d.roofMount === 'underflange' || d.roofMount === 'overflange') {
-    // Dåse på siden af et spær i loftrummet
+  } else if (inFurniture && !d.furniturePlace) {
+    // Hvidevare i et skab: skabet viser den; kun ikonet
+    iconPos = base.clone().add(new THREE.Vector3(0, 0.12, 0));
+    iconScale = 0.2;
+  } else if (d.furniturePlace === 'under-overskab') {
+    // Lys under overskabet: fladt armatur på undersiden
+    const geo = new THREE.BoxGeometry(0.5, 0.012, 0.05);
+    const body = new THREE.Mesh(geo, mats.plate);
+    body.userData.baseMaterial = mats.plate;
+    body.position.copy(base).add(new THREE.Vector3(0, -0.006, 0));
+    g.add(body);
+    iconPos = base.clone().add(new THREE.Vector3(0, -0.14, 0));
+    iconScale = 0.18;
+  } else if (d.roofMount === 'underflange' || d.roofMount === 'overflange' || d.furniturePlace) {
+    // Dåse på siden af et spær i loftrummet (eller på/i et skab)
     const geo = new THREE.BoxGeometry(0.085, 0.085, 0.05);
     const body = new THREE.Mesh(geo, mats.plate);
     body.userData.baseMaterial = mats.plate;

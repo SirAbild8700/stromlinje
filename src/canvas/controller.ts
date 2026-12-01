@@ -6,7 +6,7 @@ import { add, dist, distanceToPolyline, formatNumber, pointInPolygon, projectOnS
 import { hitTest, itemsInRect } from '../model/hittest';
 import { newId } from '../model/ids';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../model/ops';
-import type { Device, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
+import type { Device, FurnitureRun, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
 import { attachToWall, clampOpeningOffset, nearestWall, wallFrame } from '../model/walls';
 import { roomFromWalls } from '../model/autoroom';
 import { ZONE_ROOM_TYPES } from '../model/catalog';
@@ -17,6 +17,9 @@ import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { isControllerSymbol, isLowVoltageSymbol } from '../calc/dc';
 import { standardKit } from '../assembly/catalog';
 import { roofGeom, snapToTruss, soffitHeightAt, trussMountHeight, zoneAt } from '../roof/geometry';
+import { FURNITURE_KINDS, newRun, PLACE_LABEL, splitModules } from '../furniture/catalog';
+import { RI, tablesFrom, useTables } from '../calc/tables';
+import { furnitureHeight, placeOptions, runEnds, snapRunToWall } from '../furniture/geometry';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
 import { SIDE_NAME } from '../plan/actions';
@@ -226,6 +229,8 @@ export class ToolController {
         return void this.calibrateClick(e);
       case 'plan':
         return this.planClick(e);
+      case 'furniture':
+        return this.furnitureClick(e);
     }
   }
 
@@ -259,6 +264,8 @@ export class ToolController {
         return this.api.setPreview({ shapes: [{ t: 'marker', at: e.world }] });
       case 'plan':
         return this.planPreview(e.world);
+      case 'furniture':
+        return this.furniturePreview(e.world);
       default:
         return;
     }
@@ -416,6 +423,7 @@ export class ToolController {
   /** Afslut igangværende kæde/polygon. */
   finishCurrent(cancel = false) {
     const tool = this.ed.tool;
+    this.furnStart = null;
     if (tool === 'cable' && !cancel) this.commitCable(undefined);
     if (tool === 'room' && !cancel) void this.commitRoom();
     this.pts = [];
@@ -973,6 +981,131 @@ export class ToolController {
     this.ed.setSelection([{ kind: 'room', id }]);
   }
 
+  // --- Inventar ------------------------------------------------------------------
+
+  private furnStart: { p: Point; rotationDeg: number; side: 1 | -1; wall: boolean } | null = null;
+
+  /** Startpunkt: mod nærmeste væg (for vægtyper) eller frit. */
+  private furnitureAnchor(cursor: Point): { p: Point; rotationDeg: number; side: 1 | -1; wall: boolean } {
+    const kind = FURNITURE_KINDS[this.ed.furnitureKind];
+    const sheet = this.sheet!;
+    if (kind.wall) {
+      const w = snapRunToWall(sheet, cursor);
+      if (w) return { p: w.point, rotationDeg: w.rotationDeg, side: w.side, wall: true };
+    }
+    const s = this.snap(cursor);
+    return { p: s.point, rotationDeg: 0, side: 1, wall: false };
+  }
+
+  /** Rækken, som den ser ud med musen i `cursor` (null før første klik i rækketilstand). */
+  private furnitureDraft(cursor: Point): FurnitureRun | null {
+    const ed = this.ed;
+    const kind = FURNITURE_KINDS[ed.furnitureKind];
+    const content = kind.contents[0];
+    if (ed.furnitureMode === 'modul') {
+      const a = this.furnitureAnchor(cursor);
+      const w = ed.furnitureModuleMm;
+      const u = { x: Math.cos((a.rotationDeg * Math.PI) / 180), y: Math.sin((a.rotationDeg * Math.PI) / 180) };
+      let start = { x: a.p.x - (u.x * w) / 2, y: a.p.y - (u.y * w) / 2 };
+      // Klæb til enden af en eksisterende række af samme type
+      for (const e of runEnds(this.sheet!, ed.furnitureKind)) {
+        if (Math.abs(((e.run.rotationDeg - a.rotationDeg + 540) % 360) - 180) > 1 || e.run.side !== a.side) continue;
+        const target = e.end === 'slut' ? e.at : { x: e.at.x - u.x * w, y: e.at.y - u.y * w };
+        if (Math.hypot(target.x - start.x, target.y - start.y) < Math.max(150, w * 0.4)) start = target;
+      }
+      return newRun(ed.furnitureKind, start, a.rotationDeg, a.side, [{ widthMm: w, content }], 'preview');
+    }
+    const st = this.furnStart;
+    if (!st) return null;
+    let rot = st.rotationDeg;
+    let len: number;
+    let start = st.p;
+    if (st.wall) {
+      const u = { x: Math.cos((rot * Math.PI) / 180), y: Math.sin((rot * Math.PI) / 180) };
+      const t = (cursor.x - st.p.x) * u.x + (cursor.y - st.p.y) * u.y;
+      len = Math.abs(t);
+      if (t < 0) start = { x: st.p.x + u.x * t, y: st.p.y + u.y * t };
+    } else {
+      const s = this.snap(cursor, { origin: st.p });
+      rot = (Math.atan2(s.point.y - st.p.y, s.point.x - st.p.x) * 180) / Math.PI;
+      len = Math.hypot(s.point.x - st.p.x, s.point.y - st.p.y);
+    }
+    len = Math.round(len / 10) * 10;
+    if (len < 100) return null;
+    return newRun(ed.furnitureKind, start, rot, st.side, splitModules(len, kind.moduleMm, content), 'preview');
+  }
+
+  private furniturePreview(cursor: Point) {
+    if (!this.sheet) return;
+    const ed = this.ed;
+    const kind = FURNITURE_KINDS[ed.furnitureKind];
+    const run = this.furnitureDraft(cursor);
+    const shapes: PreviewShape[] = [];
+    if (run) {
+      shapes.push({ t: 'furniture', run });
+      const L = run.modules.reduce((x, m) => x + m.widthMm, 0);
+      shapes.push({ t: 'label', at: cursor, text: `${formatNumber(L / 1000, 2)} m · ${run.modules.length} modul${run.modules.length === 1 ? '' : 'er'}` });
+    } else if (ed.furnitureMode === 'række') {
+      const a = this.furnitureAnchor(cursor);
+      shapes.push({ t: 'marker', at: a.p });
+    }
+    this.api.setPreview({ shapes });
+    this.setStatus(
+      ed.furnitureMode === 'modul'
+        ? `${kind.label}: klik for at sætte et modul på ${ed.furnitureModuleMm} mm${kind.wall ? ' mod væggen' : ''} – det sætter sig i forlængelse af andre moduler · Esc afslutter`
+        : this.furnStart
+          ? `${kind.label}: klik ved rækkens slutning · Esc fortryder`
+          : `${kind.label}: klik ved rækkens start${kind.wall ? ' (ved væggen)' : ''}`,
+    );
+  }
+
+  private furnitureClick(e: PointerInfo) {
+    if (!this.sheet) return;
+    const ed = this.ed;
+    if (ed.furnitureMode === 'række' && !this.furnStart) {
+      this.furnStart = this.furnitureAnchor(e.world);
+      this.pts = [this.furnStart.p];
+      return;
+    }
+    const run = this.furnitureDraft(e.world);
+    if (!run) return;
+    const id = newId('inv');
+    const sheet = this.sheet;
+    // Enkelt modul i forlængelse af en række af samme type → tilføj modulet til rækken.
+    let mergedInto: string | null = null;
+    if (ed.furnitureMode === 'modul') {
+      for (const x of runEnds(sheet, run.kind)) {
+        if (Math.abs(((x.run.rotationDeg - run.rotationDeg + 540) % 360) - 180) > 1 || x.run.side !== run.side) continue;
+        const w = run.modules[0].widthMm;
+        const u = { x: Math.cos((run.rotationDeg * Math.PI) / 180), y: Math.sin((run.rotationDeg * Math.PI) / 180) };
+        const end = { x: run.x + u.x * w, y: run.y + u.y * w };
+        if (x.end === 'slut' && Math.hypot(x.at.x - run.x, x.at.y - run.y) < 2) mergedInto = x.run.id + ':slut';
+        else if (x.end === 'start' && Math.hypot(x.at.x - end.x, x.at.y - end.y) < 2) mergedInto = x.run.id + ':start';
+        if (mergedInto) break;
+      }
+    }
+    this.mutateSheet((s) => {
+      if (mergedInto) {
+        const [rid, where] = mergedInto.split(':');
+        const r = (s.furniture ?? []).find((x) => x.id === rid);
+        if (r) {
+          if (where === 'slut') r.modules.push(...run.modules);
+          else {
+            r.modules.unshift(...run.modules);
+            r.x = run.x;
+            r.y = run.y;
+          }
+          return;
+        }
+      }
+      (s.furniture ??= []).push({ ...run, id });
+    });
+    this.ed.setSelection([{ kind: 'furniture', id: mergedInto ? mergedInto.split(':')[0] : id }]);
+    this.furnStart = null;
+    this.pts = [];
+    this.furniturePreview(e.world);
+  }
+
   // --- Symboler ------------------------------------------------------------------
 
   private devicePlacement(cursor: Point): Device {
@@ -1011,7 +1144,7 @@ export class ToolController {
         roofHeight = Math.round(soffitHeightAt(g, { x, y }));
       }
     }
-    return {
+    const dev: Device = {
       id: 'preview',
       ...(roofMount ? { roofMount } : {}),
       symbolId: sym.id,
@@ -1031,6 +1164,19 @@ export class ToolController {
         currentMa: sym.defaults?.currentMa,
       },
     };
+    // Ved inventaret: fx stik over bordpladen – højden følger inventaret.
+    if (!roofMount && sheet.furniture?.length) {
+      const { def } = placeOptions(sheet, dev, settings);
+      if (def && def !== 'fri') {
+        const off = tablesFrom(useTables.getState()).get('inventar').values[RI.overWorktop][0];
+        const h = furnitureHeight(sheet, dev, def, settings, off);
+        if (h !== null) {
+          dev.furniturePlace = def;
+          dev.props.mountingHeightMm = h;
+        }
+      }
+    }
+    return dev;
   }
 
   private devicePreview(cursor: Point) {
@@ -1038,8 +1184,9 @@ export class ToolController {
     const d = this.devicePlacement(cursor);
     this.api.setPreview({ shapes: [{ t: 'device', device: d }] });
     const sym = getSymbol(d.symbolId);
-    const where =
-      d.roofMount === 'udhæng'
+    const where = d.furniturePlace
+      ? ` – ${PLACE_LABEL[d.furniturePlace].toLowerCase()} (${d.props.mountingHeightMm} mm over gulv)`
+      : d.roofMount === 'udhæng'
         ? ` i udhænget (${d.props.mountingHeightMm} mm over gulv)`
         : d.roofMount === 'underflange'
           ? ' på spærets underflange'

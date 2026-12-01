@@ -1,5 +1,5 @@
 import { distanceToPolyline, normalizeRect, pointInPolygon, projectOnSegment, rotate, segmentIntersectsRect, type Rect } from './geometry';
-import { itemBounds, textBounds } from './ops';
+import { furnitureCorners, itemBounds, textBounds } from './ops';
 import { dimensionGeometry } from './dimension';
 import { openingGeometry } from './walls';
 import type { ItemRef, Point, Sheet } from './types';
@@ -56,6 +56,10 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
       if (projectOnSegment(p, w.a, w.b).distance <= w.thicknessMm / 2 + tol) return { kind: 'wall', id: w.id };
     }
   }
+  if (layers.furniture) {
+    const runs = sheet.furniture ?? [];
+    for (let i = runs.length - 1; i >= 0; i--) if (pointInPolygon(p, furnitureCorners(runs[i]))) return { kind: 'furniture', id: runs[i].id };
+  }
   if (layers.rooms) {
     for (let i = sheet.rooms.length - 1; i >= 0; i--) {
       const r = sheet.rooms[i];
@@ -96,5 +100,10 @@ export function itemsInRect(sheet: Sheet, a: Point, b: Point, o: HitOptions): It
   if (L.devices) for (const d of sheet.devices) test({ kind: 'device', id: d.id });
   if (L.texts) for (const t of sheet.texts) test({ kind: 'text', id: t.id });
   if (L.dimensions) for (const d of sheet.dimensions) test({ kind: 'dimension', id: d.id }, [[d.a, d.b]]);
+  if (L.furniture)
+    for (const f of sheet.furniture ?? []) {
+      const c = furnitureCorners(f);
+      test({ kind: 'furniture', id: f.id }, [[...c, c[0]]]);
+    }
   return out;
 }

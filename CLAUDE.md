@@ -64,6 +64,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - **Samtidighed** (besluttet nov. 2026, v0.13): apparater har maks. effekt (`powerW`) og typisk effekt (`typicalPowerW`, ellers % fra tabel). Ib regnes af den typiske; kontrollen er OK, når typisk ≤ In, og viser begge tal. Samlet belastning pr. fase mod stikledningen med forslag til fasefordeling. (Ejeren valgte ikke "største + andel", faktor pr. gruppe eller "kører på skift".)
 - **Føringsveje** (besluttet dec. 2026, v0.14): clips tælles altid (standardafstand = tabellens maks.), kanal (fælles meter, hjørner/T/ender, skruer+rawlplugs, størrelse og fyldning), rør (meter pr. Ø, rørclips ved synlig føring), bakke (meter + ophæng). Antal vises ved kablet.
 - **Badezoner** (dec. 2026): måles rundt om faste vægge (snorreglen), så området bag en brusevæg falder ud.
+- **Inventar** (besluttet dec. 2026, v0.15): køkken (underskabe/bordplade, overskabe, højskabe, ø), hvidevarer i modulerne, bad (vaskeskab, spejlskab) og fri kasse. Tegnes som række langs væggen og/eller modul for modul. El: højden følger inventaret, forslag til placering, regeltjek ved bordpladen, vist i 3D. Ikke i materialelisten (kun el).
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -160,6 +161,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - 2D: `canvas/render/RoofLayer.tsx` (lag 'roof'). Panel: `panels/RoofSection.tsx` (`RoofSection`, `DeviceRoofSection`, `createRoof`). Værktøjslinjen: `editorStore.roofPlace`.
   - 3D: `view3d/roof3d.ts` (gitterspær, tagflade, gavle i vægmaterialet, rem, sternbræt, beklædning, vindskeder); `view3d.roof` = vis/gennemsigtig/skjul, `view3d.trusses`, `view3d.roofTrim`. 2D: knappen "Tag" i statuslinjen (lag 'roof').
   - Regler 'roof-outdoor' og 'roof-attic' (område "Tag og udhæng"), tabel 'tag' (RT-indeks), tjeklistepunkter 'loft-*' og 'udhaeng-*'.
+- `src/furniture/`: inventar (v0.15). `Sheet.furniture` (FurnitureRun: kind, x/y = bagkantens start, rotationDeg, side (dybden til venstre = 1), depth, bottom/top, worktop, modules[] med widthMm og content). Længden = summen af modulerne. ItemKind 'furniture' (ops: flyt/slet/drej/kopiér, hittest, Overlay; `ops.furnitureCorners`).
+  - `catalog.ts`: FURNITURE_KINDS (standardmål og mulige indhold), CONTENT_LABEL, APPLIANCE_SYMBOL, PLACE_LABEL, `splitModules`, `newRun`.
+  - `geometry.ts`: `runFrame`/`runPoint`/`toRunLocal`, `snapRunToWall` (bagkant mod væggens flade, dybden ind i rummet), `runEnds` (modul klæber til rækkens ende), `runsAtWallPoint`/`runsContaining`/`runsAtDevice`, `placeOptions` (standardplacering pr. symbol), `furnitureHeight`, `syncFurnitureDevices` (køres efter hver mutate i projectStore, som taget).
+  - `Device.furniturePlace` ('over-bord' | 'under-bordkant' | 'i-underskab' | 'i-overskab' | 'i-hoejskab' | 'under-overskab' | 'oven-paa' | 'fri'); sættes ved placering (controller.devicePlacement). Flyttes symbolet væk, slettes den.
+  - `suggest.ts`: `suggestForRun` (stik over fri bordplade pr. RI.socketEvery uden for kogeplade/vask ± RI.keepAway, stik til hvidevarer i nabo-modul/øverst i højskab, komfurudtag, hvidevaresymboler, LED under overskab + stik i overskab). Tabel 'inventar' (RI-indeks).
+  - Regler: 'kitchen' tæller stik ved bordpladen, når der er bordplade i køkkenet; 'kitchen-furniture'. 2D: `canvas/render/FurnitureLayer.tsx` (lag 'furniture'), værktøj 'furniture' (I) i controller (række/modul). 3D: `view3d/furniture3d.ts`; hvidevaresymboler i et skab tegnes kun som ikon. Panel: `panels/FurnitureSection.tsx` (`FurnitureProps`, `DeviceFurnitureSection`).
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

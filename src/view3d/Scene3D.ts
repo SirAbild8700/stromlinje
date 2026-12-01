@@ -14,6 +14,8 @@ import type { BathZone } from '../calc/zones';
 import { wallPolygons } from '../model/walls';
 import { roofGeom } from '../roof/geometry';
 import { buildRoof3D } from './roof3d';
+import { buildFurniture3D } from './furniture3d';
+import { runsContaining } from '../furniture/geometry';
 import {
   M,
   Materials,
@@ -202,6 +204,7 @@ export class Scene3D {
       }
       if (state.rooms)
         for (const r of sheet.rooms) put(`r:${r.id}`, [r, elev, state.labels], () => buildRoom(r, elev, sid, state.labels));
+      for (const run of sheet.furniture ?? []) put(`f:${run.id}`, [run, elev], () => buildFurniture3D(run, elev, sid));
       const rg = sheet.roof ? roofGeom(sheet, settings) : null;
       if (rg && (state.roof !== 'skjul' || state.trusses || state.roofTrim))
         put(`roof:${sid}`, [sheet.roof, sheet.walls, settings, elev, state.roof, state.trusses, state.roofTrim], () =>
@@ -213,7 +216,8 @@ export class Scene3D {
         const col = color(d.groupId, INK);
         const asm = assembly3dFor(d, sheet, issues);
         const sig = asm && asm !== 'member' ? JSON.stringify(asm) : asm;
-        put(`d:${d.id}`, [d, settings, elev, g, col, sig], () => buildDevice(d, settings, elev, col, this.mats, sid, asm));
+        const inFurn = !!sheet.furniture?.length && !getSymbol(d.symbolId).wallMounted && runsContaining(sheet, d).length > 0;
+        put(`d:${d.id}`, [d, settings, elev, g, col, sig, inFurn], () => buildDevice(d, settings, elev, col, this.mats, sid, asm, inFurn));
       }
       if (state.zones)
         for (const z of state.bathZones.get(sheet.id) ?? []) {
@@ -276,6 +280,12 @@ export class Scene3D {
           mat.color.copy(on ? SELECT_COLOR : m.userData.baseColor);
           mat.emissive.copy(on ? SELECT_COLOR : new THREE.Color(0));
           mat.emissiveIntensity = on ? 0.4 : 0;
+        } else if (pick?.kind === 'furniture') {
+          const mat = m.material as THREE.MeshStandardMaterial;
+          if (mat.emissive) {
+            mat.emissive.set(on ? '#ff7a00' : (mat.userData.baseEmissive ?? '#000000'));
+            mat.emissiveIntensity = on ? 0.25 : 1;
+          }
         } else if (pick?.kind === 'room') {
           const mat = m.material as THREE.MeshStandardMaterial;
           mat.emissive.set(on ? '#ff7a00' : '#000000');

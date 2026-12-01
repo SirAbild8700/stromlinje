@@ -76,6 +76,16 @@ export function parseProject(text: string): Project {
           sheet.roof = r;
         }
       }
+      // Inventar (v0.15): rækker skal have moduler.
+      if (sheet.furniture !== undefined) {
+        sheet.furniture = (Array.isArray(sheet.furniture) ? sheet.furniture : []).filter(
+          (f: any) => f && typeof f.x === 'number' && typeof f.y === 'number' && Array.isArray(f.modules) && f.modules.length > 0,
+        );
+        for (const f of sheet.furniture) {
+          f.modules = f.modules.filter((m: any) => m && typeof m.widthMm === 'number' && m.widthMm > 0);
+          if (f.side !== 1 && f.side !== -1) f.side = 1;
+        }
+      }
       // Komponenternes dele (v0.11): skal have en liste af dele; ellers fjernes de.
       sheet.devices = (Array.isArray(sheet.devices) ? sheet.devices : []).map((d: any) => {
         if (d?.assembly && (typeof d.assembly !== 'object' || !Array.isArray(d.assembly.parts))) {

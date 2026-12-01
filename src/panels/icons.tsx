@@ -23,6 +23,12 @@ export const ICONS: Record<string, ReactNode> = {
   device: P('M6 15a6 6 0 0 1 12 0M12 15v6M6 9h12'),
   cable: P('M4 18c3 0 4-12 8-12s5 12 8 12M4 18h0M20 18h0'),
   text: P('M5 6h14M12 6v13M9 19h6'),
+  furniture: (
+    <>
+      <rect x="3" y="11" width="18" height="9" fill="currentColor" opacity={0.15} />
+      {P('M3 11h18v9H3zM3 9h18M9 11v9M15 11v9M5 4h14v3H5z')}
+    </>
+  ),
   dimension: P('M3 16h18M3 12v8M21 12v8M6 13l-3 3 3 3M18 13l3 3-3 3M9 9h6'),
   plan: (
     <>

@@ -30,6 +30,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
     rooms: true,
     zones: false,
     walls: true,
+    furniture: useEditor.getState().layers.furniture,
     // Taget kommer med, hvis laget er slået til på tegningen.
     roof: useEditor.getState().layers.roof,
     cables: true,

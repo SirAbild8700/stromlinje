@@ -3,6 +3,8 @@ import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditor, type ViewMode } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
+import { FURNITURE_KINDS } from '../furniture/catalog';
+import type { FurnitureKind } from '../model/types';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { NumberInput } from './fields';
 
@@ -30,6 +32,7 @@ export function ToolOptions() {
   const supplies = useProject((s) => s.project.dcSupplies);
   const activeDc = useEditor((s) => s.activeDcSupplyId);
   const roofPlace = useEditor((s) => s.roofPlace);
+  const furn = useEditor(useShallow((s) => ({ kind: s.furnitureKind, mode: s.furnitureMode, moduleMm: s.furnitureModuleMm })));
   const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   const set = ed.set;
   const dcSelect = (
@@ -177,6 +180,47 @@ export function ToolOptions() {
             </span>
           )}
           <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer{hasRoof && !sym.wallMounted ? ' · under udhænget sidder det i beklædningen' : ''}</span>
+        </>
+      );
+      break;
+    }
+    case 'furniture': {
+      const k = FURNITURE_KINDS[furn.kind];
+      content = (
+        <>
+          <label className="opt">
+            Inventar
+            <select value={furn.kind} onChange={(e) => set({ furnitureKind: e.target.value as FurnitureKind })} onKeyDown={(e) => e.stopPropagation()} data-testid="furn-kind">
+              {(Object.keys(FURNITURE_KINDS) as FurnitureKind[]).map((id) => (
+                <option key={id} value={id}>
+                  {FURNITURE_KINDS[id].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="seg" role="group" aria-label="Tegnemåde for inventar" data-testid="furn-mode">
+            <button className={furn.mode === 'række' ? 'on' : ''} onClick={() => set({ furnitureMode: 'række' })} title="Klik ved start og slut – rækken deles i moduler">
+              Række
+            </button>
+            <button className={furn.mode === 'modul' ? 'on' : ''} onClick={() => set({ furnitureMode: 'modul' })} title="Ét modul pr. klik – sætter sig i forlængelse af de andre">
+              Modul
+            </button>
+          </span>
+          {furn.mode === 'modul' && (
+            <label className="opt">
+              Bredde
+              <select value={furn.moduleMm} onChange={(e) => set({ furnitureModuleMm: +e.target.value })} onKeyDown={(e) => e.stopPropagation()}>
+                {[150, 200, 300, 400, 450, 500, 600, 800, 900, 1000, 1200].map((w) => (
+                  <option key={w} value={w}>
+                    {w} mm
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <span className="opt-hint">
+            {k.wall ? 'Sætter sig med bagkanten mod nærmeste væg' : 'Fritstående – dybden går til venstre for retningen (kan vendes)'} · moduler og indhold rettes under Egenskaber
+          </span>
         </>
       );
       break;

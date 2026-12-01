@@ -4,7 +4,7 @@ import { newId } from './ids';
 import { clampOpeningOffset } from './walls';
 import { applyPlan, removePlanRoom } from '../plan/generate';
 import { repairCombos } from '../assembly/check';
-import type { Cable, Device, Dimension, ItemRef, Opening, Point, Room, Sheet, TextNote, Wall } from './types';
+import type { Cable, Device, Dimension, FurnitureRun, ItemRef, Opening, Point, Room, Sheet, TextNote, Wall } from './types';
 
 type S = Sheet | Draft<Sheet>;
 
@@ -42,6 +42,8 @@ export function findItem(sheet: S, r: ItemRef): unknown {
       return sheet.texts.find((x) => x.id === r.id);
     case 'dimension':
       return sheet.dimensions.find((x) => x.id === r.id);
+    case 'furniture':
+      return (sheet.furniture ?? []).find((x) => x.id === r.id);
   }
 }
 
@@ -90,6 +92,8 @@ export function moveItems(sheet: Draft<Sheet>, refs: ItemRef[], dx: number, dy: 
   for (const r of sheet.rooms) if (rooms.has(r.id)) r.points.forEach((p) => mv(p, dx, dy));
   for (const t of sheet.texts) if (texts.has(t.id)) mv(t, dx, dy);
   for (const d of sheet.dimensions) if (dims.has(d.id)) (mv(d.a, dx, dy), mv(d.b, dx, dy));
+  const furn = idsOf(refs, 'furniture');
+  for (const f of sheet.furniture ?? []) if (furn.has(f.id)) mv(f, dx, dy);
   for (const c of sheet.cables) {
     if (cables.has(c.id)) {
       c.points.forEach((p) => mv(p, dx, dy));
@@ -136,6 +140,8 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
   sheet.cables = sheet.cables.filter((c) => !cables.has(c.id));
   sheet.texts = sheet.texts.filter((t) => !texts.has(t.id));
   sheet.dimensions = sheet.dimensions.filter((d) => !dims.has(d.id));
+  const furn = idsOf(refs, 'furniture');
+  if (sheet.furniture && furn.size) sheet.furniture = sheet.furniture.filter((f) => !furn.has(f.id));
   for (const c of sheet.cables) {
     if (c.fromDeviceId && devices.has(c.fromDeviceId)) c.fromDeviceId = undefined;
     if (c.toDeviceId && devices.has(c.toDeviceId)) c.toDeviceId = undefined;
@@ -169,6 +175,8 @@ export function anchorOf(sheet: Sheet, r: ItemRef): Point | null {
       return { x: (it as TextNote).x, y: (it as TextNote).y };
     case 'dimension':
       return { ...(it as Dimension).a };
+    case 'furniture':
+      return { x: (it as FurnitureRun).x, y: (it as FurnitureRun).y };
     default:
       return null;
   }
@@ -210,7 +218,19 @@ export function itemBounds(sheet: Sheet, ref: ItemRef, symbolSize: number): Rect
       const w = sheet.walls.find((x) => x.id === o.wallId);
       return w ? itemBounds(sheet, { kind: 'wall', id: w.id }, symbolSize) : null;
     }
+    case 'furniture':
+      return boundsOfPoints(furnitureCorners(it as FurnitureRun));
   }
+}
+
+/** Inventarets fodaftryk (her for at undgå en løkke mellem modulerne). */
+export function furnitureCorners(r: FurnitureRun): Point[] {
+  const a = (r.rotationDeg * Math.PI) / 180;
+  const u = { x: Math.cos(a), y: Math.sin(a) };
+  const n = { x: -u.y * r.side, y: u.x * r.side };
+  const L = r.modules.reduce((s, m) => s + m.widthMm, 0);
+  const P = (s: number, d: number) => ({ x: r.x + u.x * s + n.x * d, y: r.y + u.y * s + n.y * d });
+  return [P(0, 0), P(L, 0), P(L, r.depthMm), P(0, r.depthMm)];
 }
 
 export function textBounds(t: TextNote): Rect {
@@ -257,6 +277,11 @@ export function rotateItems(sheet: Draft<Sheet>, refs: ItemRef[], deg: number, s
   for (const r of sheet.rooms) if (ids('room').has(r.id)) r.points.forEach(rot);
   for (const c2 of sheet.cables) if (ids('cable').has(c2.id)) c2.points.forEach(rot);
   for (const d of sheet.dimensions) if (ids('dimension').has(d.id)) (rot(d.a), rot(d.b));
+  for (const f of sheet.furniture ?? [])
+    if (ids('furniture').has(f.id)) {
+      rot(f);
+      f.rotationDeg = (((f.rotationDeg + deg) % 360) + 360) % 360;
+    }
   for (const d of sheet.devices) if (devices.has(d.id)) syncCablesToDevice(sheet, d);
 }
 
@@ -268,6 +293,7 @@ export interface Clipboard {
   cables: Cable[];
   texts: TextNote[];
   dimensions: Dimension[];
+  furniture?: FurnitureRun[];
 }
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -282,13 +308,14 @@ export function copyItems(sheet: Sheet, refs: ItemRef[]): Clipboard {
     cables: sheet.cables.filter((c) => idsOf(refs, 'cable').has(c.id)),
     texts: sheet.texts.filter((t) => idsOf(refs, 'text').has(t.id)),
     dimensions: sheet.dimensions.filter((d) => idsOf(refs, 'dimension').has(d.id)),
+    furniture: (sheet.furniture ?? []).filter((f) => idsOf(refs, 'furniture').has(f.id)),
   });
 }
 
 export function clipboardIsEmpty(c: Clipboard | null): boolean {
   if (!c) return true;
   return (
-    c.walls.length + c.rooms.length + c.devices.length + c.cables.length + c.texts.length + c.dimensions.length === 0
+    c.walls.length + c.rooms.length + c.devices.length + c.cables.length + c.texts.length + c.dimensions.length + (c.furniture?.length ?? 0) === 0
   );
 }
 
@@ -377,6 +404,12 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     sheet.dimensions.push(d);
     refs.push({ kind: 'dimension', id: d.id });
   }
+  for (const f of c.furniture ?? []) {
+    f.id = newId('inv');
+    shift(f);
+    (sheet.furniture ??= []).push(f);
+    refs.push({ kind: 'furniture', id: f.id });
+  }
   return refs;
 }
 
@@ -399,6 +432,7 @@ export function allRefs(sheet: Sheet): ItemRef[] {
     ...sheet.devices.map((x) => ({ kind: 'device' as const, id: x.id })),
     ...sheet.texts.map((x) => ({ kind: 'text' as const, id: x.id })),
     ...sheet.dimensions.map((x) => ({ kind: 'dimension' as const, id: x.id })),
+    ...(sheet.furniture ?? []).map((x) => ({ kind: 'furniture' as const, id: x.id })),
   ];
 }
 

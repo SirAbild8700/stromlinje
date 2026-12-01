@@ -27,7 +27,8 @@ import { cableIz, insulationOf, typicalPct, typicalPowerW } from '../calc/dimens
 import { tablesFrom, useTables } from '../calc/tables';
 import { OPENING_DEFAULTS, cableRouteHeight, sheetElevation } from '../model/heights';
 import { clampOpeningsOnWall, syncCablesToDevice } from '../model/ops';
-import type { Cable, Device, Dimension, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
+import type { Cable, Device, Dimension, FurnitureRun, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
+import { DeviceFurnitureSection, FurnitureProps } from './FurnitureSection';
 import { clampOpeningOffset, wallFrame } from '../model/walls';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
@@ -42,7 +43,7 @@ import { hasAssembly, standardKit } from '../assembly/catalog';
 import { combine, comboMembers, repairCombos } from '../assembly/check';
 import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
 
-type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions';
+type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions' | 'furniture';
 const COLL: Record<ItemKind, Coll> = {
   wall: 'walls',
   opening: 'openings',
@@ -51,6 +52,7 @@ const COLL: Record<ItemKind, Coll> = {
   cable: 'cables',
   text: 'texts',
   dimension: 'dimensions',
+  furniture: 'furniture',
 };
 const KIND_LABEL: Record<ItemKind, [string, string]> = {
   wall: ['Væg', 'vægge'],
@@ -60,6 +62,7 @@ const KIND_LABEL: Record<ItemKind, [string, string]> = {
   cable: ['Kabel', 'kabler'],
   text: ['Tekst', 'tekster'],
   dimension: ['Mål', 'mål'],
+  furniture: ['Inventar', 'inventar'],
 };
 
 function useSheet(): Sheet | undefined {
@@ -99,7 +102,7 @@ export function PropertiesPanel() {
   const ids = selection.map((r) => r.id);
   if (kinds.size > 1) return <MixedProperties sheet={sheet} />;
   const kind = [...kinds][0];
-  const items = ((sheet as any)[COLL[kind]] as { id: string }[]).filter((x) => ids.includes(x.id));
+  const items = (((sheet as any)[COLL[kind]] ?? []) as { id: string }[]).filter((x) => ids.includes(x.id));
   if (items.length === 0) return null;
   const [one, many] = KIND_LABEL[kind];
   const title = items.length === 1 ? one : `${items.length} ${many}`;
@@ -118,6 +121,7 @@ export function PropertiesPanel() {
       {kind === 'room' && <RoomProps items={items as Room[]} sheet={sheet} />}
       {kind === 'text' && <TextProps items={items as TextNote[]} />}
       {kind === 'dimension' && <DimensionProps items={items as Dimension[]} />}
+      {kind === 'furniture' && <FurnitureProps items={items as FurnitureRun[]} sheet={sheet} />}
     </div>
   );
 }
@@ -250,7 +254,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
             unit="mm"
             allowEmpty
             min={0}
-            disabled={items.some((d) => d.roofMount && d.roofMount !== 'ingen')}
+            disabled={items.some((d) => (d.roofMount && d.roofMount !== 'ingen') || (d.furniturePlace && d.furniturePlace !== 'fri'))}
             onChange={(v) => upProp('mountingHeightMm', v)}
           />
         </Field>
@@ -317,6 +321,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
         <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
       )}
       <DeviceRoofSection items={items} sheet={sheet} />
+      <DeviceFurnitureSection items={items} sheet={sheet} />
       {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
       <AssemblySection items={items} sheet={sheet} />
       {items.length === 1 && <SmartSection device={items[0]} sheet={sheet} />}
