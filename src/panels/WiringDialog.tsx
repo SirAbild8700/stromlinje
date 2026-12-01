@@ -7,7 +7,7 @@ import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { endKey, isBoxLink, signalLabel, type WiringPlan } from '../wiring/auto';
-import { COLOR_HEX, COLOR_LABEL, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf } from '../wiring/terminals';
+import { COLOR_HEX, COLOR_LABEL, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf, type Unit } from '../wiring/terminals';
 import { useSimulation } from '../wiring/useWiring';
 
 const MARKS: (CoreColor | '')[] = ['', 'brun', 'sort', 'grå', 'blå'];
@@ -356,39 +356,62 @@ export function WiringSection({ device, sheet }: { device: Device; sheet: Sheet 
 export function SwitchControlsSection({ device, sheet }: { device: Device; sheet: Sheet }) {
   const { plan } = useSimulation(sheet.id, true);
   if (!plan) return null;
-  const prof = profileOf(device);
-  if (!isSwitchProfile(prof) || prof === 'kryds') return null;
   const lamps = sheet.devices.filter((x) => profileOf(x) === 'lamp');
   if (!lamps.length) return null;
-  const eff = plan.controls.get(device.id) ?? { out1: [], out2: [] };
-  const explicit = !!(device.controls || device.controls2);
-  const lampName = (x: Device) => `${x.label || getSymbol(x.symbolId).name}${x.groupId ? '' : ''}`;
+  // Hver afbryder i symbolet (også afbrydere i en samlet komponent)
+  const sws = unitsOf(device).filter((u) => isSwitchProfile(u.profile) && u.profile !== 'kryds');
+  return (
+    <>
+      {sws.map((u) => (
+        <UnitControls key={u.id} u={u} sheet={sheet} plan={plan} lamps={lamps} many={sws.length > 1 || !!u.uid} />
+      ))}
+    </>
+  );
+}
+
+function UnitControls({ u, sheet, plan, lamps, many }: { u: Unit; sheet: Sheet; plan: WiringPlan; lamps: Device[]; many: boolean }) {
+  const device = u.device;
+  const prof = u.profile;
+  const eff = plan.controls.get(u.id) ?? { out1: [], out2: [] };
+  const cur = u.uid ? device.unitControls?.[u.uid] : device;
+  const explicit = !!(cur?.controls || cur?.controls2);
+  const lampName = (x: Device) => x.label || getSymbol(x.symbolId).name;
+  /** Lamperne for denne afbryder i kladden (symbolet selv eller indsatsen). */
+  const slot = (x: Draft<Device>) => {
+    if (!u.uid) return x as { controls?: string[]; controls2?: string[] };
+    x.unitControls ??= {};
+    return (x.unitControls[u.uid] ??= {});
+  };
   const set = (out: 1 | 2, id: string, on: boolean) =>
     useProject.getState().mutate((dr) => {
       const x = draftSheet(dr, sheet.id)?.devices.find((y) => y.id === device.id);
       if (!x) return;
-      if (!x.controls && !x.controls2) {
-        x.controls = [...eff.out1];
-        if (prof === 'krone') x.controls2 = [...eff.out2];
+      const c = slot(x);
+      if (!c.controls && !c.controls2) {
+        c.controls = [...eff.out1];
+        if (prof === 'krone') c.controls2 = [...eff.out2];
       }
       const key = out === 1 ? 'controls' : 'controls2';
-      const list = new Set(x[key] ?? []);
+      const list = new Set(c[key] ?? []);
       if (on) list.add(id);
       else list.delete(id);
-      x[key] = [...list];
+      c[key] = [...list];
     });
   const outs: (1 | 2)[] = prof === 'krone' ? [1, 2] : [1];
   return (
-    <div className="section" data-testid="controls-section">
+    <div className="section" data-testid={u.uid ? `controls-section-${u.uid}` : 'controls-section'}>
       <div className="section-head">
-        <h4>Afbryderen styrer</h4>
+        <h4>{many ? `${u.label || 'Afbryderen'} styrer` : 'Afbryderen styrer'}</h4>
         {explicit && (
           <button
             className="small"
             onClick={() =>
               useProject.getState().mutate((dr) => {
                 const x = draftSheet(dr, sheet.id)?.devices.find((y) => y.id === device.id);
-                if (x) (delete x.controls, delete x.controls2);
+                if (!x) return;
+                if (u.uid) {
+                  if (x.unitControls) delete x.unitControls[u.uid];
+                } else (delete x.controls, delete x.controls2);
               })
             }
             title="Lad programmet finde lamperne (samme rum eller nærmeste)"
@@ -409,7 +432,7 @@ export function SwitchControlsSection({ device, sheet }: { device: Device; sheet
           ))}
         </div>
       ))}
-      {!explicit && <p className="muted small">Fundet automatisk (lamper i samme rum, ellers den nærmeste).</p>}
+      {!explicit && (eff.out1.length > 0 ? <p className="muted small">Fundet automatisk (lamper i samme rum, ellers den nærmeste).</p> : u.uid ? <p className="muted small">Vælg lamperne, eller brug den som indgang på en Shelly.</p> : null)}
     </div>
   );
 }

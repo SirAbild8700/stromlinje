@@ -8,7 +8,8 @@ import type { Device, Group, Project, Sheet } from '../model/types';
 import { getProduct } from '../smart/catalog';
 import { getSymbol } from '../symbols/library';
 import { endKey, type WiringPlan, type WiringProblem } from './auto';
-import { COLOR_LABEL, boardPhases, deviceTerminals, effectiveColor, isPowerCable, isSocketProfile, isSwitchProfile, moduleTerminals, profileOf } from './terminals';
+import { COLOR_LABEL, boardPhases, deviceTerminals, effectiveColor, isPowerCable, isSocketProfile, isSwitchProfile, moduleTerminals, profileOf, unitsOf } from './terminals';
+import { unitDevice } from '../assembly/units';
 
 export interface SimState {
   /** Afbrydernes stilling (0/1; krone: bitmaske 0–3). */
@@ -82,12 +83,13 @@ function build(ctx: Ctx, state: SimState, opts: { off: Set<string>; maxState?: b
   }
   // Lus i dåserne
   for (const [dev, list] of plan.bridges) for (const [a, b] of list) uf.union(node(dev, a), node(dev, b));
-  // Kontakter i afbryderne
-  for (const d of sheet.devices) {
-    const p = profileOf(d);
+  // Kontakter i afbryderne (hver enhed – også afbrydere i en samlet komponent)
+  for (const u of sheet.devices.flatMap(unitsOf)) {
+    const p = u.profile;
     if (!isSwitchProfile(p)) continue;
-    const pos = state.switches[d.id] ?? 0;
-    const closed = (a: string, b: string) => uf.union(T(d.id, a), T(d.id, b));
+    const d = u.device;
+    const pos = state.switches[u.id] ?? 0;
+    const closed = (a: string, b: string) => uf.union(T(d.id, u.prefix + a), T(d.id, u.prefix + b));
     if (opts.maxState) {
       if (p === 'korr') (closed('C', '1'), closed('C', '2'));
       else if (p === 'kryds') (closed('1', '3'), closed('2', '4'), closed('1', '4'));
@@ -230,15 +232,17 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
   const lamps = new Map<string, boolean>();
   const loads = new Map<string, boolean>();
   const sockets = new Map<string, { live: boolean; swapped: boolean; pe: boolean }>();
-  for (const d of sheet.devices) {
-    const p = profileOf(d);
+  for (const u of sheet.devices.flatMap(unitsOf)) {
+    const p = u.profile;
+    const d = u.device;
     if (p === 'lamp') lamps.set(d.id, loadOn(d, net));
     else if (p === 'appliance' || p === 'appliance3') loads.set(d.id, loadOn(d, net));
     else if (isSocketProfile(p)) {
-      const L = net.at(T(d.id, p === 'socket3' ? 'L1' : 'L'));
-      const N = net.at(T(d.id, 'N'));
-      const PE = net.at(T(d.id, 'PE'));
-      sockets.set(d.id, { live: !!(L?.phases.size && N?.neutrals.size), swapped: !!(L?.neutrals.size && N?.phases.size), pe: p === 'socket-noearth' ? true : !!PE?.pe });
+      const L = net.at(T(d.id, u.prefix + (p === 'socket3' ? 'L1' : 'L')));
+      const N = net.at(T(d.id, u.prefix + 'N'));
+      const PE = net.at(T(d.id, u.prefix + 'PE'));
+      // Stikkets status pr. enhed (symbolets id eller '<id>/<uid>')
+      sockets.set(u.id, { live: !!(L?.phases.size && N?.neutrals.size), swapped: !!(L?.neutrals.size && N?.phases.size), pe: p === 'socket-noearth' ? true : !!PE?.pe });
     }
   }
   const conductors = new Map<string, 'L' | 'N' | 'PE' | null>();
@@ -286,23 +290,25 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
   // Klemmer uden leder
   for (const d of sheet.devices) {
     const prof = profileOf(d);
-    if (!prof || prof === 'board' || prof === 'box') continue;
+    const devUnits = unitsOf(d);
+    if (!devUnits.length || prof === 'board' || prof === 'box') continue;
     const hasCable = [...sheet.cables, ...plan.links].some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
     if (!hasCable) continue;
     const used = new Set([...(plan.ends.get(d.id)?.values() ?? [])]);
-    // Klemmer forbundet med en lus til en forbundet klemme/samleklemme tæller også
-    const br = plan.bridges.get(d.id) ?? [];
-    for (let more = true; more; ) {
-      more = false;
-      for (const [a, b] of br)
-        if (used.has(a) !== used.has(b)) (used.add(a), used.add(b), (more = true));
-    }
+    // En lus er en leder: begge klemmer, den sidder i, er forbundet
+    for (const [a, b] of plan.bridges.get(d.id) ?? []) (used.add(a), used.add(b));
+    const unitOf = new Map(devUnits.map((u) => [u.id, u]));
     for (const t of deviceTerminals(d, project)) {
       if (!t.required || used.has(`T:${t.id}`)) continue;
+      const u = unitOf.get(t.unit ?? d.id);
+      const up = u?.profile ?? prof;
+      const uid = u?.id ?? d.id;
+      const local = u ? t.id.slice(u.prefix.length) : t.id;
       // Kun den første trappeafbryder har brug for 1 og 2 osv. – spring over, hvis afbryderen ikke styrer noget
-      if (isSwitchProfile(prof) && !plan.controls.get(d.id)?.out1.length && !plan.stairs.some((s) => s.includes(d.id)) && t.role !== 'ind') continue;
+      const shelly = sheet.devices.some((x) => x.smart?.some((m) => m.inputs.some((i) => i.switchDeviceId === uid)));
+      if (isSwitchProfile(up) && !plan.controls.get(uid)?.out1.length && !plan.stairs.some((s) => s.includes(uid)) && !(shelly && local === '1') && t.role !== 'ind') continue;
       // Korrespondance brugt som almindelig afbryder (ingen trappekreds): klemme 2 bruges ikke
-      if (prof === 'korr' && t.id === '2' && !plan.stairs.some((s) => s.includes(d.id))) continue;
+      if (up === 'korr' && local === '2' && !plan.stairs.some((s) => s.includes(uid))) continue;
       issues.push({
         level: t.role === 'PE' ? 'fejl' : 'advarsel',
         message: `${name(d.id)}: klemmen ${t.label} er ikke forbundet.`,
@@ -377,8 +383,10 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
     }
   // Stikkontakter: byttet fase/nul, manglende jord
   for (const [id, s] of sockets) {
-    if (s.swapped) issues.push({ level: 'advarsel', message: `${name(id)}: fase og nul er byttet om.`, deviceIds: [id] });
-    else if (s.live && !s.pe) issues.push({ level: 'fejl', message: `${name(id)}: har spænding, men jordklemmen er ikke forbundet til jord.`, deviceIds: [id] });
+    const did = unitDevice(id);
+    const nm = id === did ? name(did) : `${name(did)} (stik)`;
+    if (s.swapped) issues.push({ level: 'advarsel', message: `${nm}: fase og nul er byttet om.`, deviceIds: [did] });
+    else if (s.live && !s.pe) issues.push({ level: 'fejl', message: `${nm}: har spænding, men jordklemmen er ikke forbundet til jord.`, deviceIds: [did] });
   }
   // Fjern dubletter
   const seen = new Set<string>();

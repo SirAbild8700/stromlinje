@@ -5,6 +5,7 @@ import { endKey, planWiring } from '../src/wiring/auto';
 import { simulate } from '../src/wiring/simulate';
 import { defaultCoreColors } from '../src/wiring/terminals';
 import { combine } from '../src/assembly/check';
+import { mergeCombo } from '../src/assembly/merge';
 import { standardKit } from '../src/assembly/catalog';
 
 function base(): Project {
@@ -224,4 +225,79 @@ describe('ledere og simulering', () => {
     expect(run(p, { k2: 1 }).sim.lamps.get('l')).toBe(!l00);
     expect(run(p, { k1: 1, tr: 1 }).sim.lamps.get('l')).toBe(!l00);
   });
+
+  it('samlet komponent: stikkontakt + afbryder i ét symbol – automatisk lus fra stikkets fase til afbryderen', () => {
+    const p = base();
+    const s = p.sheets[0];
+    s.devices.push(dev('t', 'tavle', 0, 0), dev('k', 'stik-1j', 2000, 0), dev('l', 'lampe', 2000, 2000));
+    const k = s.devices[1];
+    k.assembly = {
+      series: 'fuga',
+      parts: [
+        { role: 'indsats', name: 'Stikkontakt', modules: 1.5, face: 'stik-jord' },
+        { role: 'indsats', name: 'Afbryder 1-polet', modules: 1, face: 'afbryder', fn: 'switch1', uid: 'a1' },
+        { role: 'tangent', name: 'Tangent', modules: 1 },
+        { role: 'ramme', name: 'Ramme 2½ modul', modules: 2.5, positions: 1 },
+        { role: 'underlag', name: 'Indmuringsdåse', mount: 'indmuring' },
+      ],
+    };
+    cable(p, 'c1', 't', 'k');
+    cable(p, 'c2', 'k', 'l');
+    const r0 = run(p);
+    // Klemmer for begge enheder
+    const bridges = r0.plan.bridges.get('k') ?? [];
+    expect(bridges).toContainEqual(['T:L', 'T:a1/L']);
+    expect(r0.plan.controls.get('k/a1')?.out1).toEqual(['l']);
+    expect(r0.plan.problems.filter((x) => x.level !== 'info')).toEqual([]);
+    expect(r0.sim.issues.filter((x) => x.level !== 'info').map((x) => x.message)).toEqual([]);
+    expect(r0.sim.lamps.get('l')).toBe(false);
+    expect(r0.sim.sockets.get('k')?.live).toBe(true);
+    const on = run(p, { 'k/a1': 1 });
+    expect(on.sim.lamps.get('l')).toBe(true);
+    expect(on.sim.sockets.get('k')?.live).toBe(true);
+    // Fjernes lusen i hånden, får afbryderen ingen fase
+    k.wiring = { ends: [...(r0.plan.ends.get('k') ?? new Map())].map(([key, to]) => ({ cableId: key.split(':')[0], core: Number(key.split(':')[1]), to })), junctions: [], bridges: [] };
+    const cut = run(p, { 'k/a1': 1 });
+    expect(cut.sim.lamps.get('l')).toBe(false);
+    expect(cut.sim.issues.some((x) => x.message.includes('Afbryder: L'))).toBe(true);
+  });
+
+  it('"Saml til ét symbol": korrespondance + trykknap bliver én komponent – Shelly og kabler følger med', () => {
+    const p = base();
+    const s = p.sheets[0];
+    s.devices.push(
+      dev('t', 'tavle', 0, 0),
+      dev('k2', 'afb-korr', 1000, 0, { props: { mountingHeightMm: 1100 } }),
+      dev('tr', 'afb-tryk', 1000, 0, { props: { mountingHeightMm: 1000 } }),
+      dev('l', 'lampe', 3000, 1000),
+      dev('k1', 'afb-korr', 5000, 0),
+      dev('u', 'lampe-ude', 1000, -1500),
+    );
+    for (const d of s.devices) d.assembly = standardKit(d.symbolId);
+    combine(s, ['k2', 'tr']);
+    const k2 = s.devices.find((d) => d.id === 'k2')!;
+    k2.smart = [{ id: 'm1', productId: 'shelly-1pm', channels: [{ loadDeviceIds: ['u'] }], inputs: [{ switchDeviceId: 'tr', mode: 'tryk' }] }];
+    cable(p, 'c1', 't', 'k2');
+    cable(p, 'c2', 'k2', 'l', 'pvik-5g1.5');
+    cable(p, 'c3', 'l', 'k1', 'pvik-4g1.5');
+    cable(p, 'c4', 'k2', 'u');
+    const keep = mergeCombo(s, k2.assembly!.combo!.id);
+    expect(keep).toBe('k2');
+    expect(s.devices.map((d) => d.id)).not.toContain('tr');
+    const merged = s.devices.find((d) => d.id === 'k2')!;
+    expect(merged.assembly?.combo).toBeUndefined();
+    const unit = merged.assembly!.parts.find((x) => x.fn === 'push')!;
+    expect(unit.uid).toBeTruthy();
+    expect(merged.smart![0].inputs[0].switchDeviceId).toBe(`k2/${unit.uid}`);
+    const r0 = run(p);
+    expect(r0.sim.issues.filter((x) => x.level !== 'info').map((x) => x.message)).toEqual([]);
+    expect(r0.plan.links).toHaveLength(0);
+    expect(r0.sim.lamps.get('u')).toBe(false);
+    const on = run(p, { [`k2/${unit.uid}`]: 1 });
+    expect(on.sim.lamps.get('u')).toBe(true);
+    // Trappelyset virker stadig
+    const l00 = r0.sim.lamps.get('l');
+    expect(run(p, { k2: 1 }).sim.lamps.get('l')).toBe(!l00);
+  });
 });
+

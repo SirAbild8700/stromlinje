@@ -13,7 +13,8 @@ import type { Cable, CableCore, Device, Project, Sheet, WireJunction } from '../
 import { controllersOf } from '../smart/links';
 import { getProduct } from '../smart/catalog';
 import { getSymbol } from '../symbols/library';
-import { boardPhases, cableCores, isPowerCable, isSwitchProfile, moduleTerminals, profileOf } from './terminals';
+import { boardPhases, cableCores, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf, type Unit } from './terminals';
+import { unitDevice } from '../assembly/units';
 
 export type Signal = string;
 
@@ -77,7 +78,11 @@ const roomOf = (sheet: Sheet, d: Device) => {
 export function planWiring(project: Project, sheet: Sheet): WiringPlan {
   const problems: WiringProblem[] = [];
   const devById = new Map(sheet.devices.map((d) => [d.id, d]));
+  const units = sheet.devices.flatMap(unitsOf);
+  const unitById = new Map<string, Unit>(units.map((u) => [u.id, u]));
   const name = (id: string) => {
+    const u = unitById.get(id);
+    if (u && u.uid) return `${u.device.label || getSymbol(u.device.symbolId).name} (${u.label.toLowerCase()})`;
     const d = devById.get(id);
     if (d) return d.label || getSymbol(d.symbolId).name;
     for (const x of sheet.devices) for (const m of x.smart ?? []) if (m.id === id) return m.name || getProduct(m.productId).name;
@@ -146,7 +151,11 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
 
   // --- Hvem styrer hvad ----------------------------------------------------------------------
   const lamps = sheet.devices.filter((d) => profileOf(d) === 'lamp');
-  const switches = sheet.devices.filter((d) => isSwitchProfile(profileOf(d)));
+  /** Afbrydere: hver enhed (også ekstra indsatser) er sin egen afbryder. */
+  const switches = units.filter((u) => isSwitchProfile(u.profile));
+  const dev = (id: string) => unitById.get(id)?.device.id ?? unitDevice(id);
+  /** Lamper valgt i hånden for afbryderen. */
+  const ctlOf = (u: Unit) => (u.uid ? u.device.unitControls?.[u.uid] : u.device) ?? {};
   const shellyLoad = new Map<string, { host: Device; moduleId: string; channel: number }>();
   for (const l of lamps) {
     const c = controllersOf(sheet, l.id)[0];
@@ -156,25 +165,35 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
   for (const d of sheet.devices) for (const m of d.smart ?? []) for (const inp of m.inputs) if (inp.switchDeviceId) shellyInputs.add(inp.switchDeviceId);
   const controls = new Map<string, { out1: string[]; out2: string[] }>();
   const explicit = new Set<string>();
-  for (const s of switches) if (s.controls || s.controls2) [...(s.controls ?? []), ...(s.controls2 ?? [])].forEach((id) => explicit.add(id));
   for (const s of switches) {
-    if (s.controls || s.controls2) {
-      controls.set(s.id, { out1: (s.controls ?? []).filter((id) => devById.has(id)), out2: (s.controls2 ?? []).filter((id) => devById.has(id)) });
+    const c = ctlOf(s);
+    if (c.controls || c.controls2) [...(c.controls ?? []), ...(c.controls2 ?? [])].forEach((id) => explicit.add(id));
+  }
+  for (const s of switches) {
+    const c = ctlOf(s);
+    if (c.controls || c.controls2) {
+      controls.set(s.id, { out1: (c.controls ?? []).filter((id) => devById.has(id)), out2: (c.controls2 ?? []).filter((id) => devById.has(id)) });
       continue;
     }
-    if (shellyInputs.has(s.id) || profileOf(s) === 'kryds') {
+    if (shellyInputs.has(s.id) || s.profile === 'kryds') {
       controls.set(s.id, { out1: [], out2: [] });
       continue;
     }
-    const free = lamps.filter((l) => !shellyLoad.has(l.id) && !explicit.has(l.id) && (!s.groupId || !l.groupId || l.groupId === s.groupId));
-    const room = roomOf(sheet, s);
+    // Flere afbrydere i samme symbol: kun den første får lamperne automatisk
+    if (s.uid && switches.some((o, j) => o.device === s.device && j < switches.indexOf(s))) {
+      controls.set(s.id, { out1: [], out2: [] });
+      continue;
+    }
+    const sd = s.device;
+    const free = lamps.filter((l) => !shellyLoad.has(l.id) && !explicit.has(l.id) && (!sd.groupId || !l.groupId || l.groupId === sd.groupId));
+    const room = roomOf(sheet, sd);
     let pick = room ? free.filter((l) => roomOf(sheet, l) === room) : [];
     if (!pick.length) {
-      const dist = free.map((l) => ({ l, h: hops(s.id, l.id) })).filter((x) => x.h < Infinity);
+      const dist = free.map((l) => ({ l, h: hops(sd.id, l.id) })).filter((x) => x.h < Infinity);
       const min = Math.min(...dist.map((x) => x.h));
       pick = dist.filter((x) => x.h === min).map((x) => x.l);
     }
-    if (profileOf(s) === 'krone' && pick.length >= 2) {
+    if (s.profile === 'krone' && pick.length >= 2) {
       const sorted = [...pick].sort((a, b) => a.x - b.x || a.y - b.y);
       const half = Math.ceil(sorted.length / 2);
       controls.set(s.id, { out1: sorted.slice(0, half).map((l) => l.id), out2: sorted.slice(half).map((l) => l.id) });
@@ -182,7 +201,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
   }
   // Trappekredse: korrespondanceafbrydere, der styrer samme lampe
   const stairs: string[][] = [];
-  const korrs = switches.filter((s) => profileOf(s) === 'korr');
+  const korrs = switches.filter((s) => s.profile === 'korr');
   const usedInStair = new Set<string>();
   for (const k of korrs) {
     if (usedInStair.has(k.id)) continue;
@@ -192,13 +211,16 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     if (!mates.length) continue;
     const other = mates[0];
     const krydses = switches.filter(
-      (s) => profileOf(s) === 'kryds' && !usedInStair.has(s.id) && ((s.controls ?? []).some((id) => mine.has(id)) || (!s.controls && hops(s.id, k.id) + hops(s.id, other.id) <= hops(k.id, other.id))),
+      (s) =>
+        s.profile === 'kryds' &&
+        !usedInStair.has(s.id) &&
+        ((ctlOf(s).controls ?? []).some((id) => mine.has(id)) || (!ctlOf(s).controls && hops(dev(s.id), dev(k.id)) + hops(dev(s.id), dev(other.id)) <= hops(dev(k.id), dev(other.id)))),
     );
     // Rækkefølge: korrespondancen tættest på tavlen først
     const root = boards[0]?.id;
-    const dRoot = (id: string) => (root ? hops(root, id) : 0);
+    const dRoot = (id: string) => (root ? hops(root, dev(id)) : 0);
     const [a, b] = dRoot(k.id) <= dRoot(other.id) ? [k, other] : [other, k];
-    const mid = krydses.sort((x, y) => hops(a.id, x.id) - hops(a.id, y.id));
+    const mid = krydses.sort((x, y) => hops(dev(a.id), dev(x.id)) - hops(dev(a.id), dev(y.id)));
     const chain = [a.id, ...mid.map((x) => x.id), b.id];
     chain.forEach((id) => usedInStair.add(id));
     stairs.push(chain);
@@ -212,7 +234,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
   for (const d of sheet.devices) {
     let g = d.groupId;
     if (!g) {
-      const ctl = controls.get(d.id);
+      const ctl = [...controls].find(([id]) => dev(id) === d.id)?.[1];
       const lamp = ctl?.out1[0] ?? ctl?.out2[0];
       g = lamp ? devById.get(lamp)?.groupId : undefined;
     }
@@ -233,7 +255,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     if (sh) L = `O:${sh.moduleId}:${sh.channel + 1}`;
     else {
       for (const [sid, c] of controls) {
-        const prof = profileOf(devById.get(sid)!);
+        const prof = unitById.get(sid)?.profile;
         if (c.out1.includes(l.id)) {
           const chain = stairs.find((ch) => ch.includes(sid));
           if (chain) L = `S:${chain[chain.length - 1]}:C`;
@@ -246,91 +268,97 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     lampSignal.set(l.id, { L, N });
   }
   for (const d of sheet.devices) {
-    const prof = profileOf(d);
-    if (!prof) continue;
     const g = groupOf.get(d.id);
-    const need = (signal: Signal, term: string) => needs.push({ device: d.id, signal, term });
-    const prod = (signal: Signal, term: string) => producers.set(signal, { device: d.id, term });
     const grp = g ? project.groups.find((x) => x.id === g) : undefined;
     const phases = grp ? boardPhases(grp) : ['L'];
-    switch (prof) {
-      case 'socket':
-      case 'appliance':
-        need(phaseSig(g, phases.length > 1 && prof === 'appliance' ? phases[0] : 'L'), 'L');
-        need(phaseSig(g, 'N'), 'N');
-        need('PE', 'PE');
-        break;
-      case 'socket-noearth':
-        need(phaseSig(g, 'L'), 'L');
-        need(phaseSig(g, 'N'), 'N');
-        break;
-      case 'socket3':
-      case 'appliance3': {
-        const ph = phases.length === 3 ? phases : ['L', 'L', 'L'];
-        ['L1', 'L2', 'L3'].forEach((t, i) => need(phaseSig(g, ph[i] === 'L' ? 'L' : ph[i]), t));
-        need(phaseSig(g, 'N'), 'N');
-        need('PE', 'PE');
-        break;
-      }
-      case 'lamp': {
-        const s = lampSignal.get(d.id)!;
-        need(s.L, 'L');
-        need(s.N, 'N');
-        need('PE', 'PE');
-        break;
-      }
-      case 'switch1':
-      case 'dimmer':
-      case 'push':
-        need(phaseSig(g, 'L'), 'L');
-        prod(`S:${d.id}:1`, '1');
-        break;
-      case 'pir':
-        need(phaseSig(g, 'L'), 'L');
-        need(phaseSig(g, 'N'), 'N');
-        prod(`S:${d.id}:1`, '1');
-        break;
-      case 'switch2pol':
-        need(phaseSig(g, 'L'), 'L');
-        need(phaseSig(g, 'N'), 'N');
-        prod(`S:${d.id}:1`, '1');
-        prod(`S:${d.id}:N`, '2');
-        break;
-      case 'krone':
-        need(phaseSig(g, 'L'), 'L');
-        prod(`S:${d.id}:1`, '1');
-        prod(`S:${d.id}:2`, '2');
-        break;
-      case 'korr':
-      case 'kryds': {
-        const chain = stairs.find((ch) => ch.includes(d.id));
-        if (!chain) {
-          if (prof === 'korr') {
-            need(phaseSig(g, 'L'), 'C');
-            prod(`S:${d.id}:1`, '1');
+    const devUnits = unitsOf(d);
+    if (!devUnits.length) continue;
+    const need = (signal: Signal, term: string) => needs.push({ device: d.id, signal, term });
+    const prod = (signal: Signal, term: string) => producers.set(signal, { device: d.id, term });
+    // Hver enhed (symbolets egen funktion og indsatser med funktion) med egne klemmer
+    for (const u of devUnits) {
+      const prof = u.profile;
+      const t = (x: string) => u.prefix + x;
+      const sid = u.id;
+      switch (prof) {
+        case 'socket':
+        case 'appliance':
+          need(phaseSig(g, phases.length > 1 && prof === 'appliance' ? phases[0] : 'L'), t('L'));
+          need(phaseSig(g, 'N'), t('N'));
+          need('PE', t('PE'));
+          break;
+        case 'socket-noearth':
+          need(phaseSig(g, 'L'), t('L'));
+          need(phaseSig(g, 'N'), t('N'));
+          break;
+        case 'socket3':
+        case 'appliance3': {
+          const ph = phases.length === 3 ? phases : ['L', 'L', 'L'];
+          ['L1', 'L2', 'L3'].forEach((x, i) => need(phaseSig(g, ph[i] === 'L' ? 'L' : ph[i]), t(x)));
+          need(phaseSig(g, 'N'), t('N'));
+          need('PE', t('PE'));
+          break;
+        }
+        case 'lamp': {
+          const sl = lampSignal.get(d.id)!;
+          need(sl.L, t('L'));
+          need(sl.N, t('N'));
+          need('PE', t('PE'));
+          break;
+        }
+        case 'switch1':
+        case 'dimmer':
+        case 'push':
+          need(phaseSig(g, 'L'), t('L'));
+          prod(`S:${sid}:1`, t('1'));
+          break;
+        case 'pir':
+          need(phaseSig(g, 'L'), t('L'));
+          need(phaseSig(g, 'N'), t('N'));
+          prod(`S:${sid}:1`, t('1'));
+          break;
+        case 'switch2pol':
+          need(phaseSig(g, 'L'), t('L'));
+          need(phaseSig(g, 'N'), t('N'));
+          prod(`S:${sid}:1`, t('1'));
+          prod(`S:${sid}:N`, t('2'));
+          break;
+        case 'krone':
+          need(phaseSig(g, 'L'), t('L'));
+          prod(`S:${sid}:1`, t('1'));
+          prod(`S:${sid}:2`, t('2'));
+          break;
+        case 'korr':
+        case 'kryds': {
+          const chain = stairs.find((ch) => ch.includes(sid));
+          if (!chain) {
+            if (prof === 'korr') {
+              need(phaseSig(g, 'L'), t('C'));
+              prod(`S:${sid}:1`, t('1'));
+            }
+            break;
+          }
+          const i = chain.indexOf(sid);
+          const prev = chain[i - 1];
+          if (i === 0) {
+            need(phaseSig(g, 'L'), t('C'));
+            prod(`T:${sid}:1`, t('1'));
+            prod(`T:${sid}:2`, t('2'));
+          } else if (i === chain.length - 1) {
+            need(`T:${prev}:1`, t('1'));
+            need(`T:${prev}:2`, t('2'));
+            prod(`S:${sid}:C`, t('C'));
+          } else {
+            need(`T:${prev}:1`, t('1'));
+            need(`T:${prev}:2`, t('2'));
+            prod(`T:${sid}:1`, t('3'));
+            prod(`T:${sid}:2`, t('4'));
           }
           break;
         }
-        const i = chain.indexOf(d.id);
-        const prev = chain[i - 1];
-        if (i === 0) {
-          need(phaseSig(g, 'L'), 'C');
-          prod(`T:${d.id}:1`, '1');
-          prod(`T:${d.id}:2`, '2');
-        } else if (i === chain.length - 1) {
-          need(`T:${prev}:1`, '1');
-          need(`T:${prev}:2`, '2');
-          prod(`S:${d.id}:C`, 'C');
-        } else {
-          need(`T:${prev}:1`, '1');
-          need(`T:${prev}:2`, '2');
-          prod(`T:${d.id}:1`, '3');
-          prod(`T:${d.id}:2`, '4');
-        }
-        break;
+        case 'board':
+          break;
       }
-      case 'board':
-        break;
     }
     // Moduler i symbolet (Shelly m.fl.)
     for (const m of d.smart ?? []) {
@@ -340,7 +368,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
       if (p.needsNeutral) need(phaseSig(g, 'N'), `M:${m.id}:N`);
       m.inputs.forEach((inp, i) => {
         if (!inp.switchDeviceId) return;
-        const sw = devById.get(inp.switchDeviceId);
+        const sw = unitById.get(inp.switchDeviceId);
         if (!sw) return;
         need(`S:${sw.id}:1`, `M:${m.id}:SW${i + 1}`);
       });
@@ -511,7 +539,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
   for (const s of switches) {
     const c = controls.get(s.id);
     if (c && !c.out1.length && !c.out2.length && !shellyInputs.has(s.id) && !stairs.some((ch) => ch.includes(s.id)))
-      problems.push({ level: 'info', message: `${name(s.id)} styrer ingen lampe – vælg lamperne under symbolets egenskaber.`, deviceIds: [s.id] });
+      problems.push({ level: 'info', message: `${name(s.id)} styrer ingen lampe – vælg lamperne under symbolets egenskaber.`, deviceIds: [s.device.id] });
   }
   return { cores, ends, junctions, bridges, links, controls, stairs, groupOf, problems };
 }

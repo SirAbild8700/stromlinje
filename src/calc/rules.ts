@@ -2,6 +2,7 @@
  * Automatisk regeltjek efter BEK 1082 og DS/HD 60364 (DS-håndbog 183:2019).
  * Reglerne er beskrevet med egne ord og henviser til paragraf/afsnit – standardteksten er ikke gengivet.
  */
+import { unitDevice } from '../assembly/units';
 import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { cableLength } from '../model/cable';
 import { cableSpecLabel } from '../model/catalog';
@@ -1189,7 +1190,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       }
       // Lavvoltsensorer på 230 V-indgange
       for (const inp of x.m.inputs) {
-        const sw = inp.switchDeviceId ? x.s.devices.find((d) => d.id === inp.switchDeviceId) : undefined;
+        const sw = inp.switchDeviceId ? x.s.devices.find((d) => d.id === unitDevice(inp.switchDeviceId!)) : undefined;
         if (sw && isLowVoltageSymbol(sw.symbolId) && !x.p.lowVoltage)
           f.push({
             level: 'fejl',

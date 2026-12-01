@@ -584,6 +584,8 @@ export interface Device {
   controls?: Id[];
   /** Krone-/serieafbryder: lamper på udgang 2. */
   controls2?: Id[];
+  /** Ekstra indsatser med funktion (afbrydere): lamper, de styrer – pr. indsats-uid (v0.19). */
+  unitControls?: Record<string, { controls?: Id[]; controls2?: Id[] }>;
   /** Varen i kataloget (v0.18): data og dele følger varen, når den rettes. */
   catalogId?: Id;
   /** Felter rettet i hånden på dette symbol (følger ikke varen): CatalogPropKey eller 'product' (EL-nr./dele). */
@@ -621,6 +623,8 @@ export interface CableCore {
 }
 
 export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
+/** En indsats' funktion med egne klemmer (v0.19): afbrydere og stikkontakter i en samlet komponent. */
+export type InsertFn = 'switch1' | 'switch2pol' | 'korr' | 'kryds' | 'krone' | 'push' | 'dimmer' | 'pir' | 'socket' | 'socket-noearth';
 export type AssemblyRole = 'indsats' | 'tangent' | 'ramme' | 'underlag' | 'blind';
 export type MountKind = 'indmuring' | 'hulmur' | 'panel' | 'påvæg';
 export type InsertFace = 'stik' | 'stik-jord' | 'stik-usb' | 'stik-ip44' | 'shaver' | 'afbryder' | 'tryk' | 'dæmper' | 'data' | 'antenne' | 'andet';
@@ -641,6 +645,10 @@ export interface AssemblyPart {
   positions?: number;
   /** Indsats: hvilken plads (dåse) i rammen den sidder i (0 = første). Mangler: fyldes i rækkefølge. */
   column?: number;
+  /** Indsats med egen funktion og egne klemmer (fx afbryderen i en stikkontakt-komponent). Mangler: kun materiel. */
+  fn?: InsertFn;
+  /** Fast id for indsatsen med funktion (bruges i klemmer, stillinger og "styrer"). */
+  uid?: string;
 }
 
 export interface DeviceAssembly {

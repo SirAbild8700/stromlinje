@@ -6,7 +6,7 @@ import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { endKey, type WiringPlan } from '../wiring/auto';
 import type { SimResult } from '../wiring/simulate';
-import { COLOR_HEX, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf } from '../wiring/terminals';
+import { COLOR_HEX, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf } from '../wiring/terminals';
 import { toggleMcb, toggleSwitch, useSimulation } from '../wiring/useWiring';
 import { getProduct } from '../smart/catalog';
 
@@ -180,14 +180,27 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
             </text>
             {p === 'lamp' && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={8} fill={lit ? '#ffd400' : '#e5e7eb'} stroke={lit ? '#e0a800' : '#9ca3af'} />}
             {sock && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={6} fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#d1d5db'} />}
-            {isSwitchProfile(p) && sim && (
-              <g onClick={() => toggleSwitch(b.d.id, p === 'krone')} style={{ cursor: 'pointer' }} data-testid={`sw-${b.d.id}`}>
-                <rect x={b.x + BOX_W - 52} y={b.y + 5} width={44} height={18} rx={9} fill={(useEditor.getState().sim.switches[b.d.id] ?? 0) ? '#2e9a4b' : '#cbd5e1'} />
-                <text x={b.x + BOX_W - 30} y={b.y + 18} textAnchor="middle" className="circuit-sw">
-                  {p === 'krone' ? `${(useEditor.getState().sim.switches[b.d.id] ?? 0) & 1 ? '1' : '–'}/${(useEditor.getState().sim.switches[b.d.id] ?? 0) & 2 ? '2' : '–'}` : p === 'korr' || p === 'kryds' ? ((useEditor.getState().sim.switches[b.d.id] ?? 0) ? 'B' : 'A') : (useEditor.getState().sim.switches[b.d.id] ?? 0) ? 'TIL' : 'FRA'}
-                </text>
-              </g>
-            )}
+            {sim &&
+              unitsOf(b.d)
+                .filter((u) => isSwitchProfile(u.profile) || (u.uid && sim.sockets.has(u.id)))
+                .map((u) => {
+                  // Hovedafbryderen i titellinjen; afbrydere/stik i en samlet komponent ud for deres første klemme
+                  const row = u.uid ? b.rows.findIndex((r) => r.id.startsWith(`T:${u.prefix}`)) : -1;
+                  const y = row >= 0 ? b.y + HEAD + row * ROW : b.y + 5;
+                  if (!isSwitchProfile(u.profile)) {
+                    const so = sim.sockets.get(u.id)!;
+                    return <circle key={u.id} cx={b.x + BOX_W - 16} cy={y + 9} r={6} fill={so.swapped ? '#e07b18' : so.live ? (so.pe ? '#2e9a4b' : '#e11d1d') : '#d1d5db'} />;
+                  }
+                  const pos = useEditor.getState().sim.switches[u.id] ?? 0;
+                  return (
+                    <g key={u.id} onClick={() => toggleSwitch(u.id, u.profile === 'krone')} style={{ cursor: 'pointer' }} data-testid={`sw-${u.id}`}>
+                      <rect x={b.x + BOX_W - 52} y={y} width={44} height={18} rx={9} fill={pos ? '#2e9a4b' : '#cbd5e1'} />
+                      <text x={b.x + BOX_W - 30} y={y + 13} textAnchor="middle" className="circuit-sw">
+                        {u.profile === 'krone' ? `${pos & 1 ? '1' : '–'}/${pos & 2 ? '2' : '–'}` : u.profile === 'korr' || u.profile === 'kryds' ? (pos ? 'B' : 'A') : pos ? 'TIL' : 'FRA'}
+                      </text>
+                    </g>
+                  );
+                })}
             {b.rows.map((r, i) => {
               const live = sim?.liveTargets.has(`${b.d.id}|${r.id}`);
               const gid = p === 'board' ? r.id.match(/^T:([^:]+):/)?.[1] : undefined;

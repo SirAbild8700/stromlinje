@@ -1,3 +1,4 @@
+import { glyphHalfWidth } from '../assembly/units';
 import { distanceToPolyline, normalizeRect, pointInPolygon, projectOnSegment, rotate, segmentIntersectsRect, type Rect } from './geometry';
 import { furnitureCorners, itemBounds, textBounds } from './ops';
 import { dimensionGeometry } from './dimension';
@@ -28,7 +29,13 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
     let best: { id: string; d: number } | null = null;
     for (const d of sheet.devices) {
       if (o.hidden?.('device', d.id)) continue;
-      const dd = Math.hypot(p.x - d.x, p.y - d.y);
+      let dd = Math.hypot(p.x - d.x, p.y - d.y);
+      // Samlet komponent: tegnene står side om side langs væggen
+      const hw = d.assembly?.parts.some((x) => x.fn) ? glyphHalfWidth(d, symbolSize) - symbolSize * 0.45 : 0;
+      if (hw > 0) {
+        const l = rotate(p, -d.rotationDeg, { x: d.x, y: d.y });
+        dd = Math.hypot(Math.max(0, Math.abs(l.x - d.x) - hw), l.y - d.y);
+      }
       if (dd <= symbolSize * 0.55 + tol && (!best || dd < best.d)) best = { id: d.id, d: dd };
     }
     if (best) return { kind: 'device', id: best.id };

@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import type { Sheet } from '../model/types';
+import type { Device, Point, Sheet } from '../model/types';
+import { rotate } from '../model/geometry';
+import { glyphLayout } from '../assembly/units';
+import { isSwitchProfile, unitsOf, type Unit } from './terminals';
 import { findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { planWiring, type WiringPlan } from './auto';
@@ -48,4 +51,24 @@ export function toggleMcb(groupId: string) {
   const ed = useEditor.getState();
   const off = ed.sim.mcbOff.includes(groupId) ? ed.sim.mcbOff.filter((x) => x !== groupId) : [...ed.sim.mcbOff, groupId];
   ed.set({ sim: { ...ed.sim, mcbOff: off } });
+}
+
+/**
+ * Afbryderen i symbolet, der skal skiftes ved et klik: den eneste – eller ved en samlet komponent den,
+ * hvis tegn er nærmest klikket (`at` i verdens-mm). Uden `at`: den første.
+ */
+export function switchUnitAt(d: Device, symbolSize: number, at?: Point): Unit | undefined {
+  const sws = unitsOf(d).filter((u) => isSwitchProfile(u.profile));
+  if (sws.length <= 1 || !at) return sws[0];
+  const glyphs = glyphLayout(d, symbolSize);
+  const l = rotate(at, -d.rotationDeg, { x: d.x, y: d.y });
+  const dx = (l.x - d.x) * (d.mirrored ? -1 : 1);
+  let best = sws[0];
+  let bestD = Infinity;
+  for (const u of sws) {
+    const g = glyphs.find((x) => x.uid === u.uid) ?? glyphs[0];
+    const dist = Math.abs(g.dx - dx);
+    if (dist < bestD) (bestD = dist), (best = u);
+  }
+  return best;
 }

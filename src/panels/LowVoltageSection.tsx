@@ -1,3 +1,4 @@
+import { unitDevice } from '../assembly/units';
 import type { Draft } from 'immer';
 import { BUS_TYPES, CONTROLLER_TYPES } from '../model/catalog';
 import type { BusType, Cable, Device, Sheet } from '../model/types';
@@ -59,7 +60,7 @@ export function LowVoltageDeviceSection({ items, sheet }: { items: Device[]; she
   const shellyInputs = one
     ? sheet.devices.flatMap((h) =>
         (h.smart ?? []).flatMap((m) =>
-          m.inputs.map((inp, i) => (inp.switchDeviceId === one.id ? `${getProduct(m.productId).name} i ${devName(h)}, indgang ${i + 1}` : null)).filter((x): x is string => !!x),
+          m.inputs.map((inp, i) => (inp.switchDeviceId && unitDevice(inp.switchDeviceId) === one.id ? `${getProduct(m.productId).name} i ${devName(h)}, indgang ${i + 1}` : null)).filter((x): x is string => !!x),
         ),
       )
     : [];

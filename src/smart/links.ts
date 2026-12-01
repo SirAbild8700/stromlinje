@@ -1,3 +1,4 @@
+import { unitDevice } from '../assembly/units';
 import type { Device, Sheet, SmartModule } from '../model/types';
 
 export interface SmartLink {
@@ -13,7 +14,7 @@ export function smartLinks(sheet: Sheet): SmartLink[] {
   for (const d of sheet.devices)
     for (const m of d.smart ?? []) {
       m.channels.forEach((ch, i) => ch.loadDeviceIds.forEach((t) => out.push({ hostId: d.id, moduleId: m.id, kind: 'last', index: i, targetId: t })));
-      m.inputs.forEach((inp, i) => inp.switchDeviceId && out.push({ hostId: d.id, moduleId: m.id, kind: 'indgang', index: i, targetId: inp.switchDeviceId }));
+      m.inputs.forEach((inp, i) => inp.switchDeviceId && out.push({ hostId: d.id, moduleId: m.id, kind: 'indgang', index: i, targetId: unitDevice(inp.switchDeviceId) }));
     }
   return out;
 }

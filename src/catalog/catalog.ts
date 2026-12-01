@@ -119,6 +119,8 @@ const stripPart = (p: AssemblyPart) => ({
   face: p.face ?? null,
   mount: p.mount ?? null,
   positions: p.positions ?? null,
+  fn: p.fn ?? null,
+  uid: p.uid ?? null,
 });
 
 /** Symbolets "vare" (EL-nr./navn eller dele) som tekst til sammenligning. I en fælles ramme tæller kun indsatser og tangenter. */

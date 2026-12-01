@@ -5,6 +5,7 @@
 import type { Cable, CableCore, CoreColor, Device, Group, Project, SmartModule } from '../model/types';
 import { getProduct } from '../smart/catalog';
 import { getSymbol } from '../symbols/library';
+import { extraUnits, FN_SHORT, unitId } from '../assembly/units';
 
 export type Profile =
   | 'socket'
@@ -84,6 +85,33 @@ export interface TerminalDef {
   role: 'L' | 'N' | 'PE' | 'ud' | 'ind' | 'fælles' | 'trappe';
   /** Klemmen skal være forbundet (ellers fejl/advarsel). */
   required?: boolean;
+  /** Enheden (symbolets id eller '<id>/<uid>' for en ekstra indsats). */
+  unit?: string;
+}
+
+/** En funktion i et symbol: symbolets egen eller en ekstra indsats med funktion (v0.19). */
+export interface Unit {
+  /** Symbolets id (hovedenheden) eller '<symbol-id>/<uid>'. */
+  id: string;
+  device: Device;
+  profile: Profile;
+  /** Foran klemmernes id: '' for hovedenheden, '<uid>/' for en ekstra indsats. */
+  prefix: string;
+  uid?: string;
+  /** Navn foran klemmerne, når symbolet har flere enheder (ellers tomt). */
+  label: string;
+}
+
+const PROFILE_SHORT: Partial<Record<Profile, string>> = { ...FN_SHORT, appliance: 'Udtag', lamp: 'Lampe', box: 'Dåse', socket3: 'Stik' };
+
+/** Symbolets enheder: dets egen funktion + indsatser med funktion. */
+export function unitsOf(d: Device): Unit[] {
+  const extra = extraUnits(d);
+  const out: Unit[] = [];
+  const p = profileOf(d);
+  if (p) out.push({ id: d.id, device: d, profile: p, prefix: '', label: extra.length ? (PROFILE_SHORT[p] ?? getSymbol(d.symbolId).name) : '' });
+  for (const u of extra) out.push({ id: unitId(d.id, u.uid), device: d, profile: u.fn, prefix: `${u.uid}/`, uid: u.uid, label: FN_SHORT[u.fn] });
+  return out;
 }
 
 const T = (id: string, label: string, role: TerminalDef['role'], required = true): TerminalDef => ({ id, label, role, required });
@@ -95,8 +123,16 @@ export function boardPhases(g: Group): string[] {
   return ['L'];
 }
 
+/** Alle klemmer i symbolet (alle enheder). */
 export function deviceTerminals(d: Device, project: Project): TerminalDef[] {
-  switch (profileOf(d)) {
+  return unitsOf(d).flatMap((u) =>
+    profileTerminals(u.profile, project).map((t) => ({ ...t, id: u.prefix + t.id, label: u.label ? `${u.label}: ${t.label}` : t.label, unit: u.id })),
+  );
+}
+
+/** Klemmerne for én funktion. */
+export function profileTerminals(profile: Profile | null, project: Project): TerminalDef[] {
+  switch (profile) {
     case 'socket':
     case 'appliance':
     case 'lamp':

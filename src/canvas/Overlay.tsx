@@ -6,6 +6,7 @@ import { smartLinks } from '../smart/links';
 import { formatM, solutionFor } from '../plan/actions';
 import { openingGeometry } from '../model/walls';
 import { CableShape, DeviceShape, DimensionShape, OpeningShape, TextShape } from './render/Layers';
+import { glyphHalfWidth } from '../assembly/units';
 import { RunShape } from './render/FurnitureLayer';
 import { SELECT, sw, useRenderCtx } from './render/context';
 import type { Handle, Preview } from './preview';
@@ -84,9 +85,27 @@ export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; 
         ))}
       {sheet.devices
         .filter((d) => devices.has(d.id))
-        .map((d) => (
-          <circle key={d.id} cx={d.x} cy={d.y} r={size * 0.62} fill={SELECT} fillOpacity={0.12} stroke={SELECT} strokeWidth={w} />
-        ))}
+        .map((d) => {
+          // Samlet komponent: en aflang markering om alle tegnene
+          const hw = glyphHalfWidth(d, size);
+          if (hw <= size * 0.56) return <circle key={d.id} cx={d.x} cy={d.y} r={size * 0.62} fill={SELECT} fillOpacity={0.12} stroke={SELECT} strokeWidth={w} />;
+          const r = size * 0.5;
+          return (
+            <rect
+              key={d.id}
+              x={d.x - hw - size * 0.08}
+              y={d.y - r - size * 0.08}
+              width={2 * (hw + size * 0.08)}
+              height={2 * (r + size * 0.08)}
+              rx={r}
+              transform={`rotate(${d.rotationDeg} ${d.x} ${d.y})`}
+              fill={SELECT}
+              fillOpacity={0.12}
+              stroke={SELECT}
+              strokeWidth={w}
+            />
+          );
+        })}
       {sheet.texts
         .filter((t) => texts.has(t.id))
         .map((t) => {

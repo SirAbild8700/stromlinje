@@ -1,3 +1,4 @@
+import { unitDevice, unitId, unitUid } from '../assembly/units';
 import type { Draft } from 'immer';
 import { boundsOfPoints, rotate, unionRect, type Rect } from './geometry';
 import { newId } from './ids';
@@ -151,7 +152,7 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
   for (const d of sheet.devices)
     for (const m of d.smart ?? []) {
       for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.filter((id) => !devices.has(id));
-      for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(inp.switchDeviceId)) inp.switchDeviceId = undefined;
+      for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(unitDevice(inp.switchDeviceId))) inp.switchDeviceId = undefined;
     }
   if (planChanged) applyPlan(sheet as Sheet);
   // Fælles rammer: en slettet komponent må ikke efterlade rammen uden ejer.
@@ -378,7 +379,11 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     for (const m of d.smart ?? []) {
       m.id = newId('smart');
       for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.map((id) => devMap.get(id) ?? id);
-      for (const inp of m.inputs) if (inp.switchDeviceId) inp.switchDeviceId = devMap.get(inp.switchDeviceId) ?? inp.switchDeviceId;
+      for (const inp of m.inputs)
+        if (inp.switchDeviceId) {
+          const nd = devMap.get(unitDevice(inp.switchDeviceId));
+          if (nd) inp.switchDeviceId = unitId(nd, unitUid(inp.switchDeviceId));
+        }
     }
   }
   for (const cb of c.cables) {

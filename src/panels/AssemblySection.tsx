@@ -1,10 +1,12 @@
 import type { Draft } from 'immer';
 import { DEFAULT_KITS, FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, standardKit, useKits } from '../assembly/catalog';
 import { alongWall, assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
+import { extraUnits, faceFromFn, FN_LABEL, FNS, isSwitchFn, newUid } from '../assembly/units';
+import { mergeCombo } from '../assembly/merge';
 import { newId } from '../model/ids';
 import { deviceHeight } from '../model/heights';
 import { frontLayout, type FrontLayout } from '../assembly/front';
-import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, MountKind, SeriesId, Sheet } from '../model/types';
+import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, InsertFn, MountKind, SeriesId, Sheet } from '../model/types';
 import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
@@ -154,6 +156,32 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
   const issues = members.flatMap((m) => assemblyIssues(m, sheet)).filter((x) => x.level !== 'info');
   const f = frontLayout(combo ? members : [d], combo?.orientation ?? 'vandret');
   const up = (fn: (x: Draft<DeviceAssembly>) => void) => upAssembly(d.id, fn);
+  /** Den indsats, der er symbolets egen funktion (den første uden funktion). */
+  const mainInsert = (d.assembly?.parts ?? []).findIndex((p) => p.role === 'indsats' && !p.fn);
+  const setFn = (i: number, fn: InsertFn | undefined) =>
+    up((x) => {
+      const p = x.parts[i];
+      if (!p) return;
+      if (fn) {
+        p.fn = fn;
+        p.uid ??= newUid();
+        p.face = faceFromFn(fn);
+      } else (delete p.fn, delete p.uid);
+    });
+  /** Ny indsats med funktion (og tangent til afbrydere); rammen gøres større, hvis den er for lille. */
+  const addFnInsert = (fn: InsertFn) =>
+    up((x) => {
+      const sock = !isSwitchFn(fn);
+      x.parts.push({ role: 'indsats', name: `${FN_LABEL[fn]} ${sock ? '1½' : '1'} modul`, modules: sock ? 1.5 : 1, face: faceFromFn(fn), fn, uid: newUid() });
+      if (!sock && fn !== 'dimmer' && fn !== 'pir') x.parts.push({ role: 'tangent', name: 'Tangent 1 modul', modules: 1 });
+      const frame = x.parts.find((p) => p.role === 'ramme');
+      const need = x.parts.filter((p) => p.role === 'indsats' || p.role === 'blind').reduce((s, p) => s + (p.modules ?? 1.5) * (p.qty ?? 1), 0);
+      if (frame && !x.combo && (frame.modules ?? 0) < need - 0.01) {
+        frame.modules = need;
+        frame.name = `Ramme ${fmtMod(need)} modul`;
+      }
+      delete x.complete;
+    });
   const setPart = (i: number, patch: Partial<AssemblyPart>) =>
     up((x) => {
       const p = x.parts[i];
@@ -262,6 +290,23 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
                   {p.role === 'indsats' && (
                     <Select value={p.face ?? 'andet'} options={(Object.keys(FACE_LABEL) as InsertFace[]).map((k) => ({ value: k, label: FACE_LABEL[k] }))} onChange={(v) => setPart(i, { face: v })} />
                   )}
+                  {p.role === 'indsats' && !a.complete && (i !== mainInsert || p.fn) && (
+                    <select
+                      value={p.fn ?? ''}
+                      title="Funktion: en indsats med funktion får egne klemmer (kan forbindes, styre lamper og bruges i simuleringen)"
+                      onChange={(e) => setFn(i, (e.target.value || undefined) as InsertFn | undefined)}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      data-testid={`asm-fn-${i}`}
+                    >
+                      <option value="">Kun materiel</option>
+                      {FNS.map((f) => (
+                        <option key={f} value={f}>
+                          ⚡ {FN_LABEL[f]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {p.role === 'indsats' && i === mainInsert && !p.fn && extraUnits(d).length > 0 && <span className="muted small">⚡ {sym.name}</span>}
                   {(p.role === 'indsats' || p.role === 'blind') && positions > 1 && (
                     <Select
                       value={p.column ?? -1}
@@ -313,6 +358,14 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
             </option>
           ))}
         </select>
+        <select value="" onChange={(e) => e.target.value && addFnInsert(e.target.value as InsertFn)} onKeyDown={(e) => e.stopPropagation()} data-testid="asm-add-fn" title="En indsats med egne klemmer i samme symbol – fx en afbryder i stikkontakten">
+          <option value="">+ Indsats med funktion …</option>
+          {FNS.map((f) => (
+            <option key={f} value={f}>
+              {FN_LABEL[f]}
+            </option>
+          ))}
+        </select>
         <select
           value=""
           onChange={(e) => e.target.value && addToFrame(e.target.value)}
@@ -328,6 +381,19 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
           ))}
         </select>
         {combo && <button onClick={() => upSheet((s) => splitCombo(s as Sheet, combo.id))}>Del rammen op</button>}
+        {combo && (
+          <button
+            onClick={() => {
+              let keep: string | null = null;
+              upSheet((s) => void (keep = mergeCombo(s as Sheet, combo.id)));
+              if (keep) useEditor.getState().setSelection([{ kind: 'device', id: keep }]);
+            }}
+            title="Læg symbolerne i rammen sammen til ét symbol – indsatserne beholder deres funktion og klemmer"
+            data-testid="asm-merge"
+          >
+            Saml til ét symbol
+          </button>
+        )}
         {combo?.leader && <button onClick={() => upSheet((s) => void combine(s as Sheet, members.map((m) => m.id)))}>Tilpas rammen</button>}
       </div>
       <div className="asm-buttons">

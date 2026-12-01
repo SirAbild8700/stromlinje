@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.19.0 – samlede komponenter med egne klemmer pr. indsats
+
+- **Én komponent – flere funktioner:** en indsats kan nu have en **funktion** (afbryder 1-/2-polet, korrespondance, kryds, krone, trykknap, lysdæmper, PIR, stikkontakt med/uden jord). Så får den sine egne klemmer, sin egen stilling i simuleringen og sine egne lamper ("styrer") – fx en stikkontakt med en afbryder i samme ramme som ét symbol.
+  - **Komponenter → "+ Indsats med funktion …"** tilføjer indsatsen (og tangent til afbrydere) og gør rammen større, hvis den er for lille. Funktionen kan også vælges ud for hver indsats ("Kun materiel" = som før).
+  - **Tegningen:** begge tegn står samlet i ét symbol langs væggen; markering og klik dækker hele symbolet.
+  - **Ledere:** klemmerne hedder fx "Stik: L" og "Afbryder: L". Programmet lægger selv lus fra stikkets fase til afbryderen – du kan flytte, fjerne eller tilføje lus i forbindelsesvinduet.
+  - **Simulering:** klik på det tegn, du vil skifte (2D), eller på knappen ud for afbryderen i Strømveje. Hver afbryder har sin egen "… styrer"-boks under Egenskaber.
+  - **Shelly:** en indgang kan pege på en bestemt afbryder i komponenten (klik på dens tegn, eller vælg i listen ved indgangen).
+- **"Saml til ét symbol"** under Komponenter lægger en fælles ramme (fx korrespondance + trykknap) sammen til ét symbol. Kabler, Shelly-moduler og -indgange og "styrer" flyttes med. Fælles rammer med flere symboler findes stadig.
+- **Kataloget:** delene i et sæt kan have funktion, så fx "Stik + afbryder" kan sættes ind fra Mine varer som én komponent.
+- **Rettet:** en lus til en klemme (fx trykknappens tilbageleder til Shellyens SW i samme dåse) tæller nu som forbundet.
+
 ## 0.18.0 – varekatalog med dine faste varer
 
 - **Ny side Katalog:** dine egne varer med navn, EL-nr., EAN, enhed, foretrukken grossist, priser og noter. Kataloget gemmes på computeren (katalog.json ved siden af prisbogen, med backup) og bruges i alle projekter.

@@ -1,3 +1,5 @@
+import { extraUnits, FN_SHORT, unitDevice, unitUid } from '../assembly/units';
+import { isSwitchProfile, unitsOf } from '../wiring/terminals';
 import type { Draft } from 'immer';
 import { newId } from '../model/ids';
 import type { Device, Sheet, SmartModule } from '../model/types';
@@ -53,8 +55,16 @@ export function SmartSection({ device, sheet }: { device: Device; sheet: Sheet }
     });
   };
   const nameOf = (id: string) => {
-    const d = sheet.devices.find((x) => x.id === id);
-    return d ? `${getSymbol(d.symbolId).name}${d.label ? ` (${d.label})` : ''}` : 'slettet symbol';
+    const d = sheet.devices.find((x) => x.id === unitDevice(id));
+    if (!d) return 'slettet symbol';
+    const uid = unitUid(id);
+    const part = uid ? extraUnits(d).find((u) => u.uid === uid) : undefined;
+    return `${getSymbol(d.symbolId).name}${d.label ? ` (${d.label})` : ''}${part ? ` – ${FN_SHORT[part.fn].toLowerCase()}` : ''}`;
+  };
+  /** Afbryderne i et symbol (ved en samlet komponent kan indgangen vælge hvilken). */
+  const switchUnits = (id: string) => {
+    const d = sheet.devices.find((x) => x.id === unitDevice(id));
+    return d ? unitsOf(d).filter((u) => isSwitchProfile(u.profile)) : [];
   };
 
   return (
@@ -127,6 +137,19 @@ export function SmartSection({ device, sheet }: { device: Device; sheet: Sheet }
                 <div key={'i' + i} className="smart-row">
                   <span className="smart-label">Indgang {i + 1}</span>
                   <div className="smart-chips">
+                    {inp.switchDeviceId && switchUnits(inp.switchDeviceId).length > 1 && (
+                      <select
+                        value={inp.switchDeviceId}
+                        onChange={(e) => upModule(sheet.id, device.id, m.id, (x) => void (x.inputs[i].switchDeviceId = e.target.value))}
+                        title="Hvilken afbryder i komponenten"
+                      >
+                        {switchUnits(inp.switchDeviceId).map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.label || 'Afbryder'}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     {inp.switchDeviceId ? (
                       <span className="chip input">
                         {nameOf(inp.switchDeviceId)}

@@ -22,8 +22,7 @@ import { standardKit } from '../assembly/catalog';
 import { roofGeom, snapToTruss, soffitHeightAt, trussMountHeight, zoneAt } from '../roof/geometry';
 import { FURNITURE_KINDS, newRun, PLACE_LABEL, splitModules } from '../furniture/catalog';
 import { RI, tablesFrom, useTables } from '../calc/tables';
-import { isSwitchProfile, profileOf } from '../wiring/terminals';
-import { toggleSwitch } from '../wiring/useWiring';
+import { switchUnitAt, toggleSwitch } from '../wiring/useWiring';
 import { furnitureHeight, placeOptions, runEnds, snapRunToWall } from '../furniture/geometry';
 import { promptText } from '../ui/dialogs';
 import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from '../plan/actions';
@@ -495,7 +494,8 @@ export class ToolController {
         } else ch.loadDeviceIds.push(target.id);
       } else {
         const inp = m.inputs[pick.index];
-        if (inp) inp.switchDeviceId = target.id;
+        // Samlet komponent: den afbryder i symbolet, der er klikket på
+        if (inp) inp.switchDeviceId = switchUnitAt(target as Device, this.proj.settings.symbolSizeMm, e.world)?.id ?? target.id;
       }
     });
     useEditor.getState().set({ smartPick: null });
@@ -525,8 +525,9 @@ export class ToolController {
     if (ed.sim.on && !e.shift) {
       const hit = hitTest(sheet, e.world, this.hitOpts());
       const d = hit?.kind === 'device' ? sheet.devices.find((x) => x.id === hit.id) : undefined;
-      if (d && isSwitchProfile(profileOf(d))) {
-        toggleSwitch(d.id, profileOf(d) === 'krone');
+      const u = d ? switchUnitAt(d, this.proj.settings.symbolSizeMm, e.world) : undefined;
+      if (u) {
+        toggleSwitch(u.id, u.profile === 'krone');
         return;
       }
     }

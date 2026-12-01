@@ -9,7 +9,8 @@ import { allItems, itemKeys, KIND_LABEL, KIND_SHORT, KINDS, PROP_KEYS, PROP_LABE
 import { deleteCatalogItem, placeCatalogItem } from '../catalog/actions';
 import { useCatalog } from '../catalog/store';
 import { CABLE_PRESETS, cableSpecLabel } from '../model/catalog';
-import type { AssemblyPart, AssemblyRole, CatalogItem, CatalogKind, CatalogProtection, InsertFace, MountKind, SeriesId, SupplierKey } from '../model/types';
+import type { AssemblyPart, AssemblyRole, CatalogItem, CatalogKind, CatalogProtection, InsertFace, InsertFn, MountKind, SeriesId, SupplierKey } from '../model/types';
+import { faceFromFn, FN_LABEL, FNS, newUid } from '../assembly/units';
 import { Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { formatEl, kr, normEl, priceFor, type PriceBook } from '../prices/pricebook';
 import { usePrices } from '../prices/store';
@@ -457,14 +458,36 @@ function MaterielEditor({
                       </td>
                       <td>
                         {x.role === 'indsats' ? (
-                          <select value={x.face ?? ''} onChange={(e) => setPart(i, { face: (e.target.value || undefined) as InsertFace | undefined })}>
-                            <option value="">—</option>
-                            {(Object.keys(FACE_LABEL) as InsertFace[]).map((f) => (
-                              <option key={f} value={f}>
-                                {FACE_LABEL[f]}
-                              </option>
-                            ))}
-                          </select>
+                          <>
+                            <select value={x.face ?? ''} onChange={(e) => setPart(i, { face: (e.target.value || undefined) as InsertFace | undefined })}>
+                              <option value="">—</option>
+                              {(Object.keys(FACE_LABEL) as InsertFace[]).map((f) => (
+                                <option key={f} value={f}>
+                                  {FACE_LABEL[f]}
+                                </option>
+                              ))}
+                            </select>
+                            {parts.findIndex((q) => q.role === 'indsats' && !q.fn) !== i || x.fn ? (
+                              <select
+                                value={x.fn ?? ''}
+                                title="Funktion: indsatsen får egne klemmer i symbolet (fx afbryderen i en stikkontakt-komponent)"
+                                onChange={(e) => {
+                                  const fn = (e.target.value || undefined) as InsertFn | undefined;
+                                  setPart(i, fn ? { fn, uid: x.uid ?? newUid(), face: faceFromFn(fn) } : { fn: undefined, uid: undefined });
+                                }}
+                                data-testid={`catalog-fn-${i}`}
+                              >
+                                <option value="">Kun materiel</option>
+                                {FNS.map((f) => (
+                                  <option key={f} value={f}>
+                                    ⚡ {FN_LABEL[f]}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div className="muted small">⚡ symbolets funktion</div>
+                            )}
+                          </>
                         ) : x.role === 'underlag' ? (
                           <select value={x.mount ?? ''} onChange={(e) => setPart(i, { mount: (e.target.value || undefined) as MountKind | undefined })}>
                             <option value="">—</option>

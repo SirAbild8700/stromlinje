@@ -8,8 +8,7 @@ import { tablesFrom, useTables } from '../calc/tables';
 import { bathZones } from '../calc/zones';
 import { Scene3D, type SceneState } from './Scene3D';
 import { simulate } from '../wiring/simulate';
-import { toggleSwitch, wiringPlanFor } from '../wiring/useWiring';
-import { isSwitchProfile, profileOf } from '../wiring/terminals';
+import { switchUnitAt, toggleSwitch, wiringPlanFor } from '../wiring/useWiring';
 
 export default function View3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -32,8 +31,9 @@ export default function View3D() {
           if (pick && pick.kind === 'device' && ed.sim.on) {
             const sh = useProject.getState().project.sheets.find((x) => x.id === pick.sheetId);
             const dv = sh?.devices.find((x) => x.id === pick.id);
-            if (dv && isSwitchProfile(profileOf(dv))) {
-              toggleSwitch(dv.id, profileOf(dv) === 'krone');
+            const u = dv ? switchUnitAt(dv, useProject.getState().project.settings.symbolSizeMm) : undefined;
+            if (u) {
+              toggleSwitch(u.id, u.profile === 'krone');
               return;
             }
           }

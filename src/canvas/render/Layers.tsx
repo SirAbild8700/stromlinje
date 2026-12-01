@@ -1,8 +1,9 @@
-import { isSwitchProfile, profileOf } from '../../wiring/terminals';
+import { isSwitchProfile, profileOf, unitsOf } from '../../wiring/terminals';
+import { glyphLayout } from '../../assembly/units';
 import { memo, useMemo } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
-import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, scale, sub } from '../../model/geometry';
+import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, rotate, scale, sub } from '../../model/geometry';
 import { openingGeometry, wallPolygons } from '../../model/walls';
 import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
@@ -311,35 +312,58 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
   const ts = size * 0.4;
   const sim = ctx.mode === 'screen' && !color ? ctx.sim : undefined;
   const lit = sim?.lamps.get(d.id);
-  const sock = sim?.sockets.get(d.id);
+  // Samlet komponent (fx stik + afbryder): tegnene side om side langs væggen
+  const glyphs = glyphLayout(d, size);
+  const many = glyphs.length > 1;
+  const at = (dx: number) => {
+    const o = rotate({ x: d.mirrored ? -dx : dx, y: 0 }, d.rotationDeg);
+    return { x: d.x + o.x, y: d.y + o.y };
+  };
+  const units = sim ? unitsOf(d) : [];
+  const right = many ? Math.max(...glyphs.map((g) => g.dx)) : 0;
   return (
     <g>
       {lit && <circle cx={d.x} cy={d.y} r={size * 0.75} fill="#ffd400" fillOpacity={0.45} stroke="#f0b400" strokeWidth={sw(ctx, size * 0.02, 1)} data-lit={d.id} />}
-      <SymbolGlyph symbolId={d.symbolId} x={d.x} y={d.y} rotationDeg={d.rotationDeg} mirrored={d.mirrored} size={size} color={stroke} strokeUnit={unit} />
-      {sock && (
-        <circle
-          cx={d.x - size * 0.45}
-          cy={d.y - size * 0.45}
-          r={size * 0.12}
-          fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#c5cad2'}
-          stroke="#fff"
-          strokeWidth={sw(ctx, size * 0.02, 1)}
-        >
-          <title>{sock.swapped ? 'Fase og nul byttet om' : sock.live ? (sock.pe ? 'Spænding – OK' : 'Spænding, men ingen jord') : 'Ingen spænding'}</title>
-        </circle>
-      )}
-      {sim && sim.switches !== undefined && isSwitchProfile(profileOf(d)) && (
-        <text x={d.x} y={d.y + size * 0.85} fontSize={size * 0.32} textAnchor="middle" fontWeight={700} fill={(sim.switches[d.id] ?? 0) ? '#2e9a4b' : '#6b7280'} style={FONT}>
-          {profileOf(d) === 'korr' || profileOf(d) === 'kryds' ? ((sim.switches[d.id] ?? 0) ? 'B' : 'A') : (sim.switches[d.id] ?? 0) ? 'TIL' : 'FRA'}
-        </text>
-      )}
+      {glyphs.map((g, i) => {
+        const p = at(g.dx);
+        return <SymbolGlyph key={i} symbolId={g.symbolId} x={p.x} y={p.y} rotationDeg={d.rotationDeg} mirrored={d.mirrored} size={size * g.scale} color={stroke} strokeUnit={unit / g.scale} />;
+      })}
+      {units.map((u) => {
+        const g = glyphs.find((x) => (x.uid ?? undefined) === u.uid) ?? glyphs[0];
+        const p = at(g.dx);
+        const sz = size * g.scale;
+        const sock = sim?.sockets.get(u.id);
+        const isSw = sim && sim.switches !== undefined && isSwitchProfile(u.profile);
+        const pos = sim?.switches[u.id] ?? 0;
+        return (
+          <g key={u.id}>
+            {sock && (
+              <circle
+                cx={p.x - sz * 0.45}
+                cy={p.y - sz * 0.45}
+                r={sz * 0.12}
+                fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#c5cad2'}
+                stroke="#fff"
+                strokeWidth={sw(ctx, size * 0.02, 1)}
+              >
+                <title>{sock.swapped ? 'Fase og nul byttet om' : sock.live ? (sock.pe ? 'Spænding – OK' : 'Spænding, men ingen jord') : 'Ingen spænding'}</title>
+              </circle>
+            )}
+            {isSw && (
+              <text x={p.x} y={p.y + sz * 0.85 + (many ? size * 0.1 : 0)} fontSize={sz * 0.34} textAnchor="middle" fontWeight={700} fill={pos ? '#2e9a4b' : '#6b7280'} style={FONT} data-sw={u.id}>
+                {u.profile === 'korr' || u.profile === 'kryds' ? (pos ? 'B' : 'A') : u.profile === 'krone' ? `${pos & 1 ? '1' : '–'}/${pos & 2 ? '2' : '–'}` : pos ? 'TIL' : 'FRA'}
+              </text>
+            )}
+          </g>
+        );
+      })}
       {sim?.tripped && profileOf(d) === 'board' && (
         <text x={d.x} y={d.y - size * 0.75} fontSize={size * 0.32} textAnchor="middle" fontWeight={800} fill="#e11d1d" style={FONT}>
           UDLØST
         </text>
       )}
       {tag && !color && (
-        <text x={d.x + size * 0.45} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} style={FONT}>
+        <text x={d.x + size * 0.45 + (many ? Math.abs(right) : 0)} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} style={FONT}>
           {tag}
         </text>
       )}
