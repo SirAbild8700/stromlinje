@@ -62,6 +62,8 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Dåser på spær: ejeren vælger underflange eller skråspær; højden regnes ud fra taget.
   - Udhæng: spots i beklædningen, lamper på facaden (tjek af plads under udhænget), udendørs stik og sensorer, og kabler fra loftrummet ud i udhænget.
 - **Samtidighed** (besluttet nov. 2026, v0.13): apparater har maks. effekt (`powerW`) og typisk effekt (`typicalPowerW`, ellers % fra tabel). Ib regnes af den typiske; kontrollen er OK, når typisk ≤ In, og viser begge tal. Samlet belastning pr. fase mod stikledningen med forslag til fasefordeling. (Ejeren valgte ikke "største + andel", faktor pr. gruppe eller "kører på skift".)
+- **Føringsveje** (besluttet dec. 2026, v0.14): clips tælles altid (standardafstand = tabellens maks.), kanal (fælles meter, hjørner/T/ender, skruer+rawlplugs, størrelse og fyldning), rør (meter pr. Ø, rørclips ved synlig føring), bakke (meter + ophæng). Antal vises ved kablet.
+- **Badezoner** (dec. 2026): måles rundt om faste vægge (snorreglen), så området bag en brusevæg falder ud.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -114,11 +116,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `dimension.ts`: beregning pr. gruppe (Ib, Iz, spændingsfald via korteste vej fra tavle, Zs/Ik/Ia) og checks med henvisninger.
     - Ib af typisk effekt (`typicalPowerW`: angivet eller maks. × tabel 'typisk-effekt', `TYPICAL_ROW`), `ibMax` af maks. effekt. `phaseCurrent`: strøm pr. fase (3-faset /3, 2-faset /2).
   - `supply.ts`: `supplyLoad` (strøm pr. fase, typisk og maks., 2-fasede på L1+L2, enfaset forsyning samlet), `suggestMoves` (flyt enfasede grupper fra mest til mindst belastede fase). Regel 'supply-load'; kort på tavlesiden.
-  - `materials.ts`: materialeliste og CSV.
+  - `materials.ts`: materialeliste og CSV (kategorier inkl. "Føringsveje").
+  - `routes.ts`: `clipCount` (standardafstand fra RP.fixMax*), `ductPlan` (fælles løb pr. linje med tolerance, nedføringer ved symboler arver kanalens størrelse, knuder → hjørne/T/kryds/ende, fyldning og antal kredse pr. kabel), `trayPlan`, `conduitFor`, `cableOuterDiameter` (skøn eller `spec.outerDiameterMm`). Tabel 'foeringsveje' (RF-indeks). `Cable.containment` (ductSize, conduitMm, conduitSurface). Regel 'duct-fill'. Panel: `panels/CableRouteSection.tsx`.
   - `izData.ts`: strømværdier genereret fra DS 183, tabel B.52.2–B.52.13 (Cu/Al, A1…D2 og E).
   - `zones.ts`: områder 0/1/2 i baderum (701.30).
     - Badekar/brusebassin er rum af typen 'badekar'/'brusebassin'; symbolet 'bruser' betyder bruser uden bassin.
-    - Zonerne klippes af baderummets polygon (konveks).
+    - Zonerne er ringe (`Rings`, lige-ulige-reglen) fra `geodesic.ts`: afstand rundt om vægpolygonerne (Dijkstra over væghjørner + gitter + marching squares), klippet af baderummet (gerne ikke-konvekst). `inRings`, `ringsToShapes` (3D).
   - `rules.ts`: automatiske regler (id, område, henvisning, egne ord).
     - `runRules` giver fund med `items` til "Vis".
     - Regelparametre ligger i tabellen 'regel-parametre' (RP-indeks).
@@ -155,7 +158,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Underflangens underside = ydervæggens top + `ceilingBuildUpMm` (`heights.roofBearingMm`). Kabler "skjult i loft" på et ark med tag: føringshøjde = oven på underflangen (`cableRouteHeight(c, settings, sheet)`).
   - `sync.ts`: `syncAllRoofs` køres efter hver `mutate`/`mutateTransient` (projectStore): dåser på spær snappes til nærmeste spær, ikke-vægmonterede symboler under udhænget får 'udhæng', og højden sættes fra taget.
   - 2D: `canvas/render/RoofLayer.tsx` (lag 'roof'). Panel: `panels/RoofSection.tsx` (`RoofSection`, `DeviceRoofSection`, `createRoof`). Værktøjslinjen: `editorStore.roofPlace`.
-  - 3D: `view3d/roof3d.ts` (gitterspær, tagflade, gavle i vægmaterialet, rem, sternbræt, beklædning, vindskeder); `view3d.roof` = vis/gennemsigtig/skjul.
+  - 3D: `view3d/roof3d.ts` (gitterspær, tagflade, gavle i vægmaterialet, rem, sternbræt, beklædning, vindskeder); `view3d.roof` = vis/gennemsigtig/skjul, `view3d.trusses`, `view3d.roofTrim`. 2D: knappen "Tag" i statuslinjen (lag 'roof').
   - Regler 'roof-outdoor' og 'roof-attic' (område "Tag og udhæng"), tabel 'tag' (RT-indeks), tjeklistepunkter 'loft-*' og 'udhaeng-*'.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.

@@ -40,6 +40,8 @@ export interface SceneState {
   snapGrid: boolean;
   zones: boolean;
   roof: 'vis' | 'gennemsigtig' | 'skjul';
+  trusses: boolean;
+  roofTrim: boolean;
   bathZones: Map<string, BathZone[]>;
 }
 
@@ -201,7 +203,10 @@ export class Scene3D {
       if (state.rooms)
         for (const r of sheet.rooms) put(`r:${r.id}`, [r, elev, state.labels], () => buildRoom(r, elev, sid, state.labels));
       const rg = sheet.roof ? roofGeom(sheet, settings) : null;
-      if (rg) put(`roof:${sid}`, [sheet.roof, sheet.walls, settings, elev, state.roof], () => buildRoof3D(rg, elev, { covering: state.roof, wallMaterial: this.mats.wall.ydervæg }));
+      if (rg && (state.roof !== 'skjul' || state.trusses || state.roofTrim))
+        put(`roof:${sid}`, [sheet.roof, sheet.walls, settings, elev, state.roof, state.trusses, state.roofTrim], () =>
+          buildRoof3D(rg, elev, { covering: state.roof, trusses: state.trusses, trim: state.roofTrim, wallMaterial: this.mats.wall.ydervæg }),
+        );
       const issues = sheetAssemblyIssues(sheet);
       for (const d of sheet.devices) {
         const g = d.groupId ? groups.get(d.groupId) : undefined;

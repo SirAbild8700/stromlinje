@@ -18,6 +18,10 @@ export const COVERING_COLOR: Record<RoofGeom['roof']['covering'], string> = {
 
 export interface Roof3DOptions {
   covering: 'vis' | 'gennemsigtig' | 'skjul';
+  /** Vis gitterspærene. */
+  trusses: boolean;
+  /** Vis gavle, rem, sternbræt, vindskeder og udhængsbeklædning. */
+  trim: boolean;
   /** Vægmateriale (deles med væggene, så røntgen også gælder gavlene). */
   wallMaterial: THREE.Material;
 }
@@ -101,7 +105,7 @@ export function buildRoof3D(g: RoofGeom, elev: number, opt: Roof3DOptions): THRE
   // --- Gitterspær (W-spær) ---
   const wood: THREE.BufferGeometry[] = [];
   const webH = Math.min(95, r.topChordMm);
-  for (const a of g.trusses) {
+  for (const a of opt.trusses ? g.trusses : []) {
     wood.push(member(P(a, g.c0, bottomC), P(a, g.c1, bottomC), r.chordWidthMm, r.bottomChordMm));
     wood.push(member(P(a, g.c0 - g.e, topC(-g.e)), P(a, mid, topC(W / 2)), r.chordWidthMm, r.topChordMm));
     wood.push(member(P(a, g.c1 + g.e, topC(-g.e)), P(a, mid, topC(W / 2)), r.chordWidthMm, r.topChordMm));
@@ -117,7 +121,7 @@ export function buildRoof3D(g: RoofGeom, elev: number, opt: Roof3DOptions): THRE
 
   // --- Rem på langvæggene og gavltrekanter (vægmateriale) ---
   const walls: THREE.BufferGeometry[] = [];
-  if (g.Hb > g.wallTop + 1) {
+  if (opt.trim && g.Hb > g.wallTop + 1) {
     walls.push(block(g.a0, g.a1, g.c0, g.c0 + g.tE, g.wallTop, g.Hb), block(g.a0, g.a1, g.c1 - g.tE, g.c1, g.wallTop, g.Hb));
   }
   const gable: [number, number][] = [
@@ -127,7 +131,7 @@ export function buildRoof3D(g: RoofGeom, elev: number, opt: Roof3DOptions): THRE
     [mid, zT(g, W / 2)],
     [g.c0, zT(g, 0)],
   ];
-  walls.push(prism(gable, g.a0, g.a0 + g.tE), prism(gable, g.a1 - g.tE, g.a1));
+  if (opt.trim) walls.push(prism(gable, g.a0, g.a0 + g.tE), prism(gable, g.a1 - g.tE, g.a1));
   merge(walls, opt.wallMaterial, 'gavle');
 
   // --- Sternbræt, udhængsbeklædning og vindskeder ---
@@ -135,7 +139,7 @@ export function buildRoof3D(g: RoofGeom, elev: number, opt: Roof3DOptions): THRE
   const A0 = g.a0 - g.g;
   const A1 = g.a1 + g.g;
   const fasciaT = 22;
-  for (const side of [-1, 1] as const) {
+  for (const side of opt.trim ? ([-1, 1] as const) : []) {
     const cOut = side < 0 ? g.c0 - g.e : g.c1 + g.e;
     const cWall = side < 0 ? g.c0 : g.c1;
     // Sternbræt
@@ -149,7 +153,7 @@ export function buildRoof3D(g: RoofGeom, elev: number, opt: Roof3DOptions): THRE
     }
   }
   // Gavludhæng: vindskeder langs tagfladen og beklædning under (følger hældningen).
-  if (g.g > 0) {
+  if (opt.trim && g.g > 0) {
     for (const aEdge of [A0, A1]) {
       for (const side of [-1, 1] as const) {
         const cOut = side < 0 ? g.c0 - g.e : g.c1 + g.e;

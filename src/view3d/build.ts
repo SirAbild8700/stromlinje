@@ -8,6 +8,7 @@ import { cableRouteHeight, deviceHeight, deviceIntoWall, deviceMountPoint, openi
 import type { Cable, Device, Opening, Point, ProjectSettings, Room, Sheet, Wall } from '../model/types';
 import { wallFrame } from '../model/walls';
 import { roofCableRun, roofGeom } from '../roof/geometry';
+import { ringsToShapes } from '../calc/geodesic';
 import { getSymbol } from '../symbols/library';
 import { symbolSvgString } from '../symbols/svg';
 
@@ -430,12 +431,16 @@ export function buildCable(c: Cable, sheet: Sheet, settings: ProjectSettings, el
 }
 
 /** Område 1 og 2 i baderum som gennemsigtige rumfang (DS/HD 60364-7-701). */
-export function buildBathZone(zone1: Point[], zone2: Point[] | null, heightMm: number, elev: number): THREE.Object3D {
+export function buildBathZone(zone1: Point[][], zone2: Point[][] | null, heightMm: number, elev: number): THREE.Object3D {
   const g = new THREE.Group();
-  const prism = (poly: Point[], color: string, opacity: number) => {
-    if (poly.length < 3) return;
-    const shape = new THREE.Shape(poly.map((p) => new THREE.Vector2(p.x * M, -p.y * M)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: heightMm * M, bevelEnabled: false });
+  const prism = (rings: Point[][], color: string, opacity: number) => {
+    const shapes = ringsToShapes(rings).map((sh) => {
+      const shape = new THREE.Shape(sh.outer.map((p) => new THREE.Vector2(p.x * M, -p.y * M)));
+      for (const h of sh.holes) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p.x * M, -p.y * M))));
+      return shape;
+    });
+    if (!shapes.length) return;
+    const geo = new THREE.ExtrudeGeometry(shapes, { depth: heightMm * M, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
     mat.userData.owned = true;

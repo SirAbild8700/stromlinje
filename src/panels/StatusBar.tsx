@@ -1,5 +1,6 @@
 import { formatNumber } from '../model/geometry';
 import { useEditor } from '../store/editorStore';
+import { useProject } from '../store/projectStore';
 import { SheetTabs } from './SheetTabs';
 
 export function StatusBar() {
@@ -10,6 +11,9 @@ export function StatusBar() {
   const ortho = useEditor((s) => s.ortho);
   const msg = useEditor((s) => s.statusMessage);
   const set = useEditor((s) => s.set);
+  const toggleLayer = useEditor((s) => s.toggleLayer);
+  const roofLayer = useEditor((s) => s.layers.roof);
+  const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   // Omtrentlig målestok på skærmen ved 96 dpi: 1 skærm-mm = 96/25,4 px = (96/25,4)/zoom verdens-mm.
   const screenScale = Math.round(96 / 25.4 / zoom);
   return (
@@ -28,6 +32,16 @@ export function StatusBar() {
         <button className={'toggle' + (ortho ? ' on' : '')} onClick={() => set({ ortho: !ortho })} title="Ortogonal – kun vandret/lodret (F8)">
           Ortogonal
         </button>
+        {hasRoof && (
+          <button
+            className={'toggle' + (roofLayer ? ' on' : '')}
+            onClick={() => toggleLayer('roof')}
+            title="Vis/skjul tag og spær på tegningen"
+            data-testid="roof-layer-toggle"
+          >
+            Tag
+          </button>
+        )}
         <span className="coords">
           {cursor ? `x ${formatNumber(cursor.x / 1000, 2)} m  y ${formatNumber(cursor.y / 1000, 2)} m` : ''}
         </span>

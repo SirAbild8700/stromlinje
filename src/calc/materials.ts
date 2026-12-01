@@ -1,6 +1,8 @@
 /** Materialeliste udledt af tegningen og tavlen. */
 import { cableLength } from '../model/cable';
 import { hasAssembly, ROLE_LABEL } from '../assembly/catalog';
+import { clipCount, conduitFor, ductPlan, RF, trayPlan } from './routes';
+import { tablesFrom, useTables, type Tables } from './tables';
 import { KIND_LABEL } from '../board/catalog';
 import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
@@ -8,8 +10,8 @@ import type { SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '
 import { getSymbol } from '../symbols/library';
 import { getProduct } from '../smart/catalog';
 
-export type MaterialCategory = 'Materiel' | 'Smarthome' | 'Lavvolt og styring' | 'Kabler' | 'Fastgørelse' | 'Tavle' | 'Andet';
-export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Smarthome', 'Lavvolt og styring', 'Kabler', 'Fastgørelse', 'Tavle', 'Andet'];
+export type MaterialCategory = 'Materiel' | 'Smarthome' | 'Lavvolt og styring' | 'Kabler' | 'Føringsveje' | 'Fastgørelse' | 'Tavle' | 'Andet';
+export const MATERIAL_CATEGORIES: MaterialCategory[] = ['Materiel', 'Smarthome', 'Lavvolt og styring', 'Kabler', 'Føringsveje', 'Fastgørelse', 'Tavle', 'Andet'];
 
 export interface MaterialLine {
   /** Stabil nøgle (bruges til rettelser og senere priser). */
@@ -44,11 +46,10 @@ interface Acc {
   basis: Map<string, number>;
 }
 
-const CLIP_METHODS = new Set(['kabelclips', 'sømclips', 'kabelbøjle', 'kabelbinder']);
 
 const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 
-export function buildMaterials(project: Project, sheetId: string | null = null): MaterialLine[] {
+export function buildMaterials(project: Project, sheetId: string | null = null, T: Tables = tablesFrom(useTables.getState())): MaterialLine[] {
   const acc = new Map<string, Acc>();
   const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '') => {
     let a = acc.get(key);
@@ -88,14 +89,34 @@ export function buildMaterials(project: Project, sheetId: string | null = null):
       const len = cableLength(c, project.settings, sheet).totalMm / 1000;
       add(`kabel:${label}:${c.spec.conductor}`, 'Kabler', label, len, 'm', 'kabel');
       const f = c.fastening;
-      if (CLIP_METHODS.has(f.method) && (f.horizontalSpacingMm || f.verticalSpacingMm)) {
-        const l = cableLength(c, project.settings, sheet);
-        let n = 0;
-        if (f.horizontalSpacingMm) n += Math.ceil(l.planMm / f.horizontalSpacingMm) + 1;
-        if (f.verticalSpacingMm) n += Math.ceil(l.verticalMm / f.verticalSpacingMm);
-        else if (f.horizontalSpacingMm) n += Math.ceil(l.verticalMm / f.horizontalSpacingMm);
-        add(`fast:${f.method}:${label}`, 'Fastgørelse', `${f.method[0].toUpperCase()}${f.method.slice(1)} til ${label}`, n, 'stk', 'kabel');
+      // Kabelclips m.m.: uden afstand bruges tabellens største afstand.
+      const clips = clipCount(c, project.settings, sheet, T);
+      if (clips) add(`fast:${f.method}:${label}`, 'Fastgørelse', `${f.method[0].toUpperCase()}${f.method.slice(1)} til ${label}`, clips.count, 'stk', 'kabel');
+      // Installationsrør pr. Ø og rørclips ved synlig føring
+      const cond = conduitFor(c, project.settings, sheet, T);
+      if (cond) {
+        add(`roer:${cond.d}`, 'Føringsveje', `Installationsrør Ø${cond.d} mm`, cond.lengthMm / 1000, 'm', 'kabel i rør');
+        if (cond.clips) add(`roerclips:${cond.d}`, 'Fastgørelse', `Rørclips Ø${cond.d} mm`, cond.clips, 'stk', 'synligt rør');
       }
+    }
+    // Kabelkanal: fælles løb, fittings og skruer
+    const F = (i: number) => T.get('foeringsveje').values[i][0];
+    for (const n of ductPlan(sheet, project.settings, T).networks) {
+      const m = n.lengthMm / 1000;
+      add(`kanal:${n.size}`, 'Føringsveje', `Kabelkanal ${n.size} mm`, Math.ceil(m / F(RF.ductPieceM) - 1e-9) * F(RF.ductPieceM), 'm', `${fmtNum(m)} m i alt, længder à ${fmtNum(F(RF.ductPieceM))} m`);
+      if (n.corners) add(`kanal-hjoerne:${n.size}`, 'Føringsveje', `Hjørne/vinkel til kabelkanal ${n.size}`, n.corners, 'stk', 'knæk på føringen');
+      if (n.tees) add(`kanal-t:${n.size}`, 'Føringsveje', `T-stykke til kabelkanal ${n.size}`, n.tees, 'stk', 'forgrening');
+      if (n.crosses) add(`kanal-kryds:${n.size}`, 'Føringsveje', `Krydsstykke til kabelkanal ${n.size}`, n.crosses, 'stk', 'kryds');
+      if (n.ends) add(`kanal-ende:${n.size}`, 'Føringsveje', `Endestykke til kabelkanal ${n.size}`, n.ends, 'stk', 'åben ende');
+      add('kanal-skruer', 'Fastgørelse', 'Skruer til kabelkanal', n.screws, 'stk', `ca. hver ${fmtNum(F(RF.ductScrewMm))} mm`);
+      add('kanal-plugs', 'Fastgørelse', 'Rawlplugs til kabelkanal', n.screws, 'stk', 'til skruerne');
+    }
+    // Kabelbakke: fælles løb og ophæng
+    const tray = trayPlan(sheet, T);
+    if (tray.lengthMm > 0) {
+      const m = tray.lengthMm / 1000;
+      add('bakke', 'Føringsveje', 'Kabelbakke', Math.ceil(m / F(RF.trayPieceM) - 1e-9) * F(RF.trayPieceM), 'm', `${fmtNum(m)} m i alt, længder à ${fmtNum(F(RF.trayPieceM))} m`);
+      add('bakke-ophaeng', 'Fastgørelse', 'Ophæng/beslag til kabelbakke', tray.hangers, 'stk', `ca. hver ${fmtNum(F(RF.trayHangerMm))} mm`);
     }
   }
   if (!sheetId) {

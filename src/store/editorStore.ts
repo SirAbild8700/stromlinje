@@ -40,8 +40,12 @@ export interface View3DOptions {
   rooms: boolean;
   labels: boolean;
   zones: boolean;
-  /** Tagdækningen: vist, gennemsigtig eller skjult (spær og udhæng vises altid). */
+  /** Tagdækningen: vist, gennemsigtig eller skjult. */
   roof: 'vis' | 'gennemsigtig' | 'skjul';
+  /** Gitterspærene. */
+  trusses: boolean;
+  /** Gavltrekanter, rem, sternbræt og udhængsbeklædning. */
+  roofTrim: boolean;
 }
 
 interface EditorState {
@@ -146,7 +150,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   smartPick: null,
   activeDcSupplyId: null,
   roofPlace: 'rum',
-  view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true, roof: 'gennemsigtig' },
+  view3d: { xray: false, allFloors: false, rooms: true, labels: true, zones: true, roof: 'gennemsigtig', trusses: true, roofTrim: true },
 
   setTool: (tool) => {
     // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.

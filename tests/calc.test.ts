@@ -146,7 +146,8 @@ describe('materialeliste', () => {
     const p = project();
     p.sheets[0].cables[0].fastening = { method: 'kabelclips', horizontalSpacingMm: 500 };
     const clips = buildMaterials(p).find((l) => l.category === 'Fastgørelse')!;
-    expect(clips.quantity).toBe(21);
+    // c1: 10 m / 500 mm + 1 = 21; c2 uden afstand: tabellens største afstand 300 mm → 35
+    expect(clips.quantity).toBe(21 + 35);
   });
 
   it('bruger rettelser og laver CSV', () => {

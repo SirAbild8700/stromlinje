@@ -37,6 +37,7 @@ import { Check, Field, NumberInput, Section, Select, TextInput } from './fields'
 import { SmartSection } from './SmartSection';
 import { AssemblySection } from './AssemblySection';
 import { DeviceRoofSection, RoofSection } from './RoofSection';
+import { CableDiameterField, CableRouteSection, useDefaultSpacing } from './CableRouteSection';
 import { hasAssembly, standardKit } from '../assembly/catalog';
 import { combine, comboMembers, repairCombos } from '../assembly/check';
 import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
@@ -387,6 +388,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const one = items.length === 1 ? lengths[0] : null;
   const routing = common(items, (c) => c.routing);
   const fastening = common(items, (c) => c.fastening.method);
+  const spacing = useDefaultSpacing();
   const lowVoltage = items.every((c) => c.dcSupplyId || c.bus || c.spec.kind === 'svagstrøm' || c.spec.kind === 'data');
   return (
     <>
@@ -463,6 +465,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
             <Check checked={!!common(items, (c) => c.spec.hasEarth)} onChange={(v) => up((c) => void (c.spec.hasEarth = v))} label="Med PE (G)" />
           </Field>
         </div>
+        <CableDiameterField items={items} sheet={sheet} />
       </Section>
       <Section title="Føring og fastgørelse">
         <Field label="Føringsvej">
@@ -500,6 +503,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
                 unit="mm"
                 allowEmpty
                 min={0}
+                placeholder={String(spacing.h)}
                 onChange={(v) => up((c) => void (c.fastening.horizontalSpacingMm = v))}
               />
             </Field>
@@ -509,11 +513,13 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
                 unit="mm"
                 allowEmpty
                 min={0}
+                placeholder={String(spacing.v)}
                 onChange={(v) => up((c) => void (c.fastening.verticalSpacingMm = v))}
               />
             </Field>
           </div>
         )}
+        <CableRouteSection items={items} sheet={sheet} />
         <Field label="Føringshøjde" hint="Højde over gulv for den vandrette føring. Kablet går lodret herfra til symbolerne.">
           <NumberInput
             value={common(items, (c) => c.routeHeightMm)}

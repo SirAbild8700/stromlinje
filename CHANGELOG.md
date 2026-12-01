@@ -1,5 +1,25 @@
 # Ændringer
 
+## 0.14.0 – tag til/fra, zoner om brusevægge, kanal, rør og clips
+
+- **Tag til/fra:**
+  - I 3D har tagfladen (gennemsigtig/vist/skjult), spærene og gavle/udhæng hver sin knap, og "Skjul tag" fjerner det hele, så du kan se ned i huset.
+  - På tegningen slår knappen "Tag" nederst til højre tag og spær til og fra.
+- **Badezoner om faste vægge:** zonerne måles nu rundt om væggene ("snorreglen"). En brusevæg skærer området bag sig væk, og zonen går kun rundt om væggens ende, så langt afstanden rækker. Det gælder både bruser uden bassin (1,2 m) og område 2 ved badekar/brusebassin (0,6 m), i 2D, 3D og i regeltjekket. Rummet må også gerne være L-formet.
+- **Fastgørelse tælles altid:**
+  - Kabelclips, sømclips, kabelbøjler og kabelbinder tælles, også når afstanden ikke er skrevet. Så bruges den største afstand fra Tabelværdier (vist som grå tekst i felterne).
+  - Antallet står ved kablet under Egenskaber.
+- **Kabelkanal:**
+  - Kanalen tælles i meter, fælles for kabler i samme kanal, og rundes op til hele længder.
+  - Hjørner, T-stykker og endestykker tælles ud fra føringen og nedføringerne til symbolerne. Skruer og rawlplugs tælles også.
+  - Kanalstørrelse kan vælges, eller "Automatisk" vælger den mindste, der kan rumme kablerne. Fyldningen vises ved kablet og tjekkes i regeltjekket.
+  - Ligger flere kredse i samme kanal, får du besked om at sætte "samlet førte kredse".
+- **Installationsrør:** meter pr. rørdiameter (Ø16–40) og rørclips, når røret ligger synligt. Regeltjekket advarer, hvis kablet er tykt i forhold til røret.
+- **Kabelbakke:** meter (fælles for kabler på samme bakke) og ophæng.
+- **Ny kategori "Føringsveje"** i materialelisten og ny tabel "Føringsveje: kanal, rør og bakke" under Tabelværdier (længder, afstande og grænser – vejledende).
+- **Kablets ydre diameter** kan angives; ellers skønnes den ud fra ledere og tværsnit.
+- Fastgørelsestjekket giver nu en oplysning i stedet for en advarsel, når afstanden mangler, fordi standardafstanden bruges.
+
 ## 0.13.0 – samtidighed: typisk og maks. effekt
 
 - **Typisk og maks. effekt pr. apparat:** symbolerne har nu både "Effekt, maks." og "Typisk effekt".

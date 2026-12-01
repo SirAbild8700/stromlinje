@@ -130,14 +130,38 @@ export default function View3D() {
           Rum
         </button>
         {hasRoof && (
-          <button
-            className={'toggle' + (opts.roof !== 'skjul' ? ' on' : '')}
-            onClick={() => setOpt({ roof: opts.roof === 'gennemsigtig' ? 'vis' : opts.roof === 'vis' ? 'skjul' : 'gennemsigtig' })}
-            title="Tagfladen: gennemsigtig → vist → skjult (spær og udhæng ses altid)"
-            data-testid="roof-toggle"
-          >
-            Tag: {opts.roof}
-          </button>
+          <span className="view3d-group" role="group" aria-label="Tag">
+            <button
+              className={'toggle' + (opts.roof !== 'skjul' ? ' on' : '')}
+              onClick={() => setOpt({ roof: opts.roof === 'gennemsigtig' ? 'vis' : opts.roof === 'vis' ? 'skjul' : 'gennemsigtig' })}
+              title="Tagfladen: gennemsigtig → vist → skjult"
+              data-testid="roof-toggle"
+            >
+              Tagflade: {opts.roof}
+            </button>
+            <button className={'toggle' + (opts.trusses ? ' on' : '')} onClick={() => setOpt({ trusses: !opts.trusses })} title="Vis/skjul gitterspærene" data-testid="truss-toggle">
+              Spær
+            </button>
+            <button
+              className={'toggle' + (opts.roofTrim ? ' on' : '')}
+              onClick={() => setOpt({ roofTrim: !opts.roofTrim })}
+              title="Vis/skjul gavle, sternbræt og udhængsbeklædning"
+              data-testid="trim-toggle"
+            >
+              Gavle/udhæng
+            </button>
+            <button
+              className="toggle"
+              onClick={() => {
+                const allOff = opts.roof === 'skjul' && !opts.trusses && !opts.roofTrim;
+                setOpt(allOff ? { roof: 'gennemsigtig', trusses: true, roofTrim: true } : { roof: 'skjul', trusses: false, roofTrim: false });
+              }}
+              title="Fjern hele taget fra visningen (eller vis det igen), så du kan se ned i huset"
+              data-testid="roof-all"
+            >
+              {opts.roof === 'skjul' && !opts.trusses && !opts.roofTrim ? 'Vis tag' : 'Skjul tag'}
+            </button>
+          </span>
         )}
         <button className={'toggle' + (opts.labels ? ' on' : '')} onClick={() => setOpt({ labels: !opts.labels })}>
           Rumnavne

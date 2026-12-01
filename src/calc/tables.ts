@@ -363,7 +363,30 @@ const TYPICAL_POWER: NumTable = {
 export const TYPICAL_ROW: Record<string, number> = { vaskemaskine: 0, toerretumbler: 1, opvask: 2, ovn: 3, kogeplade: 4, komfur: 5 };
 export const TYPICAL_OTHER = 6;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER];
+/** Føringsveje: kabelkanal, installationsrør og kabelbakke (v0.14). */
+const ROUTE_PARAMS: NumTable = {
+  id: 'foeringsveje',
+  title: 'Føringsveje: kanal, rør og bakke',
+  source:
+    'Egne vejledende værdier – brug producentens anvisning. DS/HD 60364-5-52, 522.8 kræver, at kablerne ikke beskadiges, når de trækkes og fastgøres, men giver ikke disse tal.',
+  description:
+    'Bruges til materialelisten (antal længder, skruer, rørclips og ophæng) og til tjek af, om kablerne kan være i kanalen/røret. Kabelclips m.m. bruger største afstand fra "Parametre for regeltjek", når afstanden ikke er angivet på kablet.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Kabelkanal: længde pr. stk. (m)',
+    'Kabelkanal: afstand mellem skruer (mm)',
+    'Kabelkanal: største fyldning (%)',
+    'Installationsrør: afstand mellem rørclips ved synlig føring (mm)',
+    'Installationsrør: kablets Ø højst i % af rørets indvendige Ø',
+    'Kabelbakke: længde pr. stk. (m)',
+    'Kabelbakke: afstand mellem ophæng (mm)',
+    'Kabler regnes i samme kanal/bakke inden for (mm)',
+  ],
+  cols: ['Værdi'],
+  values: [[2], [500], [40], [600], [75], [3], [1500], [50]],
+};
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS];
 
 export const PARAM = {
   rhoCuVd: 0,

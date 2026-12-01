@@ -66,6 +66,40 @@ describe('zoner i baderum (701.30)', () => {
   });
 });
 
+describe('zoner afgrænset af vægge (snorreglen)', () => {
+  it('området bag en brusevæg er ikke med, men zonen går rundt om væggens ende', () => {
+    const p = base();
+    const s = p.sheets[0];
+    // Toilet 2000 × 3000 indvendigt med vægge (100 mm) og en brusevæg fra højre væg 1400 mm ind
+    const W = (id: string, ax: number, ay: number, bx: number, by: number, t = 100) =>
+      s.walls.push({ id, a: { x: ax, y: ay }, b: { x: bx, y: by }, thicknessMm: t, kind: 'letvæg' });
+    W('n', -50, -50, 2050, -50);
+    W('e', 2050, -50, 2050, 3050);
+    W('s', 2050, 3050, -50, 3050);
+    W('w', -50, 3050, -50, -50);
+    W('brusevaeg', 2000, 1000, 600, 1000, 60);
+    s.rooms.push(room('wc', 'Toilet', 'vådrum', rect(0, 0, 2000, 3000)));
+    // Bruser på højre væg, 500 mm fra toppen (rotation 270: ind mod væggen = +x)
+    s.devices.push(dev('sh', 'bruser', 2000 - 150, 500, undefined, {}, 270));
+    const t0 = performance.now();
+    const z = bathZones(p, s, T);
+    const ms = performance.now() - t0;
+    expect(z).toHaveLength(1);
+    expect(ms).toBeLessThan(400);
+    // Foran bruseren: område 1
+    expect(zoneAt(z, { x: 1500, y: 500 }, 1500)?.zone).toBe(1);
+    // Lige bag brusevæggen ved højre væg (direkte afstand ~0,6 m, men skjult): ikke område
+    expect(zoneAt(z, { x: 1900, y: 1150 }, 1500)).toBeNull();
+    // Rundt om væggens ende: ende i (600,1000), afstand fra udtag ≈ 1,49 m > 1,2 m → ikke med
+    expect(zoneAt(z, { x: 600, y: 1100 }, 1500)).toBeNull();
+    // Kortere brusevæg (til x = 1400): rundt om enden er der stadig lidt område 1
+    s.walls[4].b = { x: 1400, y: 1000 };
+    const z2 = bathZones(p, s, T);
+    expect(zoneAt(z2, { x: 1380, y: 1150 }, 1500)?.zone).toBe(1);
+    expect(zoneAt(z2, { x: 1900, y: 1300 }, 1500)).toBeNull();
+  });
+});
+
 describe('regler', () => {
   it('fejl ved stikkontakt i område 2 og manglende IP', () => {
     const p = base();

@@ -5,13 +5,16 @@
  *   Område 1 = fodaftrykket op til højden H, område 2 = 600 mm uden om område 1.
  * - Bruser uden bassin: symbolet 'bruser' (fast vandaftapning). Område 1 = 1200 mm fra udtaget, intet område 2.
  * - H = det højeste af 2250 mm og brusehovedets højde.
- * - Zonerne afgrænses af baderummets vægge (rummet, de ligger i).
+ * - Zonerne afgrænses af baderummet og af faste vægge (fx en brusevæg): afstanden måles rundt om
+ *   væggens ende ("snorreglen"), så området bag væggen ikke er med (se geodesic.ts).
  */
 import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { add, dist, distanceToPolyline, normalize, perp, pointInPolygon, polygonCentroid, scale, sub } from '../model/geometry';
 import { deviceHeight, deviceMountPoint } from '../model/heights';
 import type { Point, Project, Room, Sheet } from '../model/types';
 import { RP, type Tables } from './tables';
+import { geodesicRegion, inRings, type Rings } from './geodesic';
+import { wallPolygons } from '../model/walls';
 
 export interface BathZone {
   id: string;
@@ -20,8 +23,10 @@ export interface BathZone {
   roomId?: string;
   source: { kind: 'room' | 'device'; id: string };
   basin: 'badekar' | 'brusebassin' | 'uden bassin';
-  zone1: Point[];
-  zone2: Point[] | null;
+  /** Område 1 som ringe (lige-ulige-reglen). */
+  zone1: Rings;
+  /** Område 2 (uden område 1) som ringe, eller null. */
+  zone2: Rings | null;
   /** Højde for område 1 og 2 over gulv (mm). */
   heightMm: number;
   /** Højde for område 0 (mm over gulv). */
@@ -132,6 +137,8 @@ export function bathZones(project: Project, sheet: Sheet, T: Tables): BathZone[]
   const radius = T.rule(RP.bathShowerRadius);
   const zones: BathZone[] = [];
   const basins = sheet.rooms.filter((r) => ZONE_ROOM_TYPES.has(r.type) && r.points.length >= 3);
+  // Faste vægge begrænser zonerne (snorreglen).
+  const walls = [...wallPolygons(sheet.walls).values()].filter((p) => p.length >= 3);
   const showers = sheet.devices.filter((d) => d.symbolId === 'bruser');
   const usedShowers = new Set<string>();
   for (const b of basins) {
@@ -146,15 +153,16 @@ export function bathZones(project: Project, sheet: Sheet, T: Tables): BathZone[]
         usedShowers.add(sh.id);
       }
     }
-    const clip = (poly: Point[]) => (room ? clipConvex(poly, room.points) : poly);
+    // Område 2 = inden for z2 målt rundt om væggene; selve karret (område 1) er et hul (lige-ulige).
+    const around = geodesicRegion({ source: b.points, radius: z2, obstacles: walls, clip: room?.points ?? null });
     zones.push({
       id: 'z-' + b.id,
       sheetId: sheet.id,
       roomId: room?.id,
       source: { kind: 'room', id: b.id },
       basin: b.type === 'badekar' ? 'badekar' : 'brusebassin',
-      zone1: b.points,
-      zone2: clip(offsetConvex(b.points, z2)),
+      zone1: [b.points],
+      zone2: around.length ? [...around, b.points] : null,
       heightMm: Math.max(baseH, head),
       zone0HeightMm: b.type === 'badekar' ? 600 : 150,
     });
@@ -163,14 +171,15 @@ export function bathZones(project: Project, sheet: Sheet, T: Tables): BathZone[]
     if (usedShowers.has(sh.id)) continue;
     const m = deviceMountPoint(sh, s);
     const room = containingBathroom(sheet, { x: sh.x, y: sh.y });
-    const circle = circlePolygon(m, radius);
+    // Udtaget sidder på vægfladen; regn fra et punkt lige ude i rummet.
+    const src = { x: m.x + (sh.x - m.x) * 0.04, y: m.y + (sh.y - m.y) * 0.04 };
     zones.push({
       id: 'z-' + sh.id,
       sheetId: sheet.id,
       roomId: room?.id,
       source: { kind: 'device', id: sh.id },
       basin: 'uden bassin',
-      zone1: room ? clipConvex(circle, room.points) : circle,
+      zone1: geodesicRegion({ source: src, radius, obstacles: walls, clip: room?.points ?? null }),
       zone2: null,
       heightMm: Math.max(baseH, deviceHeight(sh, s)),
       zone0HeightMm: 100,
@@ -182,11 +191,13 @@ export function bathZones(project: Project, sheet: Sheet, T: Tables): BathZone[]
 /** Hvilket område et punkt (plan + højde over gulv) ligger i. 0/1/2 eller null. */
 export function zoneAt(zones: BathZone[], p: Point, heightMm: number, tolerance = 30): { zone: 0 | 1 | 2; bath: BathZone } | null {
   let best: { zone: 0 | 1 | 2; bath: BathZone } | null = null;
-  const inside = (poly: Point[]) => poly.length >= 3 && (pointInPolygon(p, poly) || distanceToPolyline(p, [...poly, poly[0]]) <= tolerance);
+  const near = (rings: Rings) => rings.some((r) => r.length >= 3 && distanceToPolyline(p, [...r, r[0]]) <= tolerance);
+  const inside = (rings: Rings) => inRings(p, rings) || near(rings);
   for (const z of zones) {
     if (heightMm > z.heightMm) continue;
     let zone: 0 | 1 | 2 | null = null;
-    if (inside(z.zone1)) zone = heightMm <= z.zone0HeightMm && z.basin !== 'uden bassin' && pointInPolygon(p, z.zone1) ? 0 : z.basin === 'uden bassin' && heightMm <= z.zone0HeightMm ? 0 : 1;
+    if (inside(z.zone1))
+      zone = heightMm <= z.zone0HeightMm && z.basin !== 'uden bassin' && inRings(p, z.zone1) ? 0 : z.basin === 'uden bassin' && heightMm <= z.zone0HeightMm ? 0 : 1;
     else if (z.zone2 && inside(z.zone2)) zone = 2;
     if (zone !== null && (!best || zone < best.zone)) best = { zone, bath: z };
   }

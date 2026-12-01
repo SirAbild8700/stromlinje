@@ -597,6 +597,18 @@ export interface CableSpec {
   kind: 'stærkstrøm' | 'data' | 'antenne' | 'svagstrøm';
   /** Isolationsmateriale (til strømværdi). Hvis undefined: udledes af kabeltypen. */
   insulation?: 'PVC' | 'XLPE';
+  /** Ydre diameter (mm) til kanalers og rørs fyldning. Hvis undefined: skønnes ud fra ledere og tværsnit. */
+  outerDiameterMm?: number;
+}
+
+/** Kanal og rør for et kabel (v0.14). */
+export interface CableContainment {
+  /** Kabelkanalens størrelse, fx '20×40'. Hvis undefined: automatisk (mindste, der kan rumme kablerne). */
+  ductSize?: string;
+  /** Installationsrørets udvendige Ø (mm). Hvis undefined: 20 mm. */
+  conduitMm?: number;
+  /** Røret ligger synligt på overfladen (rørclips). */
+  conduitSurface?: boolean;
 }
 
 export interface CableFastening {
@@ -617,6 +629,8 @@ export interface Cable {
   routing: CableRouting;
   installMethod: InstallMethod;
   fastening: CableFastening;
+  /** Kabelkanal/installationsrør (v0.14). */
+  containment?: CableContainment;
   /** Lodret tillæg i alt (mm). Hvis undefined: projektets standard pr. ende. */
   verticalAllowanceMm?: number;
   /** Fast længde i meter, der overstyrer beregningen. */

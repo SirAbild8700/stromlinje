@@ -30,6 +30,7 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **3D-visning** (2D, 2D | 3D eller 3D):
   - vægge, døre, vinduer, rum, symboler i montagehøjde og kabler i føringshøjde
   - røntgen, så kabler i væggene kan ses, og alle etager stablet
+  - tagflade, spær og gavle/udhæng kan slås til og fra hver for sig
   - klik for at vælge; træk symboler langs væggen og op/ned og kabler op/ned
   - gem billede som PNG
 - **Komponenter i 3D:** stikkontakter, afbrydere og udtag får deres rigtige dele – indsats, tangent, ramme og underlag (indmuringsdåse, hulmursdåse, panelunderlag eller påvægsunderlag) – og vises som de ser ud i 3D.
@@ -43,6 +44,8 @@ Strømlinje er et Windows-program til el-tegninger til egne projekter. Med det k
 - **Udskriv/PDF** i A4/A3 med målestok, signaturforklaring og gruppeoversigt.
 
 ## Tavle, beregning og materialeliste (fase 2)
+
+- **Fastgørelse og føringsveje:** clips, bøjler og binder tælles ud fra afstanden. Kabelkanal tælles i meter (fælles for kabler i samme kanal) med hjørner, T-stykker, endestykker, skruer og rawlplugs samt tjek af fyldning. Installationsrør tælles i meter pr. Ø med rørclips, og kabelbakke i meter med ophæng.
 
 - **Samtidighed:** hvert apparat har maks. og typisk effekt. Gruppens belastning regnes af den typiske, og begge tal vises. Belastningen pr. fase sammenlignes med stikledningens sikring, og programmet foreslår en bedre fasefordeling.
 

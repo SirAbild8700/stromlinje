@@ -13,6 +13,7 @@ import { hasAssembly } from '../assembly/catalog';
 import { assemblyIssues } from '../assembly/check';
 import { LV, RT } from './tables';
 import { maxOf, PHASES, supplyLoad } from './supply';
+import { cableOuterDiameter, conduitFor, ductPlan, RF } from './routes';
 import { atticHeadroomAt, recessSpaceAt, roofGeom, soffitHeightAt, zoneAt as zoneAtRoof } from '../roof/geometry';
 import { getSymbol } from '../symbols/library';
 import { calcGroup, type CheckLevel } from './dimension';
@@ -197,6 +198,14 @@ const RULES: RuleDef[] = [
     title: 'Skjulte kabler i vægge føres vandret eller lodret',
     ref: 'DS/HD 60364-5-52, 522.8.8',
     about: 'Kabler, der er fastgjort og skjult i vægge, skal føres vandret, lodret eller parallelt med rummets kanter. I lofter og gulve må de følge korteste praktiske vej.',
+  },
+  {
+    id: 'duct-fill',
+    area: 'Kabler og fastgørelse',
+    title: 'Kabler i kanal og rør',
+    ref: 'DS/HD 60364-5-52, 522.8 (kablerne må ikke beskadiges ved trækning); 523 og tabel B.52.17 (samlet førte kredse); producentens anvisning',
+    about:
+      'Der skal være plads nok i kabelkanaler og rør, så kablerne kan trækkes uden at blive beskadiget og ikke bliver for varme. Ligger flere kredse i samme kanal, skal strømværdien korrigeres for samlet føring. Grænserne er vejledende og kan rettes under Tabelværdier → Føringsveje.',
   },
   {
     id: 'fastening',
@@ -854,17 +863,70 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       }
       if (fx.method === 'indmuret/indstøbt') continue;
       const len = cableLength(c, project.settings, s);
-      if (!fx.horizontalSpacingMm) f.push({ level: 'advarsel', items: item, message: `${name}: angiv afstand mellem fastgørelser vandret (producentens anvisning).` });
+      if (!fx.horizontalSpacingMm)
+        f.push({ level: 'info', items: item, message: `${name}: ingen afstand angivet – materialelisten regner med ${fmt(maxH)} mm vandret og ${fmt(maxV)} mm lodret.` });
       else if (fx.horizontalSpacingMm > maxH)
         f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(fx.horizontalSpacingMm)} mm mellem fastgørelser vandret – højst ${fmt(maxH)} mm.` });
       if (len.verticalMm > 0) {
-        if (!fx.verticalSpacingMm) f.push({ level: 'info', items: item, message: `${name}: har lodrette stykker – angiv afstand mellem fastgørelser lodret.` });
-        else if (fx.verticalSpacingMm > maxV)
+        if (!fx.verticalSpacingMm) {
+          if (fx.horizontalSpacingMm) f.push({ level: 'info', items: item, message: `${name}: har lodrette stykker – materialelisten regner med ${fmt(maxV)} mm lodret.` });
+        } else if (fx.verticalSpacingMm > maxV)
           f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(fx.verticalSpacingMm)} mm mellem fastgørelser lodret – højst ${fmt(maxV)} mm.` });
       }
     }
     f.push({ level: 'info', items: [], message: `Grænserne (${fmt(maxH)} mm vandret, ${fmt(maxV)} mm lodret) er vejledende – ret dem under Tabelværdier til producentens anvisning.` });
     if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel')) f.unshift({ level: 'ok', items: [], message: 'Alle kabler, der kræver det, har fastgørelse inden for grænserne.' });
+    return f;
+  });
+
+  // Kabler i kanal og rør: fyldning, samlet førte kredse og rørets størrelse
+  run('duct-fill', () => {
+    const F = (i: number) => T.get('foeringsveje').values[i][0];
+    const maxFill = F(RF.ductFillPct);
+    const maxRatio = F(RF.conduitRatioPct);
+    const f: Finding[] = [];
+    let n = 0;
+    for (const s of project.sheets) {
+      const plan = ductPlan(s, project.settings, T);
+      const item = (c: Cable) => ({ sheetId: s.id, ref: { kind: 'cable' as const, id: c.id } });
+      for (const net of plan.networks) {
+        if (net.fillPct > maxFill) {
+          const over = s.cables.filter((c) => {
+            const p = plan.perCable.get(c.id);
+            return p && p.size === net.size && p.fillPct > maxFill;
+          });
+          f.push({
+            level: 'advarsel',
+            items: over.map(item),
+            message: `Kabelkanal ${net.size}: fyldt op til ${fmt(net.fillPct)} % – højst ${fmt(maxFill)} %. Vælg en større kanal (eller "Automatisk").`,
+          });
+        }
+      }
+      for (const c of s.cables) {
+        const p = plan.perCable.get(c.id);
+        if (p) {
+          n++;
+          if (c.spec.kind === 'stærkstrøm' && p.circuits > (c.groupedCircuits ?? 1))
+            f.push({
+              level: 'advarsel',
+              items: [item(c)],
+              message: `${c.label || cableSpecLabel(c.spec)}: ${p.circuits} kredse i samme kanal – sæt "samlet førte kredse" til ${p.circuits}, så strømværdien korrigeres.`,
+            });
+        }
+        const cond = conduitFor(c, project.settings, s, T);
+        if (cond) {
+          n++;
+          if (cond.ratioPct > maxRatio)
+            f.push({
+              level: 'advarsel',
+              items: [item(c)],
+              message: `${c.label || cableSpecLabel(c.spec)}: kablet (ca. Ø${fmt(cableOuterDiameter(c.spec), 1)} mm) fylder ${fmt(cond.ratioPct)} % af rørets indvendige Ø (rør Ø${cond.d}) – vælg et større rør.`,
+            });
+        }
+      }
+    }
+    if (!n) return { na: 'Ingen kabler i kabelkanal eller installationsrør.' };
+    if (!f.length) f.push({ level: 'ok', items: [], message: `${n} kabler i kanal/rør har plads nok.` });
     return f;
   });
 
