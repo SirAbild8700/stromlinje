@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sheetAssemblyIssues } from '../assembly/check';
+import { filterMatch } from '../filter/filter';
 import { useSimulation } from '../wiring/useWiring';
 import { sheetContentBounds } from '../model/ops';
 import { findSheet, useProject } from '../store/projectStore';
@@ -195,6 +196,8 @@ export function DrawingCanvas() {
 
   const { sim } = useSimulation(sheet?.id);
   const simSwitches = useEditor((s) => s.sim.switches);
+  const drawingFilter = useEditor((s) => s.filter);
+  const filter = useMemo(() => (sheet ? filterMatch(project, sheet, drawingFilter) : null), [project, sheet, drawingFilter]);
   const ctx: RenderCtx = useMemo(
     () => ({
       mode: 'screen',
@@ -204,11 +207,12 @@ export function DrawingCanvas() {
       dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
       assemblyIssues: sheet ? sheetAssemblyIssues(sheet) : undefined,
       sim: sim ? { lamps: sim.lamps, sockets: sim.sockets, switches: simSwitches, tripped: sim.tripped.size > 0 } : undefined,
+      filter,
       colorByGroup,
       showCableLabels,
       showWallLengths,
     }),
-    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths, sim, simSwitches],
+    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths, sim, simSwitches, filter],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

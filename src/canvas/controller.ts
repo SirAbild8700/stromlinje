@@ -4,6 +4,7 @@ import { newCable } from '../model/defaults';
 import { offsetThrough } from '../model/dimension';
 import { add, dist, distanceToPolyline, formatNumber, pointInPolygon, projectOnSegment, rotate, sub } from '../model/geometry';
 import { hitTest, itemsInRect } from '../model/hittest';
+import { filterMatch } from '../filter/filter';
 import { newId } from '../model/ids';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../model/ops';
 import type { Device, FurnitureRun, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
@@ -507,7 +508,11 @@ export class ToolController {
   // --- Vælg-værktøj ------------------------------------------------------------
 
   private hitOpts() {
-    return { tolerance: this.tol, symbolSize: this.proj.settings.symbolSizeMm, layers: this.ed.layers };
+    const sheet = this.sheet;
+    // Filter med "skjult": det skjulte kan ikke vælges
+    const m = sheet && this.ed.filter.mode === 'hide' ? filterMatch(this.proj, sheet, this.ed.filter) : null;
+    const hidden = m ? (kind: 'device' | 'cable', id: string) => !(kind === 'device' ? m.devices : m.cables).has(id) : undefined;
+    return { tolerance: this.tol, symbolSize: this.proj.settings.symbolSizeMm, layers: this.ed.layers, hidden };
   }
 
   private selectDown(e: PointerInfo) {

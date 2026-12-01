@@ -7,7 +7,7 @@ import { openingGeometry, wallPolygons } from '../../model/walls';
 import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
 import { brandLetter, getProduct } from '../../smart/catalog';
-import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, itemColor, sw, useRenderCtx } from './context';
+import { DEFAULT_CABLE, FILTER_DIM, INK, PAPER, ROOM_FILL, itemColor, sw, useRenderCtx } from './context';
 import { SymbolGlyph } from './SymbolGlyph';
 
 const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
@@ -187,6 +187,27 @@ export function OpeningShape({ wall, opening, stroke = INK }: { wall: Wall; open
 }
 
 export const CablesLayer = memo(function CablesLayer({ cables }: { cables: Cable[] }) {
+  const f = useRenderCtx().filter;
+  if (f) {
+    // Det filtrerede ligger øverst; resten nedtones eller skjules.
+    const out = cables.filter((c) => !f.cables.has(c.id));
+    return (
+      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+        {f.mode === 'dim' && (
+          <g opacity={FILTER_DIM} data-filtered="cables">
+            {out.map((c) => (
+              <CableShape key={c.id} cable={c} />
+            ))}
+          </g>
+        )}
+        {cables
+          .filter((c) => f.cables.has(c.id))
+          .map((c) => (
+            <CableShape key={c.id} cable={c} />
+          ))}
+      </g>
+    );
+  }
   return (
     <g fill="none" strokeLinejoin="round" strokeLinecap="round">
       {cables.map((c) => (
@@ -250,6 +271,26 @@ export function CableShape({ cable: c, color, widthMul = 1 }: { cable: Cable; co
 }
 
 export const DevicesLayer = memo(function DevicesLayer({ devices }: { devices: Device[] }) {
+  const f = useRenderCtx().filter;
+  if (f)
+    return (
+      <g>
+        {f.mode === 'dim' && (
+          <g opacity={FILTER_DIM} data-filtered="devices">
+            {devices
+              .filter((d) => !f.devices.has(d.id))
+              .map((d) => (
+                <DeviceShape key={d.id} device={d} />
+              ))}
+          </g>
+        )}
+        {devices
+          .filter((d) => f.devices.has(d.id))
+          .map((d) => (
+            <DeviceShape key={d.id} device={d} />
+          ))}
+      </g>
+    );
   return (
     <g>
       {devices.map((d) => (

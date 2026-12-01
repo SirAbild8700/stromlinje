@@ -1,5 +1,20 @@
 # Ændringer
 
+## 0.17.0 – filter på tegningen og "vis på tegningen" fra materialelisten
+
+- **Vis på tegningen:** hver linje i materialelisten har en "⌖ Vis"-knap (og grundlaget, fx "4 kabler", kan klikkes).
+  - Programmet skifter til tegningen og til det rigtige ark, markerer de kabler/symboler, linjen kommer fra, og zoomer ind på dem. Resten nedtones.
+  - Virker også for rammer, indsatser, clips, rør, kabelkanal og Shelly-moduler (symbolet/kablet, de hører til).
+  - De markerede kan rettes samlet under Egenskaber, fx skift alle PVIK 3G2,5 til 3G1,5.
+- **Filter på tegningen** (knappen "Filter" nederst):
+  - Vælg kabeltyper, symboltyper, grupper og/eller materialelinjer. Kabeltype, symboltype og materialelinje lægges sammen; gruppe begrænser til de valgte grupper.
+  - Søgefelt, antal pr. valg, "Markér alle viste" og "Ryd filter".
+  - Resten kan vises **nedtonet** eller **skjult** (skjulte ting kan ikke vælges ved et klik).
+  - Valgfrit: **også i 3D** og **også ved udskrift** (udskriften skriver "Udvalg: …" i bunden).
+  - Et grønt banner over tegningen viser, hvad der er filtreret, med knapper til at markere, skifte visning, rette og rydde.
+- **"Find alle"** i Egenskaber: ved et kabel ("Find alle PVIK 3G1,5") og ved et symbol – markerer alle af samme slags i projektet.
+- Filteret nulstilles, når et andet projekt åbnes.
+
 ## 0.16.1 – rammer efter dansk standard og to symboler i samme dåse
 
 - **Rammer som i Danmark:** modulerne sidder nu under hinanden i rammen (vandrette tangenter), fx korrespondance over en trykknap i en 2-modul ramme.

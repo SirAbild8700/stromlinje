@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
+import { EMPTY_FILTER, type DrawingFilter } from '../filter/types';
 
 export type ToolId =
   | 'select'
@@ -97,6 +98,10 @@ interface EditorState {
   sim: { on: boolean; switches: Record<string, number>; mcbOff: string[] };
   /** Forbindelsesvinduet er åbent for dette symbol. */
   wiringDeviceId: string | null;
+  /** Filter på tegningen: vis kun bestemte kabler, symboler, grupper eller materialelinjer (v0.17). */
+  filter: DrawingFilter;
+  /** Filterpanelet er åbent. */
+  showFilter: boolean;
   /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
   furnitureKind: FurnitureKind;
   furnitureMode: 'række' | 'modul';
@@ -162,6 +167,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   roofPlace: 'rum',
   sim: { on: false, switches: {}, mcbOff: [] },
   wiringDeviceId: null,
+  filter: EMPTY_FILTER,
+  showFilter: false,
   furnitureKind: 'underskab',
   furnitureMode: 'række',
   furnitureModuleMm: 600,

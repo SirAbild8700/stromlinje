@@ -1,3 +1,4 @@
+import { FilterBanner, FilterPanel } from './panels/FilterPanel';
 import { Suspense, lazy, useEffect } from 'react';
 import { flushPrices, usePrices } from './prices/store';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
@@ -155,7 +156,9 @@ export function App() {
         </aside>
         <div className="center">
           <ToolOptions />
+          <FilterBanner />
           <div className={'views mode-' + viewMode}>
+            <FilterPanel />
             {viewMode !== '3d' && <DrawingCanvas />}
             {viewMode !== '2d' && (
               <Suspense fallback={<div className="view3d loading">Indlæser 3D…</div>}>

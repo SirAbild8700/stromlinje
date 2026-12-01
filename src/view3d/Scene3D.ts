@@ -46,6 +46,8 @@ export interface SceneState {
   roofTrim: boolean;
   /** Tændte lamper i simuleringen. */
   lit: Set<string>;
+  /** Filter pr. ark: kun disse symboler/kabler vises normalt (v0.17). */
+  filter?: Map<string, { devices: Set<string>; cables: Set<string>; mode: 'dim' | 'hide' }> | null;
   bathZones: Map<string, BathZone[]>;
 }
 
@@ -136,6 +138,8 @@ export class Scene3D {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
+    for (const m of this.dimMats.values()) m.dispose();
+    this.dimMats.clear();
     setTextureReadyCallback(null);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown, { capture: true });
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
@@ -242,6 +246,7 @@ export class Scene3D {
     }
     this.updateGrid(project, state);
     this.applySelection();
+    this.applyFilter();
     if (!this.hasFramed && this.root.children.length > 0) {
       this.hasFramed = true;
       this.frameAll();
@@ -266,6 +271,63 @@ export class Scene3D {
     this.grid.position.set(Math.round(c.x), elev * M - 0.001, Math.round(c.z));
     this.grid.userData.key = key;
     this.scene.add(this.grid);
+  }
+
+  /** Nedtonede kopier af materialerne (pr. originalt materiale). */
+  private dimMats = new Map<THREE.Material, THREE.Material>();
+
+  private dimOf(orig: THREE.Material): THREE.Material {
+    let m = this.dimMats.get(orig);
+    if (!m) {
+      m = orig.clone();
+      m.transparent = true;
+      m.opacity = orig.opacity * 0.14;
+      m.depthWrite = false;
+      m.userData = { ...m.userData, dimOf: orig };
+      this.dimMats.set(orig, m);
+    }
+    // Kablernes farve skifter ved markering – hold kopien i takt
+    const a = orig as THREE.MeshStandardMaterial;
+    const b = m as THREE.MeshStandardMaterial;
+    if (a.color && b.color) b.color.copy(a.color);
+    if (a.emissive && b.emissive) b.emissive.copy(a.emissive);
+    return m;
+  }
+
+  /** Filteret: symboler og kabler, der ikke er med, nedtones eller skjules. */
+  private applyFilter() {
+    const f = this.state?.filter ?? null;
+    const used = new Set<THREE.Material>();
+    for (const e of this.cache.values()) {
+      const pick = e.obj.userData.pick as PickInfo | undefined;
+      let out = false;
+      let mode: 'dim' | 'hide' = 'dim';
+      if (f && pick && (pick.kind === 'device' || pick.kind === 'cable')) {
+        const m = f.get(pick.sheetId);
+        if (m) {
+          out = !(pick.kind === 'device' ? m.devices : m.cables).has(pick.id);
+          mode = m.mode;
+        }
+      }
+      e.obj.visible = !(out && mode === 'hide');
+      const dim = out && mode === 'dim';
+      e.obj.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.material) return;
+        const one = (cur: THREE.Material) => {
+          const orig = (cur.userData?.dimOf as THREE.Material | undefined) ?? cur;
+          if (!dim) return orig;
+          used.add(orig);
+          return this.dimOf(orig);
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
+      });
+    }
+    for (const [orig, m] of this.dimMats)
+      if (!used.has(orig)) {
+        m.dispose();
+        this.dimMats.delete(orig);
+      }
   }
 
   private applySelection() {
@@ -349,7 +411,8 @@ export class Scene3D {
   private pickAt(e: PointerEvent): { pick: PickInfo; point: THREE.Vector3 } | null {
     this.raycaster.setFromCamera(this.ndc(e), this.camera);
     const objs = [...this.cache.values()].map((c) => c.obj);
-    const hits = this.raycaster.intersectObjects(objs, true).filter((h) => h.object.userData.pick && h.object.visible);
+    const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+    const hits = this.raycaster.intersectObjects(objs, true).filter((h) => h.object.userData.pick && shown(h.object));
     if (hits.length === 0) return null;
     // Symboler og kabler er små: foretræk dem, hvis de rammes tæt på det nærmeste ramte.
     const nearest = hits[0].distance;

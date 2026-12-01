@@ -108,6 +108,11 @@ export function HelpDialog() {
                 forbindelserne. Under Strømveje ses skemaet; tryk "Sæt strøm på" (eller "Strøm" nederst på tegningen), og klik på afbryderne for at se
                 lamperne lyse. Kortslutninger, jordfejl og løse eller forkerte ledere vises med det samme.
               </li>
+              <li>
+                Find ting på tegningen: tryk "⌖ Vis" ud for en linje i materialelisten – så markeres kablerne/symbolerne, der zoomes ind, og
+                resten nedtones. Med "Filter" nederst kan du vise kun bestemte kabeltyper, symboler, grupper eller materialelinjer (resten nedtonet
+                eller skjult, også i 3D og ved udskrift, hvis du vil). "Find alle" i Egenskaber markerer alle af samme slags.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

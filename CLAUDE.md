@@ -66,6 +66,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - **Badezoner** (dec. 2026): måles rundt om faste vægge (snorreglen), så området bag en brusevæg falder ud.
 - **Inventar** (besluttet dec. 2026, v0.15): køkken (underskabe/bordplade, overskabe, højskabe, ø), hvidevarer i modulerne, bad (vaskeskab, spejlskab) og fri kasse. Tegnes som række langs væggen og/eller modul for modul. El: højden følger inventaret, forslag til placering, regeltjek ved bordpladen, vist i 3D. Ikke i materialelisten (kun el).
 - **Ledere og simulering** (besluttet dec. 2026, v0.16): automatisk forbindelse + ret selv; både vindue pr. dåse/udtag og strømvejsskema pr. gruppe; simuleringen viser lys, kortslutning/jordfejl, løse/forkerte ledere og spænding i stik; korrespondance/kryds, krone/dæmper/PIR, ommærkning og Shelly er med.
+- **Filter og "vis på tegningen"** (besluttet dec. 2026, v0.17): fra materialelisten markeres + zoomes + resten nedtones; filter efter kabeltype, symboltype, gruppe og alle materialelinjer; resten nedtonet eller skjult (kan vælges); filteret kan bruges i 2D, 3D og ved udskrift (3D og udskrift kan slås til/fra).
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -176,6 +177,12 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `simulate.ts` (`simulate`): union-find over ledere, lus og lukkede kontakter (stilling i `editorStore.sim.switches`), kilder pr. gruppe ('SRC|L1|g', 'SRC|N|g', 'SRC|PE|'), Shelly-relæer iterativt, udløsning (kortslutning → sikring; jordfejl og N-PE → RCD via `rcdKey`), lamper/laster/stik, statiske tjek (løse ledere, klemmer, farver i "alle kontakter sluttet", afbryder i nul i "alle afbrydere åbne", nul fra anden gruppe, grupper sammen, Shelly uden nul).
   - `useWiring.ts`: `wiringPlanFor` (cache pr. projekt-version), `useSimulation`, `toggleSwitch`, `toggleMcb`.
   - UI: `panels/WiringDialog.tsx` (`WiringDialog`, `WiringSection`, `SwitchControlsSection`), `pages/CircuitsPage.tsx` (Strømveje: skema og problemer), 2D-overlay i `Layers.DeviceShape` (ctx.sim), klik på afbryder i `controller.selectDown`/3D-`select`, glorie i `build.buildDevice(…, lit)`. Regel 'wiring' (område "Ledere og forbindelser").
+- `src/filter/`: filter på tegningen (v0.17).
+  - `types.ts`: `DrawingFilter` (cableTypes 'PVIK 3G1,5|Cu', symbolIds, groupIds ('' = uden gruppe), materialKeys, mode 'dim' | 'hide', in3d, inPrint) og `EMPTY_FILTER` – uden afhængigheder, så `editorStore.filter`/`showFilter` kan bruge dem.
+  - `filter.ts`: `filterMatch(project, sheet, f)` → { devices, cables, mode } eller null; "hvad" (kabeltype/symbol/materialelinje) er ELLER, gruppe er OG, tavlen passer altid på gruppe. `projectMaterials` (cache pr. projekt + tabeller), `filterOptions` (antal pr. ark), `filterSummary`, `sheetsForRefs`, `cableTypeKey`.
+  - `MaterialLine.refs` (MaterialRef: sheetId, kind 'device' | 'cable', id) sættes i `buildMaterials` (dele/moduler → symbolet; clips/rør → kablet; kanal/bakke → kablerne i `perCable`; tavlelinjer har ingen).
+  - 2D: `RenderCtx.filter` (Layers: nedtonet gruppe med `FILTER_DIM` eller udeladt, det filtrerede øverst); `HitOptions.hidden` gør skjulte ting uvælgelige. 3D: `SceneState.filter` pr. ark, `Scene3D.applyFilter` (nedtonede materialekopier eller `visible = false`; pick tjekker forældrenes synlighed). Udskrift: `PrintPage` bruger filteret, når `inPrint`.
+  - UI: `panels/FilterPanel.tsx` (`FilterBanner`, `FilterPanel`, `FilterButton` i statuslinjen); `commands.showOnDrawing(refs, patch)` (sæt filter, skift ark, markér, zoom), `selectFiltered`, `clearFilter`, `showAllOfType` ("Find alle" i Egenskaber). Materialelisten: "⌖ Vis" og klikbart grundlag.
 - `src/smart/`: smarthome.
   - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).

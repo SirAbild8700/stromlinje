@@ -9,6 +9,8 @@ export interface HitOptions {
   tolerance: number;
   symbolSize: number;
   layers: Record<LayerId, boolean>;
+  /** Skjult af filteret – kan ikke vælges. */
+  hidden?: (kind: 'device' | 'cable', id: string) => boolean;
 }
 
 export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
@@ -25,6 +27,7 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
   if (layers.devices) {
     let best: { id: string; d: number } | null = null;
     for (const d of sheet.devices) {
+      if (o.hidden?.('device', d.id)) continue;
       const dd = Math.hypot(p.x - d.x, p.y - d.y);
       if (dd <= symbolSize * 0.55 + tol && (!best || dd < best.d)) best = { id: d.id, d: dd };
     }
@@ -39,6 +42,7 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
   if (layers.cables) {
     let best: { id: string; d: number } | null = null;
     for (const c of sheet.cables) {
+      if (o.hidden?.('cable', c.id)) continue;
       const dd = distanceToPolyline(p, c.points);
       if (dd <= tol && (!best || dd < best.d)) best = { id: c.id, d: dd };
     }
@@ -96,8 +100,8 @@ export function itemsInRect(sheet: Sheet, a: Point, b: Point, o: HitOptions): It
   const L = o.layers;
   if (L.rooms) for (const r of sheet.rooms) test({ kind: 'room', id: r.id }, [[...r.points, r.points[0]]]);
   if (L.walls) for (const w of sheet.walls) test({ kind: 'wall', id: w.id }, [[w.a, w.b]]);
-  if (L.cables) for (const c of sheet.cables) test({ kind: 'cable', id: c.id }, [c.points]);
-  if (L.devices) for (const d of sheet.devices) test({ kind: 'device', id: d.id });
+  if (L.cables) for (const c of sheet.cables) if (!o.hidden?.('cable', c.id)) test({ kind: 'cable', id: c.id }, [c.points]);
+  if (L.devices) for (const d of sheet.devices) if (!o.hidden?.('device', d.id)) test({ kind: 'device', id: d.id });
   if (L.texts) for (const t of sheet.texts) test({ kind: 'text', id: t.id });
   if (L.dimensions) for (const d of sheet.dimensions) test({ kind: 'dimension', id: d.id }, [[d.a, d.b]]);
   if (L.furniture)

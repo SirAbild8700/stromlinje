@@ -1,3 +1,4 @@
+import { filterMatch, isFilterActive } from '../filter/filter';
 import { useEffect, useRef, useState } from 'react';
 import { switchSheet } from '../app/commands';
 import { platform } from '../platform/platform';
@@ -73,9 +74,12 @@ export default function View3D() {
           const r = simulate(project, sh, wiringPlanFor(project, sh), { switches: ed.sim.switches, mcbOff: ed.sim.mcbOff });
           for (const [id, on] of r.lamps) if (on) lit.add(id);
         }
+      const f = ed.filter;
+      const filter = isFilterActive(f) && f.in3d ? new Map(project.sheets.map((sh) => [sh.id, filterMatch(project, sh, f)!])) : null;
       return {
         project,
         lit,
+        filter,
         bathZones: new Map(project.sheets.map((sh) => [sh.id, bathZones(project, sh, T)])),
         activeSheetId: ed.activeSheetId,
         selection: ed.selection,
@@ -102,6 +106,7 @@ export default function View3D() {
           s.activeSheetId !== p.activeSheetId ||
           s.view3d !== p.view3d ||
           s.sim !== p.sim ||
+          s.filter !== p.filter ||
           s.colorByGroup !== p.colorByGroup) &&
         schedule(),
     );

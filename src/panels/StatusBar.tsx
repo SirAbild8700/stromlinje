@@ -2,6 +2,7 @@ import { formatNumber } from '../model/geometry';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SheetTabs } from './SheetTabs';
+import { FilterButton } from './FilterPanel';
 
 export function StatusBar() {
   const cursor = useEditor((s) => s.cursorWorld);
@@ -41,6 +42,7 @@ export function StatusBar() {
         >
           {simOn ? 'Strøm på ⚡' : 'Strøm'}
         </button>
+        <FilterButton />
         {hasRoof && (
           <button
             className={'toggle' + (roofLayer ? ' on' : '')}

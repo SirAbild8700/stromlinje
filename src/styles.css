@@ -2179,3 +2179,149 @@ button.link {
   flex-direction: column;
   gap: 3px;
 }
+
+/* Filter på tegningen (v0.17) */
+.views {
+  position: relative;
+}
+.toggle.filter-on {
+  background: #e8f6ee;
+  color: #1f7a45;
+  border-color: #8fd1aa;
+}
+.filter-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  background: #e8f6ee;
+  border-bottom: 1px solid #b6e0c6;
+  font-size: 13px;
+}
+.filter-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2e9a4b;
+  flex-shrink: 0;
+}
+.filter-text {
+  flex: 1;
+  min-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  width: min(560px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, 0.18);
+  padding: 10px 12px;
+}
+.filter-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.filter-panel-head h4 {
+  margin: 0;
+}
+.filter-panel p {
+  margin: 0;
+}
+.filter-search {
+  width: 100%;
+}
+.filter-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  overflow: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+.filter-cols > :last-child {
+  grid-column: 1 / -1;
+}
+.filter-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.filter-list h5 {
+  margin: 2px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.filter-cat {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.filter-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 1px 0;
+}
+.filter-opt .swatch {
+  margin-top: 0;
+  width: 11px;
+  height: 11px;
+}
+.filter-opt-label {
+  flex: 1;
+  min-width: 0;
+}
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.filter-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mat-show {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .filter-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.symbol-head .find-all {
+  margin-left: auto;
+  font-weight: 400;
+}
+.symbol-head .find-all,
+.mat-show {
+  white-space: nowrap;
+}
+button.link.basis-link {
+  color: inherit;
+  text-align: left;
+  font-size: inherit;
+}
+button.link.basis-link:hover {
+  color: var(--accent);
+}

@@ -7,6 +7,7 @@ import { useEditor } from '../store/editorStore';
 import { alertDialog } from '../ui/dialogs';
 import { NICE_SCALES, pageLayout, type PrintOptions } from './layout';
 import { PrintPage } from './PrintPages';
+import { filterSummary, isFilterActive } from '../filter/filter';
 
 /** Udskrift af dokumentsider (tabeller), der flyder over flere sider. */
 export interface DocJob {
@@ -43,6 +44,7 @@ let lastOptions: Omit<PrintOptions, 'sheetIds'> = {
 export function PrintDialog() {
   const show = useEditor((s) => s.showPrint);
   const project = useProject((s) => s.project);
+  const filter = useEditor((s) => s.filter);
   const activeSheetId = useEditor((s) => s.activeSheetId);
   const [o, setO] = useState<PrintOptions>({ ...lastOptions, sheetIds: [] });
 
@@ -132,6 +134,17 @@ export function PrintDialog() {
               <input type="checkbox" checked={o.footer} onChange={(e) => up({ footer: e.target.checked })} />
               <span>Linje med projekt, ark og målestok</span>
             </label>
+            {isFilterActive(filter) && (
+              <label className="check" title="Det, der er filtreret fra, nedtones eller skjules som på tegningen">
+                <input
+                  type="checkbox"
+                  checked={filter.inPrint}
+                  onChange={(e) => useEditor.getState().set({ filter: { ...filter, inPrint: e.target.checked } })}
+                  data-testid="print-filter"
+                />
+                <span>Brug filteret: {filterSummary(project, filter)}</span>
+              </label>
+            )}
           </div>
           <div className="print-preview" style={{ aspectRatio: `${layout.paperW} / ${layout.paperH}` }}>
             <PrintPage project={project} sheet={previewSheet} options={o} preview />

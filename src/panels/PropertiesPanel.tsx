@@ -1,3 +1,4 @@
+import { cableTypeKey, cableTypeLabel } from '../filter/filter';
 import type { Draft } from 'immer';
 import { formatM, usePlanDialog } from '../plan/actions';
 import {
@@ -5,6 +6,7 @@ import {
   deleteSelection,
   importUnderlayCmd,
   removeUnderlayCmd,
+  showAllOfType,
 } from '../app/commands';
 import { cableLength } from '../model/cable';
 import {
@@ -196,6 +198,9 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
         <div className="symbol-head">
           <SymbolIcon symbolId={sym.id} size={40} />
           <span>{sym.name}</span>
+          <button className="link small find-all" onClick={() => showAllOfType('device', sym.id)} title={`Markér alle "${sym.name}" og nedton resten af tegningen`} data-testid="find-all-symbols">
+            Find alle
+          </button>
         </div>
       )}
       <Field label="Symbol">
@@ -398,6 +403,7 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const fastening = common(items, (c) => c.fastening.method);
   const spacing = useDefaultSpacing();
   const lowVoltage = items.every((c) => c.dcSupplyId || c.bus || c.spec.kind === 'svagstrøm' || c.spec.kind === 'data');
+  const typeKey = common(items, cableTypeKey);
   return (
     <>
       {!items.every((c) => c.dcSupplyId) && (
@@ -406,7 +412,16 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
         </Field>
       )}
       {lowVoltage && <LowVoltageCableSection items={items} />}
-      <Section title="Kabel">
+      <Section
+        title="Kabel"
+        actions={
+          typeKey ? (
+            <button className="link small" onClick={() => showAllOfType('cable', typeKey)} title={`Markér alle ${cableTypeLabel(typeKey)} og nedton resten af tegningen`} data-testid="find-all-cables">
+              Find alle {cableTypeLabel(typeKey)}
+            </button>
+          ) : undefined
+        }
+      >
         <Field label="Standardkabel">
           <select
             value={presetId ?? ''}

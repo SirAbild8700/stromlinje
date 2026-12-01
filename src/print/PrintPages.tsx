@@ -5,6 +5,7 @@ import { SheetDrawing } from '../canvas/render/SheetDrawing';
 import { SymbolGlyph } from '../canvas/render/SymbolGlyph';
 import type { Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
+import { filterMatch, filterSummary } from '../filter/filter';
 import { protectionLabel } from '../panels/GroupsPanel';
 import { legendData, pageLayout, type PrintOptions } from './layout';
 
@@ -14,7 +15,11 @@ const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
 
 export function PrintPage({ project, sheet, options, preview }: { project: Project; sheet: Sheet; options: PrintOptions; preview?: boolean }) {
   const L = pageLayout(project, sheet, options);
+  // Filteret kommer med på udskriften, hvis det er valgt
+  const f = useEditor.getState().filter;
+  const filter = f.inPrint ? filterMatch(project, sheet, f) : null;
   const ctx: RenderCtx = {
+    filter,
     mode: 'print',
     zoom: 1,
     settings: project.settings,
@@ -59,6 +64,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
       {L.footer && (
         <text x={L.footer.x} y={L.footer.y + 3} fontSize={2.8} fill="#000" style={FONT}>
           {project.name} · {sheet.name} · Målestok 1:{L.scale} ({options.paper}) · {date}
+          {filter ? ` · Udvalg: ${filterSummary(project, f)}` : ''}
         </text>
       )}
     </svg>

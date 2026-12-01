@@ -34,6 +34,15 @@ export interface MaterialLine {
   /** Direkte varelinks og EAN gemt på linjen (linjer uden EL-nr.). */
   links?: Partial<Record<SupplierKey, string>>;
   ean?: string;
+  /** Kabler og symboler på tegningen, som linjen kommer fra (til "Vis på tegningen"). */
+  refs?: MaterialRef[];
+}
+
+/** Et element på et ark, som en materialelinje kommer fra. */
+export interface MaterialRef {
+  sheetId: string;
+  kind: 'device' | 'cable';
+  id: string;
 }
 
 interface Acc {
@@ -44,6 +53,8 @@ interface Acc {
   quantity: number;
   unit: string;
   basis: Map<string, number>;
+  refs: MaterialRef[];
+  refKeys: Set<string>;
 }
 
 
@@ -51,20 +62,29 @@ const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ','
 
 export function buildMaterials(project: Project, sheetId: string | null = null, T: Tables = tablesFrom(useTables.getState())): MaterialLine[] {
   const acc = new Map<string, Acc>();
-  const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '') => {
+  /** Elementet, som de næste linjer kommer fra (sættes pr. symbol/kabel). */
+  let src: MaterialRef[] = [];
+  const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '', from: MaterialRef[] = src) => {
     let a = acc.get(key);
     if (!a) {
-      a = { key, category, elNumber, name, quantity: 0, unit, basis: new Map() };
+      a = { key, category, elNumber, name, quantity: 0, unit, basis: new Map(), refs: [], refKeys: new Set() };
       acc.set(key, a);
     }
     a.quantity += qty;
     a.basis.set(basisLabel, (a.basis.get(basisLabel) ?? 0) + 1);
+    for (const r of from) {
+      const k = `${r.sheetId}|${r.kind}|${r.id}`;
+      if (!a.refKeys.has(k)) (a.refKeys.add(k), a.refs.push(r));
+    }
   };
   const sheets = project.sheets.filter((s) => !sheetId || s.id === sheetId);
   for (const sheet of sheets) {
+    const dev = (id: string): MaterialRef[] => [{ sheetId: sheet.id, kind: 'device', id }];
+    const cab = (id: string): MaterialRef[] => [{ sheetId: sheet.id, kind: 'cable', id }];
     for (const d of sheet.devices) {
       const sym = getSymbol(d.symbolId);
       if (sym.noMaterial) continue;
+      src = dev(d.id);
       // Komponenter med dele: indsats, tangent, ramme og underlag som hver sin linje.
       if (d.assembly && hasAssembly(d.symbolId)) {
         for (const p of d.assembly.parts) {
@@ -81,10 +101,12 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     }
     for (const d of sheet.devices)
       for (const m of d.smart ?? []) {
+        src = dev(d.id);
         const p = getProduct(m.productId);
         add(`smart:${p.id}`, 'Smarthome', p.name, 1, 'stk', p.mount === 'din' ? 'i tavlen' : `i ${getSymbol(d.symbolId).name.toLowerCase()}`);
       }
     for (const c of sheet.cables) {
+      src = cab(c.id);
       const label = cableSpecLabel(c.spec);
       const len = cableLength(c, project.settings, sheet).totalMm / 1000;
       add(`kabel:${label}:${c.spec.conductor}`, 'Kabler', label, len, 'm', 'kabel');
@@ -101,7 +123,9 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     }
     // Kabelkanal: fælles løb, fittings og skruer
     const F = (i: number) => T.get('foeringsveje').values[i][0];
-    for (const n of ductPlan(sheet, project.settings, T).networks) {
+    const ducts = ductPlan(sheet, project.settings, T);
+    for (const n of ducts.networks) {
+      src = [...ducts.perCable].filter(([, x]) => x.size === n.size).flatMap(([id]) => cab(id));
       const m = n.lengthMm / 1000;
       add(`kanal:${n.size}`, 'Føringsveje', `Kabelkanal ${n.size} mm`, Math.ceil(m / F(RF.ductPieceM) - 1e-9) * F(RF.ductPieceM), 'm', `${fmtNum(m)} m i alt, længder à ${fmtNum(F(RF.ductPieceM))} m`);
       if (n.corners) add(`kanal-hjoerne:${n.size}`, 'Føringsveje', `Hjørne/vinkel til kabelkanal ${n.size}`, n.corners, 'stk', 'knæk på føringen');
@@ -113,12 +137,14 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     }
     // Kabelbakke: fælles løb og ophæng
     const tray = trayPlan(sheet, T);
+    src = [...tray.perCable.keys()].flatMap(cab);
     if (tray.lengthMm > 0) {
       const m = tray.lengthMm / 1000;
       add('bakke', 'Føringsveje', 'Kabelbakke', Math.ceil(m / F(RF.trayPieceM) - 1e-9) * F(RF.trayPieceM), 'm', `${fmtNum(m)} m i alt, længder à ${fmtNum(F(RF.trayPieceM))} m`);
       add('bakke-ophaeng', 'Fastgørelse', 'Ophæng/beslag til kabelbakke', tray.hangers, 'stk', `ca. hver ${fmtNum(F(RF.trayHangerMm))} mm`);
     }
   }
+  src = [];
   if (!sheetId) {
     for (const g of project.groups) {
       const p = g.protection;
@@ -196,6 +222,7 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
       manualPrice: o.price,
       links: o.links,
       ean: o.ean,
+      refs: a.refs,
     };
   });
   if (!sheetId) {
@@ -221,6 +248,7 @@ function extraLine(e: ExtraMaterial): MaterialLine {
     manualPrice: e.price,
     links: e.links,
     ean: e.ean,
+    refs: [],
   };
 }
 

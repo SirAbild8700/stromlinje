@@ -10,6 +10,7 @@ import { usePrices } from '../prices/store';
 import { printDocument } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
+import { showOnDrawing } from '../app/commands';
 
 function setOverride(key: string, patch: Partial<MaterialLineOverride>) {
   useProject.getState().mutate((d) => {
@@ -478,9 +479,25 @@ function MaterialRow({
       </td>
       <td className="num nowrap">{priced?.amount !== null && priced?.amount !== undefined ? kr(priced.amount) : '–'}</td>
       <td className="muted small" title={l.basis}>
-        {l.basis}
+        {(l.refs?.length ?? 0) > 0 ? (
+          <button className="link small basis-link" onClick={() => showOnDrawing(l.refs!, { materialKeys: [l.key] })} title="Vis på tegningen">
+            {l.basis}
+          </button>
+        ) : (
+          l.basis
+        )}
       </td>
       <td className="nowrap">
+        {(l.refs?.length ?? 0) > 0 && (
+          <button
+            className="small mat-show"
+            onClick={() => showOnDrawing(l.refs!, { materialKeys: [l.key] })}
+            title={`Vis på tegningen: markér og zoom ind på ${l.refs!.length === 1 ? 'det' : `de ${l.refs!.length}`} ${l.refs!.every((r) => r.kind === 'cable') ? (l.refs!.length === 1 ? 'kabel' : 'kabler') : l.refs!.every((r) => r.kind === 'device') ? (l.refs!.length === 1 ? 'symbol' : 'symboler') : 'kabler/symboler'}, linjen kommer fra – resten nedtones`}
+            data-testid={`mat-show-${l.key}`}
+          >
+            ⌖ Vis
+          </button>
+        )}{' '}
         {Object.keys(book.items).length > 0 && (
           <button className="small" onClick={() => onFind(l)} title="Find varen i prisbogen">
             Find…
@@ -499,7 +516,7 @@ function MaterialRow({
           </button>
         ) : (
           <button className="small" onClick={() => setOverride(l.key, { hidden: l.hidden ? undefined : true })} title="Skjul linjen fra listen og udskriften">
-            {l.hidden ? 'Vis' : 'Skjul'}
+            {l.hidden ? 'Tag med' : 'Skjul'}
           </button>
         )}
       </td>

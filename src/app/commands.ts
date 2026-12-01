@@ -21,6 +21,7 @@ import { platform } from '../platform/platform';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { alertDialog, choose, confirmDialog, promptText } from '../ui/dialogs';
+import { cableTypeKey, EMPTY_FILTER, filterMatch, sheetsForRefs, type DrawingFilter } from '../filter/filter';
 
 const ed = () => useEditor.getState();
 const ps = () => useProject.getState();
@@ -92,7 +93,16 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
   ps().load(project, path, name);
   rememberRecent(path, name);
   const first = project.sheets[0];
-  ed().set({ activeSheetId: first.id, selection: [], activeGroupId: null, activeDcSupplyId: null, tool: 'select' });
+  const f = ed().filter;
+  ed().set({
+    activeSheetId: first.id,
+    selection: [],
+    activeGroupId: null,
+    activeDcSupplyId: null,
+    tool: 'select',
+    filter: { ...EMPTY_FILTER, mode: f.mode, in3d: f.in3d, inPrint: f.inPrint },
+    showFilter: false,
+  });
   requestAnimationFrame(() => {
     if (first.view) ed().setViewport(first.view);
     else zoomToFit();
@@ -440,4 +450,56 @@ export async function deleteGroupCmd(groupId: string) {
     }
   });
   if (ed().activeGroupId === groupId) ed().set({ activeGroupId: null });
+}
+
+// --- Filter og "vis på tegningen" (v0.17) ---------------------------------------------
+
+/**
+ * Gå til tegningen, sæt filteret, markér elementerne og zoom ind på dem.
+ * `refs` kan ligge på flere ark – arket med flest (eller det aktive) vises.
+ */
+export function showOnDrawing(refs: { sheetId: string; kind: 'device' | 'cable'; id: string }[], patch: Partial<DrawingFilter>) {
+  const cur = ed().filter;
+  ed().set({ section: 'tegning', rightTab: 'egenskaber', filter: { ...EMPTY_FILTER, mode: cur.mode, in3d: cur.in3d, inPrint: cur.inPrint, ...patch } });
+  const sheets = sheetsForRefs(ps().project, refs);
+  const active = ed().activeSheetId;
+  const target = active && sheets.includes(active) ? active : sheets[0];
+  if (target && target !== active) switchSheet(target);
+  const mine = refs.filter((r) => r.sheetId === target).map((r) => ({ kind: r.kind, id: r.id }));
+  ed().setSelection(mine);
+  const kinds = { device: mine.filter((r) => r.kind === 'device').length, cable: mine.filter((r) => r.kind === 'cable').length };
+  const what = [kinds.cable && `${kinds.cable} ${kinds.cable === 1 ? 'kabel' : 'kabler'}`, kinds.device && `${kinds.device} ${kinds.device === 1 ? 'symbol' : 'symboler'}`].filter(Boolean).join(' og ');
+  const other = sheets.filter((s) => s !== target).map((id) => findSheet(ps().project, id)?.name).filter(Boolean);
+  ed().set({
+    statusMessage: mine.length
+      ? `${what} markeret – ${mine.length === 1 ? 'ret det' : 'ret dem samlet'} under Egenskaber.${other.length ? ` Findes også på ${other.join(', ')}.` : ''}`
+      : 'Intet på tegningen passer på filteret.',
+  });
+  // Efter arkskiftet (som selv sætter visningen i næste billede)
+  requestAnimationFrame(() => requestAnimationFrame(() => (mine.length ? zoomToSelection() : undefined)));
+}
+
+/** Markér alt på arket, der passer på filteret. */
+export function selectFiltered() {
+  const sheet = activeSheet();
+  const m = sheet ? filterMatch(ps().project, sheet, ed().filter) : null;
+  if (!sheet || !m) return;
+  ed().setSelection([...[...m.cables].map((id) => ({ kind: 'cable' as const, id })), ...[...m.devices].map((id) => ({ kind: 'device' as const, id }))]);
+  ed().set({ rightTab: 'egenskaber' });
+  zoomToSelection();
+}
+
+export function clearFilter() {
+  const cur = ed().filter;
+  ed().set({ filter: { ...EMPTY_FILTER, mode: cur.mode, in3d: cur.in3d, inPrint: cur.inPrint }, statusMessage: null });
+}
+
+/** "Find alle af denne type": alle kabler med samme kabeltype eller alle symboler af samme slags i projektet. */
+export function showAllOfType(kind: 'cable' | 'device', key: string) {
+  const refs: { sheetId: string; kind: 'device' | 'cable'; id: string }[] = [];
+  for (const s of ps().project.sheets) {
+    if (kind === 'cable') for (const c of s.cables) if (cableTypeKey(c) === key) refs.push({ sheetId: s.id, kind, id: c.id });
+    if (kind === 'device') for (const d of s.devices) if (d.symbolId === key) refs.push({ sheetId: s.id, kind, id: d.id });
+  }
+  showOnDrawing(refs, kind === 'cable' ? { cableTypes: [key] } : { symbolIds: [key] });
 }
