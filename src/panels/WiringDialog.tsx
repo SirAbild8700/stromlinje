@@ -6,7 +6,7 @@ import { getProduct } from '../smart/catalog';
 import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
-import { endKey, signalLabel, type WiringPlan } from '../wiring/auto';
+import { endKey, isBoxLink, signalLabel, type WiringPlan } from '../wiring/auto';
 import { COLOR_HEX, COLOR_LABEL, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf } from '../wiring/terminals';
 import { useSimulation } from '../wiring/useWiring';
 
@@ -56,7 +56,7 @@ export function WiringDialog() {
     const x = id ? sheet.devices.find((y) => y.id === id) : undefined;
     return x ? x.label || getSymbol(x.symbolId).name : 'fri ende';
   };
-  const cables = sheet.cables.filter((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
+  const cables = [...sheet.cables, ...plan.links].filter((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
   const ends = plan.ends.get(d.id) ?? new Map<string, string>();
   const junctions = plan.junctions.get(d.id) ?? [];
   const bridges = plan.bridges.get(d.id) ?? [];
@@ -108,11 +108,20 @@ export function WiringDialog() {
             {cables.map((c) => {
               const cores = plan.cores.get(c.id) ?? [];
               const other = c.fromDeviceId === d.id ? c.toDeviceId : c.fromDeviceId;
+              const inBox = isBoxLink(c);
               return (
-                <div key={c.id} className="wiring-cable">
+                <div key={c.id} className={'wiring-cable' + (inBox ? ' in-box' : '')}>
                   <div className="wiring-cable-head">
-                    Kabel til <b>{devName(other)}</b> · {cableSpecLabel(c.spec)}
-                    {c.cores && (
+                    {inBox ? (
+                      <>
+                        Ledere i dåsen til <b>{devName(other)}</b> (samme ramme)
+                      </>
+                    ) : (
+                      <>
+                        Kabel til <b>{devName(other)}</b> · {cableSpecLabel(c.spec)}
+                      </>
+                    )}
+                    {!inBox && c.cores && (
                       <button className="small" onClick={() => useProject.getState().mutate((dr) => void delete draftSheet(dr, sid)!.cables.find((x) => x.id === c.id)!.cores)} title="Standardfarver og automatisk ommærkning">
                         Nulstil farver
                       </button>
@@ -120,9 +129,15 @@ export function WiringDialog() {
                   </div>
                   <table className="wiring-cores">
                     <tbody>
+                      {inBox && !cores.some((k) => !k.spare) && (
+                        <tr>
+                          <td className="muted small">Ingen ledere imellem.</td>
+                        </tr>
+                      )}
                       {cores.map((k, i) => {
                         const to = ends.get(endKey(c.id, i)) ?? '';
                         const state = sim?.conductors.get(endKey(c.id, i));
+                        if (inBox && k.spare) return null;
                         return (
                           <tr key={i} className={k.spare ? 'spare' : ''}>
                             <td>
@@ -150,7 +165,7 @@ export function WiringDialog() {
                                 ))}
                               </select>
                             </td>
-                            <td>
+                            {!inBox && <td>
                               <select
                                 value={k.mark ?? ''}
                                 title="Ommærk lederen (tape)"
@@ -169,8 +184,8 @@ export function WiringDialog() {
                                   </option>
                                 ))}
                               </select>
-                            </td>
-                            <td>
+                            </td>}
+                            {!inBox && <td>
                               <label className="check small">
                                 <input
                                   type="checkbox"
@@ -184,7 +199,7 @@ export function WiringDialog() {
                                 />
                                 reserve
                               </label>
-                            </td>
+                            </td>}
                           </tr>
                         );
                       })}
@@ -300,7 +315,7 @@ export function WiringSection({ device, sheet }: { device: Device; sheet: Sheet 
   const { plan, sim } = useSimulation(sheet.id, true);
   const simOn = useEditor((s) => s.sim.on);
   if (!plan) return null;
-  const cables = sheet.cables.filter((c) => isPowerCable(c) && (c.fromDeviceId === device.id || c.toDeviceId === device.id));
+  const cables = [...sheet.cables, ...plan.links].filter((c) => isPowerCable(c) && (c.fromDeviceId === device.id || c.toDeviceId === device.id));
   if (!cables.length) return null;
   const ends = plan.ends.get(device.id) ?? new Map();
   let total = 0;

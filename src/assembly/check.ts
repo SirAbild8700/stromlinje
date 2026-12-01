@@ -1,4 +1,5 @@
 /** Kontrol af komponenternes dele og fælles rammer. */
+import { getSymbol } from '../symbols/library';
 import { newId } from '../model/ids';
 import type { AssemblyPart, Device, Sheet } from '../model/types';
 import { deviceIntoWall } from '../model/heights';
@@ -63,7 +64,8 @@ export function sheetAssemblyIssues(sheet: Sheet): Map<string, AssemblyIssue[]> 
 
 // --- Fælles rammer ----------------------------------------------------------------------
 
-const heightOf = (d: Device) => d.props.mountingHeightMm ?? 0;
+/** Montagehøjde (angivet eller symbolets standard) – afgør rækkefølgen i en lodret ramme. */
+const heightOf = (d: Device) => d.props.mountingHeightMm ?? getSymbol(d.symbolId).defaults?.mountingHeightMm ?? 0;
 
 /** Vandret retning langs væggen (til højre, set forfra). */
 export function alongWall(d: Device): { x: number; y: number } {
@@ -84,14 +86,28 @@ export function combine(sheet: Sheet, ids: string[]): boolean {
   const oldBox = devs.map((d) => d.assembly!.parts.find((p) => p.role === 'underlag')).find(Boolean);
   const mount = oldBox?.mount ?? 'indmuring';
   for (const d of devs) d.assembly!.parts = d.assembly!.parts.filter((p) => p.role !== 'ramme' && p.role !== 'underlag' && p.role !== 'blind');
-  const inserts = devs.flatMap((d) => d.assembly!.parts.filter((p) => p.role === 'indsats'));
-  const pos = inserts.reduce((s, p) => s + (p.qty ?? 1), 0);
-  const cap = usedModules(devs);
-  const uniform = inserts.every((p) => (p.modules ?? 1.5) === (inserts[0].modules ?? 1.5));
-  lead.assembly!.parts.push(
-    { role: 'ramme', name: uniform ? `Ramme ${pos} × ${fmtMod(cap / pos)} modul` : `Ramme ${fmtMod(cap)} modul`, modules: cap, positions: pos },
-    { role: 'underlag', name: `${MOUNT_LABEL[mount]} ${pos}-fag`, mount, positions: pos },
-  );
+  // Under hinanden (forskellig højde): én plads med alle modulerne – fx korrespondance + afbryder i en 2-modul ramme.
+  // Ved siden af hinanden: én plads (dåse) pr. komponent, lige høje.
+  for (const d of devs) for (const p of d.assembly!.parts) delete p.column;
+  if (orientation === 'lodret') {
+    const cap = usedModules(devs);
+    lead.assembly!.parts.push(
+      { role: 'ramme', name: `Ramme ${fmtMod(cap)} modul`, modules: cap, positions: 1 },
+      { role: 'underlag', name: MOUNT_LABEL[mount], mount, positions: 1 },
+    );
+  } else {
+    const n = devs.length;
+    const per = Math.max(...devs.map((d) => usedModules([d])));
+    // Pladser med ledig plads lukkes med blindafdækning (fx 1-modul afbryder ved siden af en 1½-modul stikkontakt).
+    for (const d of devs) {
+      const free = per - usedModules([d]);
+      if (free > 0.01) d.assembly!.parts.push({ role: 'blind', name: `Blindafdækning ${fmtMod(free)} modul`, modules: free });
+    }
+    lead.assembly!.parts.push(
+      { role: 'ramme', name: `Ramme ${n} × ${fmtMod(per)} modul`, modules: per * n, positions: n },
+      { role: 'underlag', name: `${MOUNT_LABEL[mount]} ${n}-fag`, mount, positions: n },
+    );
+  }
   const id = newId('kombi');
   devs.forEach((d, i) => (d.assembly!.combo = { id, index: i, leader: i === 0, orientation, count: devs.length }));
   return true;
@@ -104,9 +120,10 @@ export function splitCombo(sheet: Sheet, comboId: string) {
   for (const d of devs) {
     const a = d.assembly!;
     delete a.combo;
-    a.parts = a.parts.filter((p) => p.role !== 'ramme' && p.role !== 'underlag');
+    a.parts = a.parts.filter((p) => p.role !== 'ramme' && p.role !== 'underlag' && p.role !== 'blind');
+    for (const p of a.parts) delete p.column;
     const std = standardKit(d.symbolId);
-    for (const p of std?.parts ?? []) if (p.role === 'ramme' || p.role === 'underlag') a.parts.push(p.role === 'underlag' && mount ? { ...p, mount, name: `${MOUNT_LABEL[mount]}${(p.positions ?? 1) > 1 ? ` ${p.positions}-fag` : ''}` } : { ...p });
+    for (const p of std?.parts ?? []) if (p.role === 'ramme' || p.role === 'underlag' || p.role === 'blind') a.parts.push(p.role === 'underlag' && mount ? { ...p, mount, name: `${MOUNT_LABEL[mount]}${(p.positions ?? 1) > 1 ? ` ${p.positions}-fag` : ''}` } : { ...p });
   }
 }
 

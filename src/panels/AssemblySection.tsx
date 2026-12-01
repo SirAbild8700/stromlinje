@@ -1,6 +1,8 @@
 import type { Draft } from 'immer';
 import { DEFAULT_KITS, FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, standardKit, useKits } from '../assembly/catalog';
-import { assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
+import { alongWall, assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
+import { newId } from '../model/ids';
+import { deviceHeight } from '../model/heights';
 import { frontLayout, type FrontLayout } from '../assembly/front';
 import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, MountKind, SeriesId, Sheet } from '../model/types';
 import { draftSheet, useProject } from '../store/projectStore';
@@ -161,6 +163,34 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
       }
     });
   const ownKit = !!useKits.getState().kits[d.symbolId];
+  const positions = Math.max(1, lead.assembly?.parts.find((p) => p.role === 'ramme')?.positions ?? 1);
+  /** Sæt et symbol mere i samme ramme (under det valgte) og saml dem. */
+  const addToFrame = (symbolId: string) => {
+    const id = newId('dev');
+    useProject.getState().mutate((dr) => {
+      const s = draftSheet(dr, useEditor.getState().activeSheetId);
+      if (!s) return;
+      const cur = s.devices.find((x) => x.id === d.id);
+      if (!cur) return;
+      const dir = alongWall(cur as Device);
+      const size = dr.settings.symbolSizeMm;
+      s.devices.push({
+        id,
+        symbolId,
+        x: Math.round(cur.x + dir.x * size * 0.9),
+        y: Math.round(cur.y + dir.y * size * 0.9),
+        rotationDeg: cur.rotationDeg,
+        mirrored: false,
+        groupId: cur.groupId,
+        label: '',
+        props: { mountingHeightMm: deviceHeight(cur as Device, dr.settings) - 70 },
+        assembly: { ...standardKit(symbolId)!, series: a.series },
+      });
+      const ids = [...(combo ? comboMembers(s as Sheet, combo.id).map((m) => m.id) : [cur.id]), id];
+      combine(s as Sheet, ids);
+    });
+    useEditor.getState().setSelection([{ kind: 'device', id }]);
+  };
 
   return (
     <Section title="Komponenter">
@@ -184,6 +214,32 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
         <span className="field-label">Serie</span>
         <Select value={a.series} options={SERIES.map((s) => ({ value: s.id, label: s.label }))} onChange={(v: SeriesId) => up((x) => void (x.series = v))} />
       </label>
+      <div className="row2">
+        <label className="field">
+          <span className="field-label">Indsatserne</span>
+          <Select
+            value={lead.assembly?.insertDir ?? 'lodret'}
+            options={[
+              { value: 'lodret', label: 'Under hinanden (dansk)' },
+              { value: 'vandret', label: 'Ved siden af hinanden' },
+            ]}
+            onChange={(v: 'lodret' | 'vandret') => upAssembly(lead.id, (x) => void (v === 'lodret' ? delete x.insertDir : (x.insertDir = v)))}
+          />
+        </label>
+        {positions > 1 && (
+          <label className="field">
+            <span className="field-label">Pladserne (dåser)</span>
+            <Select
+              value={lead.assembly?.arrange ?? (combo?.orientation ?? 'vandret')}
+              options={[
+                { value: 'vandret', label: 'Ved siden af hinanden' },
+                { value: 'lodret', label: 'Under hinanden' },
+              ]}
+              onChange={(v: 'lodret' | 'vandret') => upAssembly(lead.id, (x) => void (x.arrange = v))}
+            />
+          </label>
+        )}
+      </div>
       <table className="asm-parts" data-testid="asm-parts">
         <tbody>
           {a.parts.map((p, i) => (
@@ -206,6 +262,13 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
                   {p.role === 'indsats' && (
                     <Select value={p.face ?? 'andet'} options={(Object.keys(FACE_LABEL) as InsertFace[]).map((k) => ({ value: k, label: FACE_LABEL[k] }))} onChange={(v) => setPart(i, { face: v })} />
                   )}
+                  {(p.role === 'indsats' || p.role === 'blind') && positions > 1 && (
+                    <Select
+                      value={p.column ?? -1}
+                      options={[{ value: -1, label: 'Plads: auto' }, ...Array.from({ length: positions }, (_, k) => ({ value: k, label: `Plads ${k + 1}` }))]}
+                      onChange={(v: number) => setPart(i, { column: v < 0 ? undefined : v })}
+                    />
+                  )}
                   {p.role === 'underlag' && (
                     <Select
                       value={p.mount ?? 'indmuring'}
@@ -219,10 +282,15 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
                   )}
                 </div>
               </td>
-              <td>
+              <td className="asm-row-btns">
                 <button className="small" title="Fjern delen" onClick={() => up((x) => void x.parts.splice(i, 1))}>
                   ×
                 </button>
+                {(p.role === 'indsats' || p.role === 'blind') && i > 0 && (
+                  <button className="small" title="Flyt op (ændrer rækkefølgen i rammen)" onClick={() => up((x) => void x.parts.splice(i - 1, 0, ...x.parts.splice(i, 1)))}>
+                    ↑
+                  </button>
+                )}
               </td>
             </tr>
           ))}
@@ -245,6 +313,20 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
             </option>
           ))}
         </select>
+        <select
+          value=""
+          onChange={(e) => e.target.value && addToFrame(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          title="Fx en afbryder under korrespondanceafbryderen – den bliver sit eget symbol (kan styre lamper eller en Shelly) i samme ramme og dåse"
+          data-testid="asm-add-symbol"
+        >
+          <option value="">+ Symbol i samme ramme …</option>
+          {Object.keys(DEFAULT_KITS).map((id) => (
+            <option key={id} value={id}>
+              {getSymbol(id).name}
+            </option>
+          ))}
+        </select>
         {combo && <button onClick={() => upSheet((s) => splitCombo(s as Sheet, combo.id))}>Del rammen op</button>}
         {combo?.leader && <button onClick={() => upSheet((s) => void combine(s as Sheet, members.map((m) => m.id)))}>Tilpas rammen</button>}
       </div>
@@ -259,6 +341,11 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
           </button>
         )}
       </div>
+      {!combo && a.parts.filter((p) => p.role === 'indsats').length > 1 && (
+        <p className="note small" data-testid="asm-extra-insert-hint">
+          Ekstra indsatser her er kun materialer. Skal en af dem styre noget (fx en lampe eller en Shelly-indgang), så slet den her og brug «+ Symbol i samme ramme» – så bliver den sit eget symbol i samme dåse.
+        </p>
+      )}
       <p className="muted small">
         {seriesLabel(a.series)}. Standardsættet bruges, når du sætter {sym.name.toLowerCase()} ind{DEFAULT_KITS[d.symbolId] ? '' : ''}. Navne og mål er vejledende – skriv EL-nr. fra grossisten.
       </p>

@@ -1,5 +1,20 @@
 # Ændringer
 
+## 0.16.1 – rammer efter dansk standard og to symboler i samme dåse
+
+- **Rammer som i Danmark:** modulerne sidder nu under hinanden i rammen (vandrette tangenter), fx korrespondance over en trykknap i en 2-modul ramme.
+  - Under Egenskaber → Komponenter kan du vælge "Indsatserne: under hinanden (dansk) / ved siden af hinanden" og, ved flere pladser (dåser), om pladserne sidder ved siden af eller under hinanden.
+  - Indsatser og blindafdækninger kan flyttes op (↑) og flyttes til en anden plads. Størrelsen styres af antal moduler pr. del, og målene pr. serie rettes under Tabelværdier → "Komponenter: mål pr. serie (3D)".
+  - Samles komponenter i samme højde ved siden af hinanden, lukkes ledig plads automatisk med blindafdækning.
+- **Nyt: "+ Symbol i samme ramme …"** under Komponenter sætter fx en trykknap ind under korrespondanceafbryderen som sit eget symbol i samme ramme. Den kan så vælges som indgang på en Shelly eller styre sine egne lamper.
+  - Er der flere indsatser på ét symbol, får du et tip: de er kun materialer og kan ikke styre noget.
+- **Symboler i samme ramme deler dåse:** lederne mellem dem (fx fase og tilbageleder fra trykknappen til Shellyens SW) forbindes direkte i dåsen uden kabel. De vises i forbindelsesvinduet som "Ledere i dåsen" og i strømvejsskemaet.
+- **Rettet:**
+  - "Klemmen L er ikke forbundet" på en Shelly, der får fase via en lus fra afbryderens klemme.
+  - Advarsel om klemme 2 på en korrespondanceafbryder, der bruges som almindelig afbryder.
+  - "For få ledere" vises nu også ved symbolerne i begge ender af kablet.
+  - Forbindelsesvinduet flød ud over dåsen ved lange klemmenavne.
+
 ## 0.16.0 – ledere, forbindelser og simuleret strøm
 
 - **Lederne i hvert kabel:** kablerne har nu deres ledere med farver (3G: brun, blå, gul/grøn; 4G: brun, sort, grå, gul/grøn; 5G med blå). Ledere kan ommærkes (fx blå brugt som tilbageleder → brun) og markeres som reserve.

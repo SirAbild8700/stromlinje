@@ -71,7 +71,9 @@ export function HelpDialog() {
               <li>
                 Komponenter: stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D.
                 Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Vælg flere og
-                tryk "Saml i fælles ramme" for fx stikkontakt + afbryder i én ramme. Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.
+                tryk "Saml i fælles ramme" for fx stikkontakt + afbryder i én ramme, eller brug "+ Symbol i samme ramme" for fx en trykknap under en
+                korrespondanceafbryder. Modulerne sidder under hinanden som efter dansk standard (kan ændres). Symboler i samme ramme deler dåse, så
+                lederne imellem dem forbindes uden kabel. Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.
               </li>
               <li>Smarthome: vælg en afbryder, et lampeudtag, en dåse eller tavlen, og tilføj et Shelly-/Zigbee-modul under Egenskaber → Smarthome. Forbind kanaler og indgange ved at klikke på tegningen.</li>
               <li>

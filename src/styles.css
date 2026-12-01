@@ -2001,7 +2001,7 @@ button.link {
 }
 .wiring-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 1fr);
   gap: 14px;
   overflow: auto;
   min-height: 0;
@@ -2032,7 +2032,11 @@ button.link {
   opacity: 0.55;
 }
 .wiring-cores select {
-  max-width: 220px;
+  max-width: 200px;
+}
+.wiring-cables {
+  min-width: 0;
+  overflow-x: auto;
 }
 .wiring-cores select.loose {
   border-color: #e11d1d;
@@ -2169,4 +2173,9 @@ button.link {
   background: #fff3c4;
   color: #8a5a00;
   border-color: #f0c64a;
+}
+.asm-row-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }

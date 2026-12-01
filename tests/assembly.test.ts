@@ -51,14 +51,18 @@ describe('komponenter (indsats, ramme, underlag)', () => {
     expect(m.map((d) => d.id)).toEqual(['sw', 'st']);
     const lead = m[0];
     const frame = lead.assembly!.parts.find((x) => x.role === 'ramme')!;
-    expect(frame.modules).toBeCloseTo(2.5, 6);
+    // Ved siden af hinanden: 2 × 1½ modul, og afbryderen (1 modul) får ½ modul blindafdækning
+    expect(frame.modules).toBeCloseTo(3, 6);
     expect(frame.positions).toBe(2);
+    expect(m[0].assembly!.parts.find((x) => x.role === 'blind')?.modules).toBeCloseTo(0.5, 6);
     expect(m[1].assembly!.parts.some((x) => x.role === 'ramme')).toBe(false);
     for (const d of m) expect(assemblyIssues(d, s)).toEqual([]);
     // Forsiden: to pladser side om side i én ramme
     const f = frontLayout(m, 'vandret');
-    expect(f.slots).toHaveLength(2);
-    expect(f.slots[1].x).toBeGreaterThan(f.slots[0].x);
+    expect(f.slots).toHaveLength(3); // afbryder + blind i første plads, stikkontakt i anden
+    const swSlot = f.slots.find((x) => x.deviceId === 'sw')!;
+    const stSlot = f.slots.find((x) => x.deviceId === 'st')!;
+    expect(stSlot.x).toBeGreaterThan(swSlot.x);
     expect(f.hasFrame).toBe(true);
     // Materialeliste: én ramme og ét underlag
     const mats = buildMaterials(p);
@@ -66,6 +70,29 @@ describe('komponenter (indsats, ramme, underlag)', () => {
     expect(mats.find((l) => l.name.startsWith('Ramme'))!.quantity).toBe(1);
     splitCombo(s, id);
     expect(s.devices.every((d) => !d.assembly!.combo && d.assembly!.parts.some((x) => x.role === 'ramme'))).toBe(true);
+    for (const d of s.devices) expect(assemblyIssues(d, s)).toEqual([]);
+  });
+
+  it('dansk standard: modulerne ligger under hinanden; korrespondance + afbryder i én 2-modul ramme', () => {
+    const p = newProject('t');
+    const s = p.sheets[0];
+    s.devices.push(dev('k', 'afb-korr', 0, 1100), dev('t', 'afb-tryk', 0, 1000));
+    combine(s, ['k', 't']);
+    const m = comboMembers(s, s.devices[0].assembly!.combo!.id);
+    expect(m.map((d) => d.id)).toEqual(['k', 't']);
+    const frame = m[0].assembly!.parts.find((x) => x.role === 'ramme')!;
+    expect(frame.name).toBe('Ramme 2 modul');
+    expect(frame.positions).toBe(1);
+    const f = frontLayout(m, 'lodret');
+    // To brede, lave pladser under hinanden (vandret vippe)
+    expect(f.slots[0].w).toBeGreaterThan(f.slots[0].h);
+    expect(f.slots[1].y).toBeGreaterThan(f.slots[0].y);
+    expect(f.slots[1].x).toBeCloseTo(f.slots[0].x, 6);
+    // Kan stilles ved siden af hinanden
+    m[0].assembly!.insertDir = 'vandret';
+    const g = frontLayout(m, 'lodret');
+    expect(g.slots[0].h).toBeGreaterThan(g.slots[0].w);
+    expect(g.slots[1].x).toBeGreaterThan(g.slots[0].x);
   });
 
   it('rydder op, når en komponent i en fælles ramme slettes', () => {

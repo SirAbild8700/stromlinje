@@ -304,9 +304,10 @@ const ASSEMBLY_DIMS: NumTable = {
   id: 'komponent-maal',
   title: 'Komponenter: mål pr. serie (3D)',
   source: 'Egne vejledende mål til 3D-visningen. Tjek producentens målskitser.',
-  description: 'Bruges kun til at tegne indsatser, rammer og underlag i 3D og i forsidevisningen.',
+  description:
+    'Bruges kun til at tegne indsatser, rammer og underlag i 3D og i forsidevisningen. Modulerne ligger som standard under hinanden (dansk standard): en 1½-modul stikkontakt er en bredde × 1½ modul, en 1-modul afbryder en bredde × 1 modul.',
   rowLabel: 'Mål (mm)',
-  rows: ['Modulbredde', 'Indsatsens højde', 'Rammekant', 'Rammetykkelse', 'Indsatsens fremspring', 'Påvægsunderlag, dybde', 'Panelunderlag, dybde'],
+  rows: ['Ét modul (mål på langs af modulerne)', 'Indsatsens bredde (på tværs af modulerne)', 'Rammekant', 'Rammetykkelse', 'Indsatsens fremspring', 'Påvægsunderlag, dybde', 'Panelunderlag, dybde'],
   cols: ['FUGA', 'Opus 66', 'ELKO', 'Exxact', 'Generisk'],
   values: [
     [33.3, 44, 36.7, 36.7, 33.3],

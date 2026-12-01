@@ -4,6 +4,8 @@ import type { Device, Project } from '../src/model/types';
 import { endKey, planWiring } from '../src/wiring/auto';
 import { simulate } from '../src/wiring/simulate';
 import { defaultCoreColors } from '../src/wiring/terminals';
+import { combine } from '../src/assembly/check';
+import { standardKit } from '../src/assembly/catalog';
 
 function base(): Project {
   const p = newProject('t');
@@ -184,5 +186,42 @@ describe('ledere og simulering', () => {
     expect(on.sim.lamps.get('l')).toBe(true);
     expect(on.sim.shellyOn.has('m1:1')).toBe(true);
     expect(on.plan.bridges.get('l')?.length).toBeGreaterThan(0);
+  });
+
+  it('korrespondance + trykknap i samme ramme med Shelly bag: trykknappen styrer udelampen', () => {
+    const p = base();
+    const s = p.sheets[0];
+    s.devices.push(
+      dev('t', 'tavle', 0, 0),
+      dev('k2', 'afb-korr', 1000, 0, { props: { mountingHeightMm: 1100 } }),
+      dev('tr', 'afb-tryk', 1000, 0, { props: { mountingHeightMm: 1000 } }),
+      dev('l', 'lampe', 3000, 1000),
+      dev('k1', 'afb-korr', 5000, 0),
+      dev('u', 'lampe-ude', 1000, -1500),
+    );
+    for (const d of s.devices) d.assembly = standardKit(d.symbolId);
+    expect(combine(s, ['k2', 'tr'])).toBe(true);
+    const k2 = s.devices.find((d) => d.id === 'k2')!;
+    k2.smart = [{ id: 'm1', productId: 'shelly-1pm', channels: [{ loadDeviceIds: ['u'] }], inputs: [{ switchDeviceId: 'tr', mode: 'tryk' }] }];
+    cable(p, 'c1', 't', 'k2'); // L, N, PE til dåsen
+    cable(p, 'c2', 'k2', 'l', 'pvik-5g1.5'); // trappeledere, nul, jord
+    cable(p, 'c3', 'l', 'k1', 'pvik-4g1.5');
+    cable(p, 'c4', 'k2', 'u'); // Shellyens udgang til udelampen
+    const r0 = run(p);
+    expect(r0.plan.links).toHaveLength(1);
+    expect(r0.plan.problems.filter((x) => x.level !== 'info')).toEqual([]);
+    expect(r0.sim.issues.filter((x) => x.level !== 'info').map((x) => x.message)).toEqual([]);
+    expect(r0.sim.lamps.get('u')).toBe(false);
+    // Trykknappen får fase fra korrespondancens dåse og sender den til Shellyens SW
+    const link = r0.plan.links[0];
+    const sigs = (r0.plan.cores.get(link.id) ?? []).filter((k) => !k.spare).map((k) => k.signal);
+    expect(sigs).toEqual(expect.arrayContaining(['L@g1', 'S:tr:1']));
+    const on = run(p, { tr: 1 });
+    expect(on.sim.shellyOn.has('m1:1')).toBe(true);
+    expect(on.sim.lamps.get('u')).toBe(true);
+    // Trappelyset virker stadig fra begge korrespondancer og påvirkes ikke af trykknappen
+    const l00 = run(p).sim.lamps.get('l');
+    expect(run(p, { k2: 1 }).sim.lamps.get('l')).toBe(!l00);
+    expect(run(p, { k1: 1, tr: 1 }).sim.lamps.get('l')).toBe(!l00);
   });
 });

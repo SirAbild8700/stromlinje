@@ -66,8 +66,8 @@ interface Ctx {
 function build(ctx: Ctx, state: SimState, opts: { off: Set<string>; maxState?: boolean; minState?: boolean; shellyOn: Set<string> }) {
   const { sheet, plan, project } = ctx;
   const uf = new UF();
-  // Ledere
-  for (const c of sheet.cables) {
+  // Ledere (kabler og ledere i dåsen mellem symboler i samme ramme)
+  for (const c of [...sheet.cables, ...plan.links]) {
     if (!isPowerCable(c)) continue;
     (plan.cores.get(c.id) ?? []).forEach((k, i) => {
       if (k.spare) return;
@@ -242,7 +242,7 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
     }
   }
   const conductors = new Map<string, 'L' | 'N' | 'PE' | null>();
-  for (const c of sheet.cables) {
+  for (const c of [...sheet.cables, ...plan.links]) {
     if (!isPowerCable(c)) continue;
     (plan.cores.get(c.id) ?? []).forEach((k, i) => {
       if (k.spare) return conductors.set(endKey(c.id, i), null);
@@ -259,7 +259,7 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
   const issues: WiringProblem[] = [...plan.problems];
   for (const [g, why] of tripped) issues.push({ level: 'fejl', message: `Gruppe ${groups.get(g)?.number ?? '?'}: ${why}.` });
   // Løse ledere og kabelender uden symbol
-  for (const c of sheet.cables) {
+  for (const c of [...sheet.cables, ...plan.links]) {
     if (!isPowerCable(c)) continue;
     const cores = plan.cores.get(c.id) ?? [];
     for (const [dev, which] of [
@@ -287,13 +287,22 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
   for (const d of sheet.devices) {
     const prof = profileOf(d);
     if (!prof || prof === 'board' || prof === 'box') continue;
-    const hasCable = sheet.cables.some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
+    const hasCable = [...sheet.cables, ...plan.links].some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
     if (!hasCable) continue;
     const used = new Set([...(plan.ends.get(d.id)?.values() ?? [])]);
+    // Klemmer forbundet med en lus til en forbundet klemme/samleklemme tæller også
+    const br = plan.bridges.get(d.id) ?? [];
+    for (let more = true; more; ) {
+      more = false;
+      for (const [a, b] of br)
+        if (used.has(a) !== used.has(b)) (used.add(a), used.add(b), (more = true));
+    }
     for (const t of deviceTerminals(d, project)) {
       if (!t.required || used.has(`T:${t.id}`)) continue;
       // Kun den første trappeafbryder har brug for 1 og 2 osv. – spring over, hvis afbryderen ikke styrer noget
       if (isSwitchProfile(prof) && !plan.controls.get(d.id)?.out1.length && !plan.stairs.some((s) => s.includes(d.id)) && t.role !== 'ind') continue;
+      // Korrespondance brugt som almindelig afbryder (ingen trappekreds): klemme 2 bruges ikke
+      if (prof === 'korr' && t.id === '2' && !plan.stairs.some((s) => s.includes(d.id))) continue;
       issues.push({
         level: t.role === 'PE' ? 'fejl' : 'advarsel',
         message: `${name(d.id)}: klemmen ${t.label} er ikke forbundet.`,
@@ -373,6 +382,9 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
   }
   // Fjern dubletter
   const seen = new Set<string>();
-  const uniq = issues.filter((x) => (seen.has(x.message) ? false : (seen.add(x.message), true)));
+  const uniq = issues
+    .filter((x) => (seen.has(x.message) ? false : (seen.add(x.message), true)))
+    // Ledere i dåsen (samme ramme) er ikke kabler på tegningen
+    .map((x) => (x.cableIds?.some((id) => id.startsWith('dåse:')) ? { ...x, cableIds: x.cableIds.filter((id) => !id.startsWith('dåse:')) } : x));
   return { lamps, loads, sockets, tripped, conductors, liveTargets, shellyOn, issues: uniq };
 }

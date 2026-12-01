@@ -36,6 +36,8 @@ export interface WiringPlan {
   junctions: Map<string, WireJunction[]>;
   /** Lus i symbolet mellem to mål ('T:…'/'M:…'/'J:…'). */
   bridges: Map<string, [string, string][]>;
+  /** Ledere mellem symboler i samme ramme/dåse (uden kabel) – behandles som kabler uden længde. */
+  links: Cable[];
   /** Afbryderens lamper (udgang 1 og 2). */
   controls: Map<string, { out1: string[]; out2: string[] }>;
   /** Trappekredse: rækkefølgen af afbrydere fra tavle-siden. */
@@ -81,7 +83,19 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     for (const x of sheet.devices) for (const m of x.smart ?? []) if (m.id === id) return m.name || getProduct(m.productId).name;
     return '?';
   };
-  const cables = sheet.cables.filter((c) => isPowerCable(c) && c.points.length >= 2);
+  const realCables = sheet.cables.filter((c) => isPowerCable(c) && c.points.length >= 2);
+  // Symboler i samme ramme sidder i samme dåse: korte ledere (lus) imellem dem, som et kabel uden længde.
+  const links: Cable[] = [];
+  const combos = new Map<string, Device[]>();
+  for (const d of sheet.devices) {
+    const id = d.assembly?.combo?.id;
+    if (id) (combos.get(id) ?? combos.set(id, []).get(id)!).push(d);
+  }
+  for (const ms of combos.values()) {
+    const sorted = [...ms].sort((a, b) => (a.assembly!.combo!.index ?? 0) - (b.assembly!.combo!.index ?? 0));
+    for (let i = 1; i < sorted.length; i++) links.push(boxLink(sorted[0], sorted[i]));
+  }
+  const cables = [...realCables, ...links];
   // --- Graf: symboler forbundet af kabler -------------------------------------------------
   const adj = new Map<string, { cable: Cable; other: string }[]>();
   const link = (a: string, b: string, c: Cable) => {
@@ -436,6 +450,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     if (!manual) for (const k of out) if (k.signal === undefined && k.color === 'gulgrøn' && !sigs.includes('PE')) k.spare = true;
     if (missing.length)
       problems.push({
+        deviceIds: [c.fromDeviceId, c.toDeviceId].filter((x): x is string => !!x),
         level: missing.includes('PE') ? 'fejl' : 'advarsel',
         message: `Kablet mellem ${c.fromDeviceId ? name(c.fromDeviceId) : '?'} og ${c.toDeviceId ? name(c.toDeviceId) : '?'} har for få ledere – mangler ${missing
           .map((s) => signalLabel(s.split('@')[0], name))
@@ -498,7 +513,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     if (c && !c.out1.length && !c.out2.length && !shellyInputs.has(s.id) && !stairs.some((ch) => ch.includes(s.id)))
       problems.push({ level: 'info', message: `${name(s.id)} styrer ingen lampe – vælg lamperne under symbolets egenskaber.`, deviceIds: [s.id] });
   }
-  return { cores, ends, junctions, bridges, controls, stairs, groupOf, problems };
+  return { cores, ends, junctions, bridges, links, controls, stairs, groupOf, problems };
 }
 
 /** Rækkefølge ved farvevalg: PE, N, faser, øvrige. */
@@ -512,3 +527,24 @@ function order(s: Signal): number {
   if (signalKind(b) === 'N') return 5;
   return 6;
 }
+
+/** Symboler i samme ramme: korte ledere i dåsen (ikke et rigtigt kabel, tæller ikke i materialelisten). */
+function boxLink(a: Device, b: Device): Cable {
+  return {
+    id: `dåse:${a.id}:${b.id}`,
+    points: [
+      { x: a.x, y: a.y },
+      { x: b.x, y: b.y },
+    ],
+    fromDeviceId: a.id,
+    toDeviceId: b.id,
+    groupId: a.groupId ?? b.groupId,
+    spec: { type: 'Ledning i dåsen', cores: 9, crossSectionMm2: 1.5, hasEarth: true, conductor: 'Cu', kind: 'stærkstrøm' },
+    routing: 'skjult i væg',
+    installMethod: 'B2',
+    fastening: { method: 'ingen (i rør/kanal)' },
+    label: 'I samme dåse',
+  };
+}
+
+export const isBoxLink = (c: Cable) => c.id.startsWith('dåse:');

@@ -37,7 +37,7 @@ export function CircuitsPage() {
     const p = profileOf(d);
     if (!p) return false;
     if (p === 'board') return true;
-    if (!group) return sheet.cables.some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
+    if (!group) return [...sheet.cables, ...plan.links].some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
     return plan.groupOf.get(d.id) === group;
   });
   const issues = sim.issues.filter((x) => !group || !x.deviceIds?.length || x.deviceIds.some((id) => devs.some((d) => d.id === id)));
@@ -128,7 +128,7 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
   const W = Math.max(400, ...boxes.map((b) => b.x + BOX_W + 40));
   const H = Math.max(200, ...boxes.map((b) => b.y + b.h + 30));
   const wires: ReactNode[] = [];
-  for (const c of sheet.cables) {
+  for (const c of [...sheet.cables, ...plan.links]) {
     if (!isPowerCable(c)) continue;
     const A = c.fromDeviceId ? byId.get(c.fromDeviceId) : undefined;
     const B = c.toDeviceId ? byId.get(c.toDeviceId) : undefined;
@@ -220,7 +220,7 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
 function layout(sheet: Sheet, plan: WiringPlan, devs: Device[], group: string, project: ReturnType<typeof useProject.getState>['project']): Box[] {
   const ids = new Set(devs.map((d) => d.id));
   const adj = new Map<string, string[]>();
-  for (const c of sheet.cables) {
+  for (const c of [...sheet.cables, ...plan.links]) {
     if (!isPowerCable(c) || !c.fromDeviceId || !c.toDeviceId) continue;
     if (!ids.has(c.fromDeviceId) || !ids.has(c.toDeviceId)) continue;
     (adj.get(c.fromDeviceId) ?? adj.set(c.fromDeviceId, []).get(c.fromDeviceId)!).push(c.toDeviceId);

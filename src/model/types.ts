@@ -577,13 +577,19 @@ export interface AssemblyPart {
   face?: InsertFace;
   /** Underlag/dåse: hvordan den sidder. */
   mount?: MountKind;
-  /** Ramme: antal pladser. */
+  /** Ramme: antal pladser (dåser). */
   positions?: number;
+  /** Indsats: hvilken plads (dåse) i rammen den sidder i (0 = første). Mangler: fyldes i rækkefølge. */
+  column?: number;
 }
 
 export interface DeviceAssembly {
   series: SeriesId;
   parts: AssemblyPart[];
+  /** Indsatserne i en plads: under hinanden (dansk standard, vandret vippe) eller ved siden af hinanden. */
+  insertDir?: 'lodret' | 'vandret';
+  /** Pladserne (dåserne) i rammen: ved siden af hinanden eller under hinanden. */
+  arrange?: 'vandret' | 'lodret';
   /** Flere symboler i samme ramme. Rammen og underlaget ligger på "leader". */
   combo?: { id: Id; index: number; leader: boolean; orientation: 'vandret' | 'lodret'; count?: number };
 }
