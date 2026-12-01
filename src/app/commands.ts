@@ -22,6 +22,10 @@ import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { alertDialog, choose, confirmDialog, promptText } from '../ui/dialogs';
 import { cableTypeKey, EMPTY_FILTER, filterMatch, sheetsForRefs, type DrawingFilter } from '../filter/filter';
+import { usedItems } from '../catalog/catalog';
+import { currentCatalog } from '../catalog/store';
+import { syncProjectToCatalog } from '../catalog/wire';
+import { buildMaterials } from '../calc/materials';
 
 const ed = () => useEditor.getState();
 const ps = () => useProject.getState();
@@ -91,6 +95,7 @@ export function forgetRecent(path: string) {
 
 export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
   ps().load(project, path, name);
+  syncProjectToCatalog(false);
   rememberRecent(path, name);
   const first = project.sheets[0];
   const f = ed().filter;
@@ -160,7 +165,9 @@ function storeViews() {
 export async function saveProject(saveAs: boolean): Promise<boolean> {
   storeViews();
   const { project, filePath } = ps();
-  const content = serializeProject(project);
+  // Kopi af de katalogvarer, projektet bruger (så filen kan åbnes på en anden computer)
+  const copy = usedItems(project, currentCatalog(), buildMaterials(project).map((l) => l.key));
+  const content = serializeProject(copy.length || project.catalogCopy ? { ...project, catalogCopy: copy.length ? copy : undefined } : project);
   const target = saveAs || !filePath || !window.stromlinje ? null : filePath;
   try {
     const r = await platform.saveProject(target, content, project.name);

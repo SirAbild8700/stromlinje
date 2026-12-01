@@ -32,7 +32,7 @@ export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'regler' | 'tabeller';
+export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'regler' | 'tabeller';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */
@@ -102,6 +102,10 @@ interface EditorState {
   filter: DrawingFilter;
   /** Filterpanelet er åbent. */
   showFilter: boolean;
+  /** Katalogvare valgt under "Mine varer" – bruges, når symbolet sættes ind (v0.18). */
+  activeCatalogId: string | null;
+  /** Varen, der er åben på katalogsiden. */
+  catalogItemId: string | null;
   /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
   furnitureKind: FurnitureKind;
   furnitureMode: 'række' | 'modul';
@@ -169,6 +173,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   wiringDeviceId: null,
   filter: EMPTY_FILTER,
   showFilter: false,
+  activeCatalogId: null,
+  catalogItemId: null,
   furnitureKind: 'underskab',
   furnitureMode: 'række',
   furnitureModuleMm: 600,

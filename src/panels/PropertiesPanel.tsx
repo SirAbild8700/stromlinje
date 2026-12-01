@@ -1,4 +1,7 @@
 import { cableTypeKey, cableTypeLabel } from '../filter/filter';
+import { cableChoices } from '../catalog/catalog';
+import { CatalogSection } from './CatalogSection';
+import { useCatalog } from '../catalog/store';
 import type { Draft } from 'immer';
 import { formatM, usePlanDialog } from '../plan/actions';
 import {
@@ -329,6 +332,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
       <DeviceRoofSection items={items} sheet={sheet} />
       <DeviceFurnitureSection items={items} sheet={sheet} />
       {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
+      <CatalogSection items={items} />
       <AssemblySection items={items} sheet={sheet} />
       {items.length === 1 && <SwitchControlsSection device={items[0]} sheet={sheet} />}
       {items.length === 1 && <WiringSection device={items[0]} sheet={sheet} />}
@@ -395,7 +399,9 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const ids = items.map((i) => i.id);
   const up = (fn: (c: Draft<Cable>) => void) => updateItems<Cable>('cable', ids, fn);
   const spec = common(items, (c) => c.spec);
-  const presetId = spec ? CABLE_PRESETS.find((p) => JSON.stringify(p.spec) === JSON.stringify(spec))?.id : undefined;
+  const catalog = useCatalog((s) => s.catalog);
+  const choices = cableChoices(catalog, CABLE_PRESETS);
+  const presetId = spec ? choices.find((p) => JSON.stringify(p.spec) === JSON.stringify(spec))?.id : undefined;
   const lengths = items.map((c) => cableLength(c, settings, sheet));
   const total = lengths.reduce((s, l) => s + l.totalMm, 0);
   const one = items.length === 1 ? lengths[0] : null;
@@ -426,13 +432,14 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
           <select
             value={presetId ?? ''}
             onChange={(e) => {
-              const p = CABLE_PRESETS.find((x) => x.id === e.target.value);
-              if (p) up((c) => void (c.spec = { ...p.spec }));
+              const p = choices.find((x) => x.id === e.target.value);
+              if (p) up((c) => void (c.spec = JSON.parse(JSON.stringify(p.spec))));
             }}
             onKeyDown={(e) => e.stopPropagation()}
+            data-testid="cable-spec-preset"
           >
             <option value="">{spec ? cableSpecLabel(spec) + ' (tilpasset)' : '(forskellige)'}</option>
-            {CABLE_PRESETS.map((p) => (
+            {choices.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>

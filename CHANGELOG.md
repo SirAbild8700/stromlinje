@@ -1,5 +1,22 @@
 # Ændringer
 
+## 0.18.0 – varekatalog med dine faste varer
+
+- **Ny side Katalog:** dine egne varer med navn, EL-nr., EAN, enhed, foretrukken grossist, priser og noter. Kataloget gemmes på computeren (katalog.json ved siden af prisbogen, med backup) og bruges i alle projekter.
+  - Priser: med EL-nr. skrives prisen pr. grossist direkte i prisbogen; uden EL-nr. skrives en pris på varen.
+  - Søg, filtrér efter type, kopiér og slet varer.
+- **Materiel (stik, afbrydere, lamper, udtag …):** varen hører til et symbol og har data som IP-klasse, effekt, typisk effekt, mærkestrøm, indbygningsdybde, lavvolt-data og montagehøjde.
+  - **Én vare** (ét EL-nr. – på en stikkontakt/afbryder en komplet vare med ramme og dåse) eller **sæt af dele** (indsats, tangent, ramme, dåse … hver med EL-nr. og pris).
+  - **Standardvare pr. symbol:** bruges automatisk, når symbolet sættes ind.
+  - **★ Mine varer** øverst i symbolpaletten: klik og sæt varen ind.
+  - **Egenskaber → "Vare fra kataloget":** skift vare, gem et symbol som ny vare, og se felter, der er rettet i hånden ("Brug varens værdier" / "Gem i varen").
+  - **Rettelser slår igennem:** retter du varen i kataloget, får symbolerne de nye data og dele – undtagen felter, du har rettet på det enkelte symbol.
+- **Tavle:** automatsikringer, kombiafbrydere, fejlstrømsafbrydere, smeltesikringer og motorværn med deres data. Vælg dem under Grupper ("Vare fra kataloget"), og materialelisten bruger varens navn, EL-nr. og pris for alle grupper med samme værn.
+- **Kabler:** dine kabler (med ydre diameter) kan vælges med ★, når du tegner et kabel og under kablets egenskaber; materialelisten bruger varen.
+- **Smarthome, føringsveje og fastgørelse:** kobles til materialelinjer (fx kabelkanal 40×60, kabelclips til PVIK 3G1,5).
+- **Materialelisten:** ☆ gemmer en linje i kataloget (linjer fra symboler bliver en vare på symbolet); ★ viser, at linjen bruger en vare – klik for at åbne den. Projektets egne rettelser af en linje vinder stadig.
+- **Projektfilen gemmer en kopi af de brugte varer,** så projektet kan åbnes på en anden computer. Katalogsiden kan hente dem ind i kataloget.
+
 ## 0.17.0 – filter på tegningen og "vis på tegningen" fra materialelisten
 
 - **Vis på tegningen:** hver linje i materialelisten har en "⌖ Vis"-knap (og grundlaget, fx "4 kabler", kan klikkes).

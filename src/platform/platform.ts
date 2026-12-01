@@ -8,6 +8,7 @@ export const isElectron = typeof window !== 'undefined' && !!window.stromlinje;
 
 const RECOVERY_KEY = 'stromlinje.recovery';
 const PRICEBOOK_KEY = 'stromlinje.prisbog.v1';
+const CATALOG_KEY = 'stromlinje.katalog.v1';
 
 function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -129,6 +130,25 @@ export const platform = {
     if (window.stromlinje) return window.stromlinje.writePricebook(content);
     try {
       localStorage.setItem(PRICEBOOK_KEY, content);
+    } catch {
+      /* fuld eller blokeret */
+    }
+  },
+
+  /** Varekataloget (fil i programmets datamappe; i browser: localStorage). */
+  async readCatalog(): Promise<string | null> {
+    if (window.stromlinje?.readCatalog) return window.stromlinje.readCatalog();
+    try {
+      return localStorage.getItem(CATALOG_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async writeCatalog(content: string): Promise<void> {
+    if (window.stromlinje?.writeCatalog) return window.stromlinje.writeCatalog(content);
+    try {
+      localStorage.setItem(CATALOG_KEY, content);
     } catch {
       /* fuld eller blokeret */
     }

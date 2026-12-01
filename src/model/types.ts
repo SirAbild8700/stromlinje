@@ -36,6 +36,62 @@ export interface Project {
   dcSupplies?: DcSupply[];
   /** Tavledesign: opbygning, ledere og varme (v0.9). */
   boards?: BoardDesign[];
+  /** Kopi af de katalogvarer, projektet bruger – så filen kan åbnes på en anden computer (v0.18). */
+  catalogCopy?: CatalogItem[];
+}
+
+// --- Varekatalog (v0.18) ----------------------------------------------------------
+
+export type CatalogKind = 'materiel' | 'tavle' | 'kabel' | 'smart' | 'foering' | 'andet';
+
+/** Symbolets data, som en katalogvare giver – og som slår igennem, når varen rettes. */
+export type CatalogPropKey = 'ipRating' | 'powerW' | 'typicalPowerW' | 'ratedCurrentA' | 'recessDepthMm' | 'currentMa' | 'minVoltageV' | 'controllerType' | 'quantity';
+
+/** Varens tavledata (sikring, fejlstrømsafbryder …) – bruges til at finde materialelinjen og til gruppens værn. */
+export interface CatalogProtection {
+  type: 'MCB' | 'RCBO' | 'RCD' | 'smeltesikring' | 'motorværn';
+  curve?: string;
+  ratingA?: number;
+  poles?: number;
+  ratingMa?: number;
+  rcdType?: 'AC' | 'A' | 'F' | 'B';
+}
+
+/** En vare i ejerens katalog (gemt på computeren og fælles for alle projekter). */
+export interface CatalogItem {
+  id: Id;
+  kind: CatalogKind;
+  name: string;
+  elNumber?: string;
+  ean?: string;
+  unit?: string;
+  /** Pris (kr. ekskl. moms) for varer uden EL-nr. – med EL-nr. ligger prisen i prisbogen. */
+  price?: number;
+  /** Foretrukken grossist (låst). */
+  supplier?: SupplierKey;
+  links?: Partial<Record<SupplierKey, string>>;
+  notes?: string;
+  /** Vises under "Mine varer" øverst i symbolpaletten. */
+  favorite?: boolean;
+  /** Materialelinjer, varen bruges til (fx 'kanal:40×60' eller 'fast:kabelclips:PVIK 3G1,5'). */
+  matchKeys?: string[];
+  /** Materialelinjens tekst, da varen blev koblet til den (til visning). */
+  matchLabel?: string;
+  /** Materiel: symbolet, varen hører til. */
+  symbolId?: string;
+  props?: Partial<Pick<DeviceProps, CatalogPropKey>>;
+  /** Montagehøjde, når symbolet sættes ind (følger ikke med, hvis varen rettes senere). */
+  mountingHeightMm?: number;
+  /** Sæt af dele (indsats, tangent, ramme, underlag …). Mangler: én vare med EL-nr. og navn. */
+  parts?: AssemblyPart[];
+  series?: SeriesId;
+  /** Kabel: kabeltypen (vises også som kabelvalg på tegningen). */
+  cable?: CableSpec;
+  /** Tavle: sikringens/fejlstrømsafbryderens data. */
+  protection?: CatalogProtection;
+  /** Smarthome: produktet i smarthome-kataloget. */
+  smartProductId?: string;
+  updatedAt?: string;
 }
 
 // --- Tavledesign -------------------------------------------------------------------
@@ -528,6 +584,10 @@ export interface Device {
   controls?: Id[];
   /** Krone-/serieafbryder: lamper på udgang 2. */
   controls2?: Id[];
+  /** Varen i kataloget (v0.18): data og dele følger varen, når den rettes. */
+  catalogId?: Id;
+  /** Felter rettet i hånden på dette symbol (følger ikke varen): CatalogPropKey eller 'product' (EL-nr./dele). */
+  catalogLocal?: string[];
 }
 
 /** Hvor en lederende er forbundet i symbolet: 'T:<klemme>', 'J:<samleklemme>', 'M:<modul>:<klemme>' eller 'X' (isoleret/reserve). */
@@ -590,6 +650,8 @@ export interface DeviceAssembly {
   insertDir?: 'lodret' | 'vandret';
   /** Pladserne (dåserne) i rammen: ved siden af hinanden eller under hinanden. */
   arrange?: 'vandret' | 'lodret';
+  /** Én komplet vare med ramme og dåse (fx påvægs-stikkontakt) – der mangler ikke dele (v0.18). */
+  complete?: boolean;
   /** Flere symboler i samme ramme. Rammen og underlaget ligger på "leader". */
   combo?: { id: Id; index: number; leader: boolean; orientation: 'vandret' | 'lodret'; count?: number };
 }

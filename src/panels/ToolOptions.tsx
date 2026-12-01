@@ -7,6 +7,8 @@ import { FURNITURE_KINDS } from '../furniture/catalog';
 import type { FurnitureKind } from '../model/types';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { NumberInput } from './fields';
+import { cableChoices } from '../catalog/catalog';
+import { useCatalog } from '../catalog/store';
 
 export function ToolOptions() {
   const tool = useEditor((s) => s.tool);
@@ -35,6 +37,8 @@ export function ToolOptions() {
   const furn = useEditor(useShallow((s) => ({ kind: s.furnitureKind, mode: s.furnitureMode, moduleMm: s.furnitureModuleMm })));
   const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   const set = ed.set;
+  const catalog = useCatalog((s) => s.catalog);
+  const cables = cableChoices(catalog, CABLE_PRESETS);
   const dcSelect = (
     <label className="opt">
       Forsyning
@@ -230,15 +234,15 @@ export function ToolOptions() {
         <>
           <label className="opt">
             Kabel
-            <select value={ed.activeCablePresetId} onChange={(e) => set({ activeCablePresetId: e.target.value })} onKeyDown={(e) => e.stopPropagation()}>
-              {CABLE_PRESETS.map((p) => (
+            <select value={ed.activeCablePresetId} onChange={(e) => set({ activeCablePresetId: e.target.value })} onKeyDown={(e) => e.stopPropagation()} data-testid="cable-preset">
+              {cables.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
             </select>
           </label>
-          {['svagstrøm', 'data'].includes(CABLE_PRESETS.find((p) => p.id === ed.activeCablePresetId)?.spec.kind ?? '') ? dcSelect : groupSelect}
+          {['svagstrøm', 'data'].includes(cables.find((p) => p.id === ed.activeCablePresetId)?.spec.kind ?? '') ? dcSelect : groupSelect}
           <label className="opt">
             <input type="checkbox" checked={ed.showCableLabels} onChange={(e) => set({ showCableLabels: e.target.checked })} /> Vis kabelbetegnelser
           </label>

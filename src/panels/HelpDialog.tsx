@@ -113,6 +113,11 @@ export function HelpDialog() {
                 resten nedtones. Med "Filter" nederst kan du vise kun bestemte kabeltyper, symboler, grupper eller materialelinjer (resten nedtonet
                 eller skjult, også i 3D og ved udskrift, hvis du vil). "Find alle" i Egenskaber markerer alle af samme slags.
               </li>
+              <li>
+                Katalog: gem dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data under Katalog – eller tryk ☆ ud for
+                en linje i materialelisten. En vare kan være standard for sit symbol og vises under "★ Mine varer" i symbolpaletten. Når du retter
+                en vare, følger symbolerne med; felter rettet på det enkelte symbol bliver, som de er.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

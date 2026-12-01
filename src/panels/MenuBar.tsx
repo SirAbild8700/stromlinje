@@ -195,6 +195,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: 'stroemveje', label: 'Strømveje' },
   { id: 'materialer', label: 'Materialeliste' },
   { id: 'priser', label: 'Priser' },
+  { id: 'katalog', label: 'Katalog' },
   { id: 'regler', label: 'Regeltjek' },
   { id: 'tabeller', label: 'Tabelværdier' },
 ];

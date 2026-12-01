@@ -11,6 +11,8 @@ import { printDocument } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { showOnDrawing } from '../app/commands';
+import { openCatalogItem, saveLineToCatalog } from '../catalog/actions';
+import { useCatalog } from '../catalog/store';
 
 function setOverride(key: string, patch: Partial<MaterialLineOverride>) {
   useProject.getState().mutate((d) => {
@@ -179,7 +181,8 @@ export function MaterialsPage() {
   const [bySupplier, setBySupplier] = useState(false);
   const [finding, setFinding] = useState<MaterialLine | null>(null);
   const [linking, setLinking] = useState<MaterialLine | null>(null);
-  const lines = useMemo(() => buildMaterials(project, scope || null), [project, scope]);
+  const catalog = useCatalog((s) => s.catalog);
+  const lines = useMemo(() => buildMaterials(project, scope || null, undefined, catalog), [project, scope, catalog]);
   const priced = useMemo(() => priceLines(lines, book), [lines, book]);
   const pricedByKey = useMemo(() => new Map(priced.map((p) => [p.line.key, p])), [priced]);
   const totals = useMemo(() => priceTotals(priced, book), [priced, book]);
@@ -488,6 +491,24 @@ function MaterialRow({
         )}
       </td>
       <td className="nowrap">
+        {!isExtra &&
+          (l.catalogId ? (
+            <button className="small cat-star on" onClick={() => openCatalogItem(l.catalogId!)} title="Linjen bruger en vare fra dit katalog – klik for at åbne varen" data-testid={`mat-cat-${l.key}`}>
+              ★
+            </button>
+          ) : (
+            <button
+              className="small cat-star"
+              onClick={() => {
+                saveLineToCatalog(l);
+                useEditor.getState().set({ statusMessage: `"${l.name}" er gemt i kataloget og bruges nu i alle projekter.` });
+              }}
+              title="Gem i kataloget: navn, EL-nr. og pris bruges så i alle projekter (og symbolerne får varen)"
+              data-testid={`mat-save-${l.key}`}
+            >
+              ☆
+            </button>
+          ))}{' '}
         {(l.refs?.length ?? 0) > 0 && (
           <button
             className="small mat-show"

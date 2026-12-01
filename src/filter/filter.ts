@@ -7,6 +7,7 @@
  */
 import { buildMaterials, type MaterialLine } from '../calc/materials';
 import { tablesFrom, useTables } from '../calc/tables';
+import { currentCatalog } from '../catalog/store';
 import { cableSpecLabel } from '../model/catalog';
 import type { Cable, Device, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
@@ -31,12 +32,13 @@ export interface FilterMatch {
 }
 
 // Materialelisten for hele projektet (kilder pr. linje), gemt pr. projekt og tabeller.
-let cache: { project: Project; tables: unknown; lines: MaterialLine[] } | null = null;
+let cache: { project: Project; tables: unknown; catalog: unknown; lines: MaterialLine[] } | null = null;
 export function projectMaterials(project: Project): MaterialLine[] {
   const tables = useTables.getState();
-  if (cache && cache.project === project && cache.tables === tables) return cache.lines;
-  const lines = buildMaterials(project, null, tablesFrom(tables));
-  cache = { project, tables, lines };
+  const catalog = currentCatalog();
+  if (cache && cache.project === project && cache.tables === tables && cache.catalog === catalog) return cache.lines;
+  const lines = buildMaterials(project, null, tablesFrom(tables), catalog);
+  cache = { project, tables, catalog, lines };
   return lines;
 }
 

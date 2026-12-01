@@ -19,5 +19,7 @@ contextBridge.exposeInMainWorld('stromlinje', {
   openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
   readPricebook: () => ipcRenderer.invoke('pricebook:read'),
   writePricebook: (content: string) => ipcRenderer.invoke('pricebook:write', content),
+  readCatalog: () => ipcRenderer.invoke('catalog:read'),
+  writeCatalog: (content: string) => ipcRenderer.invoke('catalog:write', content),
   openDataFile: () => ipcRenderer.invoke('data:open'),
 });

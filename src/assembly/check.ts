@@ -27,6 +27,8 @@ export function assemblyIssues(d: Device, sheet: Sheet): AssemblyIssue[] {
   if (!a) return [{ level: 'info', message: 'Ingen dele angivet (indsats, ramme, underlag).' }];
   const out: AssemblyIssue[] = [];
   const parts = a.parts;
+  // Komplet vare (fx påvægs-stikkontakt med ramme og dåse): kun en vare skal være angivet
+  if (a.complete && !a.combo) return parts.length ? [] : [{ level: 'advarsel', message: 'Ingen vare angivet.' }];
   const inserts = parts.filter((p) => p.role === 'indsats');
   if (!inserts.length) out.push({ level: 'advarsel', message: 'Mangler indsats.' });
   const needCover = inserts.filter((p) => p.face && NEEDS_COVER.has(p.face)).reduce((s, p) => s + qty(p), 0);

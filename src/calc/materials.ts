@@ -6,7 +6,9 @@ import { tablesFrom, useTables, type Tables } from './tables';
 import { KIND_LABEL } from '../board/catalog';
 import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
-import type { SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
+import type { CatalogItem, SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
+import { allItems, itemForKey, type Catalog } from '../catalog/catalog';
+import { currentCatalog } from '../catalog/store';
 import { getSymbol } from '../symbols/library';
 import { getProduct } from '../smart/catalog';
 
@@ -36,6 +38,8 @@ export interface MaterialLine {
   ean?: string;
   /** Kabler og symboler på tegningen, som linjen kommer fra (til "Vis på tegningen"). */
   refs?: MaterialRef[];
+  /** Varen i kataloget, som linjen bruger (navn, EL-nr. og pris kommer derfra, hvis de ikke er rettet i projektet). */
+  catalogId?: string;
 }
 
 /** Et element på et ark, som en materialelinje kommer fra. */
@@ -55,23 +59,32 @@ interface Acc {
   basis: Map<string, number>;
   refs: MaterialRef[];
   refKeys: Set<string>;
+  /** Katalogvarer på de symboler, linjen kommer fra. */
+  catIds: Set<string>;
 }
 
 
 const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 
-export function buildMaterials(project: Project, sheetId: string | null = null, T: Tables = tablesFrom(useTables.getState())): MaterialLine[] {
+export function buildMaterials(
+  project: Project,
+  sheetId: string | null = null,
+  T: Tables = tablesFrom(useTables.getState()),
+  C: Catalog = currentCatalog(),
+): MaterialLine[] {
   const acc = new Map<string, Acc>();
   /** Elementet, som de næste linjer kommer fra (sættes pr. symbol/kabel). */
   let src: MaterialRef[] = [];
+  let srcCatalogId: string | undefined;
   const add = (key: string, category: MaterialCategory, name: string, qty: number, unit: string, basisLabel: string, elNumber = '', from: MaterialRef[] = src) => {
     let a = acc.get(key);
     if (!a) {
-      a = { key, category, elNumber, name, quantity: 0, unit, basis: new Map(), refs: [], refKeys: new Set() };
+      a = { key, category, elNumber, name, quantity: 0, unit, basis: new Map(), refs: [], refKeys: new Set(), catIds: new Set() };
       acc.set(key, a);
     }
     a.quantity += qty;
     a.basis.set(basisLabel, (a.basis.get(basisLabel) ?? 0) + 1);
+    if (srcCatalogId && from === src) a.catIds.add(srcCatalogId);
     for (const r of from) {
       const k = `${r.sheetId}|${r.kind}|${r.id}`;
       if (!a.refKeys.has(k)) (a.refKeys.add(k), a.refs.push(r));
@@ -85,8 +98,9 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
       const sym = getSymbol(d.symbolId);
       if (sym.noMaterial) continue;
       src = dev(d.id);
+      srcCatalogId = d.catalogId;
       // Komponenter med dele: indsats, tangent, ramme og underlag som hver sin linje.
-      if (d.assembly && hasAssembly(d.symbolId)) {
+      if (d.assembly && (hasAssembly(d.symbolId) || d.assembly.parts.length > 0)) {
         for (const p of d.assembly.parts) {
           const el = p.elNumber?.trim() ?? '';
           add(el ? `el:${el}` : `del:${p.role}:${p.name}`, 'Materiel', p.name, p.qty ?? 1, 'stk', ROLE_LABEL[p.role].toLowerCase(), el);
@@ -102,9 +116,11 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     for (const d of sheet.devices)
       for (const m of d.smart ?? []) {
         src = dev(d.id);
+        srcCatalogId = undefined;
         const p = getProduct(m.productId);
         add(`smart:${p.id}`, 'Smarthome', p.name, 1, 'stk', p.mount === 'din' ? 'i tavlen' : `i ${getSymbol(d.symbolId).name.toLowerCase()}`);
       }
+    srcCatalogId = undefined;
     for (const c of sheet.cables) {
       src = cab(c.id);
       const label = cableSpecLabel(c.spec);
@@ -200,8 +216,13 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     }
   }
   const overrides = project.materials?.overrides ?? {};
+  const items = allItems(C, project);
   const lines: MaterialLine[] = [...acc.values()].map((a) => {
     const o: MaterialLineOverride = overrides[a.key] ?? {};
+    // Varen i kataloget: til tavle, kabler, smarthome og føringsveje via linjens nøgle; ellers via EL-nr.
+    const viaDevice = a.catIds.size === 1 ? items.find((x) => x.id === [...a.catIds][0]) : undefined;
+    const it = itemForKey(items, a.key) ?? viaDevice ?? (a.elNumber ? items.find((x) => x.elNumber === a.elNumber) : undefined);
+    const ci: Partial<CatalogItem> = it && itemForKey(items, a.key) ? it : {};
     const quantity = a.unit === 'm' ? Math.ceil(a.quantity) : a.quantity;
     const basis = [...a.basis.entries()]
       .map(([k, n]) =>
@@ -211,18 +232,19 @@ export function buildMaterials(project: Project, sheetId: string | null = null, 
     return {
       key: a.key,
       category: a.category,
-      elNumber: o.elNumber ?? a.elNumber,
-      name: o.name ?? a.name,
+      elNumber: o.elNumber ?? ci.elNumber ?? a.elNumber,
+      name: o.name ?? ci.name ?? a.name,
       quantity,
       unit: a.unit,
       basis,
       hidden: !!o.hidden,
       edited: o.elNumber !== undefined || o.name !== undefined,
-      supplier: o.supplier,
-      manualPrice: o.price,
-      links: o.links,
-      ean: o.ean,
+      supplier: o.supplier ?? ci.supplier,
+      manualPrice: o.price ?? ci.price,
+      links: o.links ?? ci.links,
+      ean: o.ean ?? ci.ean,
       refs: a.refs,
+      ...(it ? { catalogId: it.id } : {}),
     };
   });
   if (!sheetId) {

@@ -10,6 +10,36 @@ import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
 import { DcSuppliesSection } from './DcSupplies';
+import { applyProtection, groupProtectionKey, itemKeys, protectionLabelOf } from '../catalog/catalog';
+import { useCatalog } from '../catalog/store';
+
+/** Vælg gruppens sikring/RCD fra kataloget – sætter værnets data, og materialelisten bruger varen. */
+function CatalogProtectionSelect({ g, up, kind }: { g: Group; up: (fn: (g: Draft<Group>) => void) => void; kind: 'værn' | 'rcd' }) {
+  const items = useCatalog((s) => s.catalog.items).filter((it) => it.kind === 'tavle' && it.protection && (kind === 'rcd' ? it.protection.type === 'RCD' : it.protection.type !== 'RCD'));
+  if (!items.length) return null;
+  const key = kind === 'rcd' ? `rcd-egen:${g.rcd.ratingMa}:${g.rcd.type}` : groupProtectionKey(g);
+  const cur = key ? items.find((it) => itemKeys(it).includes(key)) : undefined;
+  return (
+    <Field label={kind === 'rcd' ? 'Fejlstrømsafbryder fra kataloget' : 'Vare fra kataloget'}>
+      <select
+        value={cur?.id ?? ''}
+        onChange={(e) => {
+          const it = items.find((x) => x.id === e.target.value);
+          if (it?.protection) up((x) => applyProtection(x, it.protection!));
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
+        data-testid={kind === 'rcd' ? 'group-rcd-item' : 'group-protection-item'}
+      >
+        <option value="">{cur ? '' : '— ingen vare valgt (vælg for at udfylde) —'}</option>
+        {items.map((it) => (
+          <option key={it.id} value={it.id}>
+            ★ {it.name} ({protectionLabelOf(it.protection!)})
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
 
 function updateGroup(id: string, fn: (g: Draft<Group>) => void) {
   useProject.getState().mutate((d) => {
@@ -162,6 +192,7 @@ export function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: ()
       <Field label="Navn">
         <TextInput value={g.name} onChange={(v) => up((x) => void (x.name = v))} />
       </Field>
+      <CatalogProtectionSelect g={g} up={up} kind="værn" />
       <div className="row2">
         <Field label="Beskyttelse">
           <Select
@@ -225,6 +256,7 @@ export function GroupEditor({ group: g, onDelete }: { group: Group; onDelete: ()
             onChange={(v) => up((x) => void (x.rcd.present = v))}
             label={g.protection.type === 'RCBO' ? 'Fejlstrømsbeskyttelse (indbygget i RCBO)' : 'Egen fejlstrømsbeskyttelse (RCD)'}
           />
+          {g.rcd.present && g.protection.type !== 'RCBO' && <CatalogProtectionSelect g={g} up={up} kind="rcd" />}
           {(g.rcd.present || g.protection.type === 'RCBO') && (
             <div className="row2">
               <Field label="Udløsestrøm">

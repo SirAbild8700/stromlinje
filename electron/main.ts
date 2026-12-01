@@ -273,6 +273,22 @@ ipcMain.handle('pricebook:write', async (_e, content: string) => {
   await fs.copyFile(p, p.replace(/\.json$/, '.backup.json')).catch(() => {});
   await fs.rename(tmp, p);
 });
+// Varekatalog (v0.18) – samme mappe og samme backup som prisbogen.
+const catalogPath = () => path.join(app.getPath('userData'), 'katalog.json');
+ipcMain.handle('catalog:read', async () => {
+  try {
+    return await fs.readFile(catalogPath(), 'utf8');
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle('catalog:write', async (_e, content: string) => {
+  const p = catalogPath();
+  const tmp = p + '.tmp';
+  await fs.writeFile(tmp, content, 'utf8');
+  await fs.copyFile(p, p.replace(/\.json$/, '.backup.json')).catch(() => {});
+  await fs.rename(tmp, p);
+});
 ipcMain.handle('data:open', async () => {
   const r = await dialog.showOpenDialog(mainWindow!, {
     title: 'Vælg prisfil',

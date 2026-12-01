@@ -5,6 +5,8 @@ import { offsetThrough } from '../model/dimension';
 import { add, dist, distanceToPolyline, formatNumber, pointInPolygon, projectOnSegment, rotate, sub } from '../model/geometry';
 import { hitTest, itemsInRect } from '../model/hittest';
 import { filterMatch } from '../filter/filter';
+import { linkDevice, resolveItem } from '../catalog/catalog';
+import { currentCatalog } from '../catalog/store';
 import { newId } from '../model/ids';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../model/ops';
 import type { Device, FurnitureRun, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
@@ -1180,6 +1182,11 @@ export class ToolController {
         currentMa: sym.defaults?.currentMa,
       },
     };
+    // Varen fra kataloget: valgt under "Mine varer", ellers symbolets standardvare
+    const cat = currentCatalog();
+    const chosen = ed.activeCatalogId ? resolveItem(cat, this.proj, ed.activeCatalogId) : undefined;
+    const item = chosen?.symbolId === sym.id ? chosen : resolveItem(cat, this.proj, cat.standard[sym.id]);
+    if (item && (!item.symbolId || item.symbolId === sym.id)) linkDevice(dev, item, !roofHeight);
     // Ved inventaret: fx stik over bordpladen – højden følger inventaret.
     if (!roofMount && sheet.furniture?.length) {
       const { def } = placeOptions(sheet, dev, settings);
@@ -1286,8 +1293,12 @@ export class ToolController {
   private commitCable(toDeviceId: string | undefined) {
     const pts = [...this.pts];
     if (pts.length < 2) return;
-    const preset = CABLE_PRESETS.find((p) => p.id === this.ed.activeCablePresetId)?.id;
+    const presetId = this.ed.activeCablePresetId;
+    const preset = CABLE_PRESETS.find((p) => p.id === presetId)?.id;
     const cable = newCable(pts, preset);
+    // Kabel fra kataloget
+    const mine = presetId.startsWith('vare:') ? resolveItem(currentCatalog(), this.proj, presetId.slice(5)) : undefined;
+    if (mine?.cable) cable.spec = JSON.parse(JSON.stringify(mine.cable));
     cable.fromDeviceId = this.fromDeviceId;
     cable.toDeviceId = toDeviceId;
     const kind = cable.spec.kind;

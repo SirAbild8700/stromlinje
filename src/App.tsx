@@ -1,6 +1,9 @@
 import { FilterBanner, FilterPanel } from './panels/FilterPanel';
 import { Suspense, lazy, useEffect } from 'react';
 import { flushPrices, usePrices } from './prices/store';
+import { flushCatalog, useCatalog } from './catalog/store';
+import { installCatalogSync, syncProjectToCatalog } from './catalog/wire';
+import { CatalogPage } from './pages/CatalogPage';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
@@ -47,6 +50,8 @@ export function App() {
     requestAnimationFrame(() => zoomToFit());
     const off = installKeyboard();
     void usePrices.getState().load();
+    installCatalogSync();
+    void useCatalog.getState().load().then(() => syncProjectToCatalog(false));
 
     (async () => {
       const initial = await platform.getInitialFile();
@@ -83,6 +88,7 @@ export function App() {
       window.stromlinje?.onCloseRequest(async () => {
         if (await confirmDiscard()) {
           await flushPrices();
+          await flushCatalog();
           await platform.clearRecovery();
           window.stromlinje?.confirmClose();
         }
@@ -132,6 +138,11 @@ export function App() {
       {section === 'priser' && (
         <div className="main page-wrap">
           <PricesPage />
+        </div>
+      )}
+      {section === 'katalog' && (
+        <div className="main page-wrap">
+          <CatalogPage />
         </div>
       )}
       {section === 'regler' && (

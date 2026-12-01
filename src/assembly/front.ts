@@ -49,7 +49,7 @@ export function insertsOf(devs: Device[]): { face: InsertFace | 'blind'; modules
     let used = 0;
     for (const p of parts.filter((x) => x.role === 'indsats' || x.role === 'blind'))
       for (let i = 0; i < (p.qty ?? 1); i++) {
-        const needs = p.role === 'indsats' && (p.face === 'afbryder' || p.face === 'tryk' || p.face === 'dæmper');
+        const needs = !d.assembly?.complete && p.role === 'indsats' && (p.face === 'afbryder' || p.face === 'tryk' || p.face === 'dæmper');
         out.push({ face: p.role === 'blind' ? 'blind' : (p.face ?? 'andet'), modules: p.modules ?? 1.5, covered: !needs || used++ < covers, deviceId: d.id, column: p.column, device: di });
       }
   });
@@ -91,7 +91,8 @@ export function frontLayout(devs: Device[], orientation: 'vandret' | 'lodret' = 
     }
     cols[col].push(it);
   }
-  const b = frame ? dims.border : 2;
+  const complete = !!asm?.complete && !asm.combo;
+  const b = frame || complete ? dims.border : 2;
   const across = dims.insertH;
   // Pladsernes længde langs modulerne: rammens plads eller det, der sidder i den
   const lens = cols.map((col) => Math.max(Number.isFinite(cap) ? cap : 0, col.reduce((s, x) => s + x.modules, 0), col.length ? 0 : 1.5) * dims.module);
@@ -127,5 +128,5 @@ export function frontLayout(devs: Device[], orientation: 'vandret' | 'lodret' = 
   // Smalle pladser centreres på tværs
   if (arrange === 'vandret') for (const s of slots) if (stack === 'vandret') s.y += (H - s.h) / 2;
   if (arrange === 'lodret') for (const s of slots) if (stack === 'lodret') s.x += (W - s.w) / 2;
-  return { w: W + 2 * b, h: H + 2 * b, slots, hasFrame: !!frame, mount: box?.mount ?? null, dims };
+  return { w: W + 2 * b, h: H + 2 * b, slots, hasFrame: !!frame || complete, mount: box?.mount ?? (complete ? 'påvæg' : null), dims };
 }

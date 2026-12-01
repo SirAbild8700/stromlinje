@@ -2,6 +2,8 @@ import { produce, type Draft } from 'immer';
 import { syncAllRoofs } from '../roof/sync';
 import { syncFurnitureDevices } from '../furniture/geometry';
 import { RI, tablesFrom, useTables } from '../calc/tables';
+import { syncCatalogDevices } from '../catalog/catalog';
+import { currentCatalog } from '../catalog/store';
 
 /** Symboler ved inventaret: højden følger inventaret. */
 function syncAllFurniture(d: Draft<Project>) {
@@ -30,6 +32,8 @@ interface ProjectState {
 
   /** Ændr projektet og læg det i fortryd-historikken. */
   mutate: (fn: (draft: Draft<Project>) => void) => void;
+  /** Opdatér projektet udefra (fx når en katalogvare rettes) – uden fortryd-historik. */
+  syncExternal: (fn: (draft: Draft<Project>) => void, markDirty?: boolean) => void;
   /** Ændr projektet uden historik (bruges under træk; afsluttes med endGesture). */
   mutateTransient: (fn: (draft: Draft<Project>) => void) => void;
   beginGesture: () => void;
@@ -60,6 +64,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     const { project, past } = get();
     const next = produce(project, (d) => {
       fn(d);
+      syncCatalogDevices(d as Project, project, currentCatalog());
       syncAllRoofs(d);
       syncAllFurniture(d);
     });
@@ -76,11 +81,23 @@ export const useProject = create<ProjectState>((set, get) => ({
     const { project } = get();
     const next = produce(project, (d) => {
       fn(d);
+      syncCatalogDevices(d as Project, project, currentCatalog());
       syncAllRoofs(d);
       syncAllFurniture(d);
     });
     if (next === project) return;
     set({ project: next });
+  },
+
+  syncExternal: (fn, markDirty = true) => {
+    const { project } = get();
+    const next = produce(project, (d) => {
+      fn(d);
+      syncAllRoofs(d);
+      syncAllFurniture(d);
+    });
+    if (next === project) return;
+    set({ project: next, ...(markDirty ? { dirty: true } : {}) });
   },
 
   beginGesture: () => {
