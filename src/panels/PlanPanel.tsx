@@ -1,12 +1,14 @@
 import { WALL_KINDS } from '../model/catalog';
-import type { PlanSide, RoomPlan } from '../model/types';
-import { formatM, mutatePlan, roomName, setWallLock, solutionFor, usePlanDialog } from '../plan/actions';
+import type { PlanSide, PlanSideWall, RoomPlan, WallKind } from '../model/types';
+import { formatM, mutatePlan, roomName, setSideWall, setWallLock, solutionFor, usePlanDialog } from '../plan/actions';
+import { sideWallOf } from '../plan/solve';
 import { releasePlan } from '../plan/generate';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { confirmDialog } from '../ui/dialogs';
 import { Check, Field, NumberInput, Section } from './fields';
 
+const SIDE_SHORT: Record<PlanSide, string> = { n: 'nord', s: 'syd', e: 'øst', w: 'vest' };
 const WALL_LABEL = Object.fromEntries(WALL_KINDS.map((k) => [k.id, k.label.split(' ')[0].toLowerCase()]));
 
 function startPlanTool() {
@@ -47,6 +49,14 @@ function PlanEditor({ plan, sheetId }: { plan: RoomPlan; sheetId: string | null 
   const outerD = sol.outer ? sol.outer.y1 - sol.outer.y0 : null;
   const linkRows = sol.links.filter((l) => !l.link.open);
   const errors = sol.warnings.filter((w) => w.level === 'fejl').length;
+  // Rummenes sider uden nabo (ydervæg som standard – kan gøres til indervæg osv.)
+  const facadeRows: { cell: string; side: PlanSide; sw?: PlanSideWall; t: number }[] = [];
+  for (const r of plan.rooms)
+    for (const cell of [r.id, ...(r.ext ? [r.id + ':ext'] : [])])
+      for (const side of ['n', 'e', 's', 'w'] as PlanSide[]) {
+        if (!sol.facade.get(cell)?.has(side)) continue;
+        facadeRows.push({ cell, side, sw: sideWallOf(plan, cell, side), t: sol.sides.get(cell)?.[side]?.t ?? sol.exteriorMm });
+      }
   return (
     <div className="props plan-panel" data-testid="plan-panel">
       <div className="props-title">
@@ -193,6 +203,52 @@ function PlanEditor({ plan, sheetId }: { plan: RoomPlan; sheetId: string | null 
         <p className="muted small">
           Vægge uden kendt tykkelse justeres, så rummenes mål passer. Kender du en vægs tykkelse, så skriv den – så tager de andre vægge
           forskellen.
+        </p>
+      </Section>
+
+      <Section title="Sider uden nabo-rum">
+        <table className="plan-table" data-testid="plan-sides">
+          <thead>
+            <tr>
+              <th>Side</th>
+              <th>Væg</th>
+              <th>Kendt (lås)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {facadeRows.map(({ cell, side, sw, t }) => (
+              <tr key={cell + side}>
+                <td>
+                  {roomName(plan, cell)}
+                  <div className="muted small">
+                    {SIDE_SHORT[side]} · {Math.round(t)} mm
+                  </div>
+                </td>
+                <td>
+                  <select
+                    value={sw?.kind ?? ''}
+                    onChange={(e) => setSideWall(cell, side, { kind: (e.target.value || 'ydervæg') as WallKind, ...(e.target.value ? {} : { lockedMm: null }) })}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    data-testid={`plan-side-${cell}-${side}`}
+                  >
+                    <option value="">Ydervæg (standard)</option>
+                    {WALL_KINDS.filter((k) => k.id !== 'ydervæg').map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.label}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <NumberInput value={sw?.lockedMm} unit="mm" allowEmpty width={84} placeholder="–" onChange={(v) => setSideWall(cell, side, { lockedMm: v ?? null })} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted small">
+          Fx en indervæg mod et rum, du tegner i fri hånd (Rum → Hjørner → "Lav vægge udenom"). Et rum tegnet op ad en side følger med, når du
+          retter planen. Du kan også klikke på væggen på tegningen og rette den under Egenskaber.
         </p>
       </Section>
 

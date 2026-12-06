@@ -3,7 +3,7 @@ import { cableChoices } from '../catalog/catalog';
 import { CatalogSection } from './CatalogSection';
 import { useCatalog } from '../catalog/store';
 import type { Draft } from 'immer';
-import { formatM, usePlanDialog } from '../plan/actions';
+import { formatM, planWallLock, setPlanWall, usePlanDialog } from '../plan/actions';
 import {
   assignGroupToSelection,
   deleteSelection,
@@ -741,16 +741,29 @@ function WallProps({ items, sheet }: { items: Wall[]; sheet: Sheet }) {
   const plan = sheet.plan;
   if (plan && items.every((w) => plan.wallIds.includes(w.id))) {
     const one = items.length === 1 ? items[0] : null;
+    // Hvor væggene kommer fra i planen (side af et rum eller mellem to rum) – ændringer gemmes i planen
+    const refs = [...new Set(items.flatMap((w) => plan.wallRefs?.[w.id] ?? []))];
+    const lock = planWallLock(plan, refs);
     return (
       <>
-        <p className="note">Væggen er lavet ud fra rumplanen. Tykkelse og placering beregnes ud fra rummenes indvendige mål.</p>
+        <p className="note">Væggen er lavet ud fra rumplanen. Tykkelse og placering beregnes ud fra rummenes indvendige mål – vægtype og kendt tykkelse kan rettes her.</p>
+        {refs.length > 0 && (
+          <>
+            <Field label="Vægtype">
+              <Select
+                value={common(items, (w) => w.kind)}
+                options={WALL_KINDS.map((k) => ({ value: k.id, label: k.label }))}
+                onChange={(v) => setPlanWall(refs, { kind: v })}
+              />
+            </Field>
+            <Field label="Kendt tykkelse (lås)" hint={`Tom: beregnes (nu ${formatNumber(Math.round(common(items, (w) => w.thicknessMm) ?? 0))} mm).`}>
+              <NumberInput value={lock} unit="mm" allowEmpty min={10} placeholder="beregnes" onChange={(v) => setPlanWall(refs, { lockedMm: v ?? null })} />
+            </Field>
+          </>
+        )}
         {one && (
           <table className="kv">
             <tbody>
-              <tr>
-                <td>Vægtype</td>
-                <td>{WALL_KINDS.find((k) => k.id === one.kind)?.label ?? one.kind}</td>
-              </tr>
               <tr>
                 <td>Tykkelse</td>
                 <td>{formatNumber(Math.round(one.thicknessMm))} mm</td>

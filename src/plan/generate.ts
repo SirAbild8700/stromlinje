@@ -8,6 +8,7 @@
 import { getSymbol } from '../symbols/library';
 import { newId } from '../model/ids';
 import { pointOnWall, wallFrame, clampOpeningOffset } from '../model/walls';
+import { distanceToPolyline, pointInPolygon } from '../model/geometry';
 import type { PlanSide, Point, Room, RoomPlan, Sheet, Wall, WallKind } from '../model/types';
 import { OPPOSITE, planCells, solvePlan, type CellRect, type PlanSolution } from './solve';
 
@@ -21,6 +22,8 @@ interface Strip {
   s0: number;
   s1: number;
   kind: WallKind;
+  /** Hvor væggen kommer fra: 'link:<id>' eller 'side:<celle>:<side>'. */
+  src: string[];
 }
 
 interface Box {
@@ -129,7 +132,7 @@ class PlanGrid {
         let b = p1;
         while (a > 0 && this.sliceFree(seed.o, a - 1, c0, c1)) this.claimSlice(seed.o, --a, c0, c1, id);
         while (b < along.length - 1 && this.sliceFree(seed.o, b, c0, c1)) this.claimSlice(seed.o, b++, c0, c1, id);
-        out.push({ o: seed.o, c0: cross[c0], c1: cross[c1], s0: along[a], s1: along[b], kind: seed.kind });
+        out.push({ o: seed.o, c0: cross[c0], c1: cross[c1], s0: along[a], s1: along[b], kind: seed.kind, src: [...seed.src] });
       }
     }
     return out;
@@ -160,8 +163,8 @@ class PlanGrid {
         const kind: WallKind = outside ? 'ydervæg' : 'indervæg';
         out.push(
           w >= h
-            ? { o: 'h', c0: this.ys[j], c1: this.ys[j1], s0: this.xs[i], s1: this.xs[i1], kind }
-            : { o: 'v', c0: this.xs[i], c1: this.xs[i1], s0: this.ys[j], s1: this.ys[j1], kind },
+            ? { o: 'h', c0: this.ys[j], c1: this.ys[j1], s0: this.xs[i], s1: this.xs[i1], kind, src: [] }
+            : { o: 'v', c0: this.xs[i], c1: this.xs[i1], s0: this.ys[j], s1: this.ys[j1], kind, src: [] },
         );
       }
     return out;
@@ -192,7 +195,10 @@ export function planStrips(sol: PlanSolution): Strip[] {
   const T = sol.exteriorMm;
   const cells = [...sol.cells.entries()];
   if (!cells.length) return [];
-  const foot: Box[] = cells.map(([, r]) => box(r, T));
+  // Sider uden nabo kan have egen væg (fx indervæg mod et rum i fri hånd)
+  const sideT = (id: string, sd: PlanSide) => sol.sides?.get(id)?.[sd]?.t ?? T;
+  const sideK = (id: string, sd: PlanSide): WallKind => sol.sides?.get(id)?.[sd]?.kind ?? 'ydervæg';
+  const foot: Box[] = cells.map(([id, r]) => ({ x0: r.x - sideT(id, 'w'), y0: r.y - sideT(id, 'n'), x1: r.x + r.w + sideT(id, 'e'), y1: r.y + r.d + sideT(id, 's') }));
   const linkSeeds: Strip[] = [];
   // Bånd mellem rum
   for (const { link, thicknessMm } of sol.links) {
@@ -205,7 +211,7 @@ export function planStrips(sol: PlanSolution): Strip[] {
       const s0 = Math.max(A.y, B.y);
       const s1 = Math.min(A.y + A.d, B.y + B.d);
       if (s1 - s0 < 1) continue;
-      const st: Strip = { o: 'v', c0: L.x + L.w, c1: R.x, s0, s1, kind };
+      const st: Strip = { o: 'v', c0: L.x + L.w, c1: R.x, s0, s1, kind, src: [`link:${link.id}`] };
       linkSeeds.push(st);
       foot.push({ x0: st.c0, x1: st.c1, y0: s0, y1: s1 });
     } else {
@@ -213,7 +219,7 @@ export function planStrips(sol: PlanSolution): Strip[] {
       const s0 = Math.max(A.x, B.x);
       const s1 = Math.min(A.x + A.w, B.x + B.w);
       if (s1 - s0 < 1) continue;
-      const st: Strip = { o: 'h', c0: U.y + U.d, c1: D.y, s0, s1, kind };
+      const st: Strip = { o: 'h', c0: U.y + U.d, c1: D.y, s0, s1, kind, src: [`link:${link.id}`] };
       linkSeeds.push(st);
       foot.push({ x0: s0, x1: s1, y0: st.c0, y1: st.c1 });
     }
@@ -236,10 +242,13 @@ export function planStrips(sol: PlanSolution): Strip[] {
       const range: [number, number] = side === 'n' || side === 's' ? [r.x, r.x + r.w] : [r.y, r.y + r.d];
       for (const [s0, s1] of subtractIntervals(range, covered)) {
         let st: Strip;
-        if (side === 'n') st = { o: 'h', c0: r.y - T, c1: r.y, s0, s1, kind: 'ydervæg' };
-        else if (side === 's') st = { o: 'h', c0: r.y + r.d, c1: r.y + r.d + T, s0, s1, kind: 'ydervæg' };
-        else if (side === 'w') st = { o: 'v', c0: r.x - T, c1: r.x, s0, s1, kind: 'ydervæg' };
-        else st = { o: 'v', c0: r.x + r.w, c1: r.x + r.w + T, s0, s1, kind: 'ydervæg' };
+        const t = sideT(id, side);
+        const kind = sideK(id, side);
+        const src = [`side:${id}:${side}`];
+        if (side === 'n') st = { o: 'h', c0: r.y - t, c1: r.y, s0, s1, kind, src };
+        else if (side === 's') st = { o: 'h', c0: r.y + r.d, c1: r.y + r.d + t, s0, s1, kind, src };
+        else if (side === 'w') st = { o: 'v', c0: r.x - t, c1: r.x, s0, s1, kind, src };
+        else st = { o: 'v', c0: r.x + r.w, c1: r.x + r.w + t, s0, s1, kind, src };
         // Kun en ydervæg, hvis der er fri luft på den anden side (ellers er det en samling mellem andre vægge).
         const far = side === 'n' || side === 'w' ? st.c0 - 1 : st.c1 + 1;
         let outside = false;
@@ -273,17 +282,18 @@ export function planStrips(sol: PlanSolution): Strip[] {
     if (m) {
       m.s0 = Math.min(m.s0, st.s0);
       m.s1 = Math.max(m.s1, st.s1);
-    } else merged.push({ ...st });
+      m.src = [...new Set([...m.src, ...st.src])];
+    } else merged.push({ ...st, src: [...st.src] });
   }
   return merged.filter((s) => s.s1 - s.s0 > 1 && s.c1 - s.c0 > 1);
 }
 
-function stripToWall(st: Strip): Omit<Wall, 'id'> {
+function stripToWall(st: Strip): Omit<Wall, 'id'> & { src: string[] } {
   const c = (st.c0 + st.c1) / 2;
   const r = (v: number) => Math.round(v * 10) / 10;
   const a = st.o === 'h' ? { x: r(st.s0), y: r(c) } : { x: r(c), y: r(st.s0) };
   const b = st.o === 'h' ? { x: r(st.s1), y: r(c) } : { x: r(c), y: r(st.s1) };
-  return { a, b, thicknessMm: r(st.c1 - st.c0), kind: st.kind, fromPlan: true };
+  return { a, b, thicknessMm: r(st.c1 - st.c0), kind: st.kind, fromPlan: true, src: st.src };
 }
 
 /** Omrids af en samling rektangler, der hænger sammen (fx et L-formet rum). */
@@ -389,6 +399,7 @@ export function applyPlan(sheet: Sheet): ApplyResult {
   const oldWalls = sheet.walls.filter((w) => oldIds.has(w.id));
   const fresh = planStrips(sol).map(stripToWall);
   const used = new Set<string>();
+  const refs: Record<string, string[]> = {};
   const newWalls: Wall[] = fresh.map((nw) => {
     const nf = wallFrame({ ...nw, id: '' });
     let best: Wall | null = null;
@@ -411,12 +422,16 @@ export function applyPlan(sheet: Sheet): ApplyResult {
         best = ow;
       }
     }
+    const { src, ...wall } = nw;
+    const id = best ? best.id : newId('wall');
+    refs[id] = src;
     if (best) {
       used.add(best.id);
-      return { ...nw, id: best.id, heightMm: best.heightMm };
+      return { ...wall, id, heightMm: best.heightMm };
     }
-    return { ...nw, id: newId('wall') };
+    return { ...wall, id };
   });
+  plan.wallRefs = refs;
 
   // 2. Døre og vinduer følger med.
   const byNew = new Map(newWalls.map((w) => [w.id, w]));
@@ -462,22 +477,36 @@ export function applyPlan(sheet: Sheet): ApplyResult {
   sheet.walls = [...sheet.walls.filter((w) => !oldIds.has(w.id)), ...newWalls];
   plan.wallIds = newWalls.map((w) => w.id);
 
-  // 3. Symboler, kabler, tekster og mål flytter med rummene.
-  if (map) {
+  // 3. Symboler, kabler, tekster og mål flytter med rummene – og rum i fri hånd med den side af planen, de hænger på.
+  const free = freeRoomMoves(sheet, sol);
+  if (map || free.length) {
+    const mv = (p: Point, maxDist: number): Point => {
+      for (const f of free) if (f.contains(p)) return { x: p.x + f.delta.x, y: p.y + f.delta.y };
+      return map ? map(p, maxDist) : p;
+    };
     for (const d of sheet.devices) {
-      const p = map({ x: d.x, y: d.y }, getSymbol(d.symbolId).wallMounted ? 1500 : 600);
+      const p = mv({ x: d.x, y: d.y }, getSymbol(d.symbolId).wallMounted ? 1500 : 600);
       d.x = Math.round(p.x * 10) / 10;
       d.y = Math.round(p.y * 10) / 10;
     }
-    for (const c of sheet.cables) c.points = c.points.map((p) => map(p, 600));
+    for (const c of sheet.cables) c.points = c.points.map((p) => mv(p, 600));
     for (const t of sheet.texts) {
-      const p = map({ x: t.x, y: t.y }, 600);
+      const p = mv({ x: t.x, y: t.y }, 600);
       t.x = p.x;
       t.y = p.y;
     }
     for (const dm of sheet.dimensions) {
-      dm.a = map(dm.a, 600);
-      dm.b = map(dm.b, 600);
+      dm.a = mv(dm.a, 600);
+      dm.b = mv(dm.b, 600);
+    }
+    for (const f of free) {
+      const sh = (p: Point) => ({ x: Math.round((p.x + f.delta.x) * 10) / 10, y: Math.round((p.y + f.delta.y) * 10) / 10 });
+      f.room.points = f.room.points.map(sh);
+      for (const w of sheet.walls)
+        if (f.room.wallIds?.includes(w.id)) {
+          w.a = sh(w.a);
+          w.b = sh(w.b);
+        }
     }
   }
 
@@ -498,6 +527,38 @@ export function applyPlan(sheet: Sheet): ApplyResult {
   }
   plan.cells = Object.fromEntries([...sol.cells].map(([id, r]) => [id, { ...r }]));
   return { solution: sol };
+}
+
+/** Sidens ydre flade og start (til at hænge et rum i fri hånd på planen). */
+export function anchorFace(sol: Pick<PlanSolution, 'cells' | 'sides' | 'exteriorMm'>, cell: string, side: PlanSide): { face: number; along: number } | null {
+  const c = sol.cells.get(cell);
+  if (!c) return null;
+  const t = sol.sides?.get(cell)?.[side]?.t ?? sol.exteriorMm;
+  const face = side === 'e' ? c.x + c.w + t : side === 'w' ? c.x - t : side === 'n' ? c.y - t : c.y + c.d + t;
+  return { face, along: side === 'e' || side === 'w' ? c.y : c.x };
+}
+
+/** Rum i fri hånd, der hænger på en side af planen: hvor meget de skal flyttes. Opdaterer ankrene. */
+function freeRoomMoves(sheet: Sheet, sol: PlanSolution) {
+  const out: { room: Room; delta: Point; contains: (p: Point) => boolean }[] = [];
+  for (const room of sheet.rooms) {
+    const a = room.anchor;
+    if (!a) continue;
+    const f = anchorFace(sol, a.cell, a.side);
+    if (!f) continue;
+    const df = f.face - a.face;
+    const da = f.along - a.along;
+    a.face = f.face;
+    a.along = f.along;
+    const delta = a.side === 'e' || a.side === 'w' ? { x: df, y: da } : { x: da, y: df };
+    if (Math.abs(delta.x) < 0.05 && Math.abs(delta.y) < 0.05) continue;
+    const poly = room.points.map((p) => ({ ...p }));
+    const walls = sheet.walls.filter((w) => room.wallIds?.includes(w.id));
+    const grow = Math.max(150, ...walls.map((w) => w.thicknessMm + 50));
+    const ring = [...poly, poly[0]];
+    out.push({ room: room as Room, delta, contains: (p) => pointInPolygon(p, poly) || distanceToPolyline(p, ring) <= grow });
+  }
+  return out;
 }
 
 /** Gør planens vægge og rum til almindelige vægge og rum og fjern planen. */

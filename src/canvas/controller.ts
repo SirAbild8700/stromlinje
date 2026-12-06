@@ -10,6 +10,8 @@ import { currentCatalog } from '../catalog/store';
 import { newId } from '../model/ids';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../model/ops';
 import type { Device, FurnitureRun, ItemRef, Opening, Point, Project, Sheet, Wall } from '../model/types';
+import { addFreeRoom } from '../plan/free';
+import { wallsAroundOutline } from '../model/outline';
 import { attachToWall, clampOpeningOffset, nearestWall, wallFrame } from '../model/walls';
 import { roomFromWalls } from '../model/autoroom';
 import { ZONE_ROOM_TYPES } from '../model/catalog';
@@ -490,6 +492,7 @@ export class ToolController {
     this.furnStart = null;
     if (tool === 'cable' && !cancel) this.commitCable(undefined);
     if (tool === 'room' && !cancel) void this.commitRoom();
+    if (tool === 'wall' && !cancel && this.ed.wallMode === 'linje' && this.ed.wallMeasure === 'inderside' && this.pts.length >= 2) this.commitInnerWalls([...this.pts], false);
     this.pts = [];
     this.fromDeviceId = undefined;
     this.typed = '';
@@ -831,11 +834,25 @@ export class ToolController {
   }
 
   private wallPreview(cursor: Point) {
+    const inner = this.ed.wallMeasure === 'inderside';
     if (this.ed.wallMode === 'rektangel' && this.pts.length === 1) {
       const a = this.pts[0];
       const s = this.snap(cursor);
       const c = this.rectCorners(a, s.point);
       const t = this.ed.wallThicknessMm;
+      if (inner) {
+        const ws = this.innerWalls(c, true);
+        this.api.setPreview({
+          shapes: [
+            ...ws.map((w) => ({ t: 'wall' as const, a: w.a, b: w.b, thicknessMm: w.thicknessMm })),
+            { t: 'polyline', points: c, closed: true, color: '#2a7', dashed: true },
+            { t: 'label', at: s.point, text: `${formatNumber(Math.round(Math.abs(s.point.x - a.x)))} × ${formatNumber(Math.round(Math.abs(s.point.y - a.y)))} mm (indvendigt)` },
+          ],
+          snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null,
+        });
+        this.setStatus('Klik på det modsatte indvendige hjørne. Målene er indvendige – væggene lægges udenom.');
+        return;
+      }
       this.api.setPreview({
         shapes: [
           ...c.map((p, i) => ({ t: 'wall' as const, a: p, b: c[(i + 1) % 4], thicknessMm: t })),
@@ -857,7 +874,29 @@ export class ToolController {
       return;
     }
     const from = this.pts[this.pts.length - 1];
-    const s = this.snap(cursor, { origin: from });
+    let s = this.snap(cursor, { origin: from });
+    if (inner) {
+      // Indvendige mål: omridset tegnes, væggene lægges udenom (først når figuren er færdig)
+      const closing = this.pts.length >= 3 && dist(s.point, this.pts[0]) < 12 / this.api.zoom();
+      if (closing) s = { point: this.pts[0], kind: 'endpoint' };
+      const outline = closing ? [...this.pts] : [...this.pts, s.point];
+      const ws = this.innerWalls(outline, closing);
+      const l = dist(from, s.point);
+      this.api.setPreview({
+        shapes: [
+          ...ws.map((w) => ({ t: 'wall' as const, a: w.a, b: w.b, thicknessMm: w.thicknessMm })),
+          { t: 'polyline', points: [...this.pts, s.point], color: '#2a7', dashed: true },
+          { t: 'label', at: s.point, text: this.typed ? `${this.typed} ↵` : `${formatNumber(Math.round(l))} mm · ${formatNumber(Math.round(compassAngle(from, s.point) * 10) / 10)}° (indvendigt)` },
+        ],
+        snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null,
+      });
+      this.setStatus(
+        closing
+          ? 'Klik for at lukke rummet – væggene lægges udenom.'
+          : `Indvendige mål: klik på næste indvendige hjørne · tast længde/vinkel + Enter · ${ANGLE_HINT(this.ed.ortho)} · klik på første punkt for at lukke · dobbeltklik/højreklik afslutter (åben) · Esc annullerer`,
+      );
+      return;
+    }
     const len = dist(from, s.point);
     const label = this.typed ? `${this.typed} ↵` : `${formatNumber(Math.round(len))} mm · ${formatNumber(Math.round(compassAngle(from, s.point) * 10) / 10)}°`;
     this.api.setPreview({
@@ -883,9 +922,11 @@ export class ToolController {
       const c = this.rectCorners(a, s.point);
       const kind = this.ed.activeWallKind;
       const t = this.ed.wallThicknessMm;
-      this.mutateSheet((sh) => {
-        c.forEach((p, i) => sh.walls.push({ id: newId('wall'), a: { ...p }, b: { ...c[(i + 1) % 4] }, thicknessMm: t, kind }));
-      });
+      if (this.ed.wallMeasure === 'inderside') this.commitInnerWalls(c, true);
+      else
+        this.mutateSheet((sh) => {
+          c.forEach((p, i) => sh.walls.push({ id: newId('wall'), a: { ...p }, b: { ...c[(i + 1) % 4] }, thicknessMm: t, kind }));
+        });
       this.pts = [];
       this.wallPreview(e.world);
       return;
@@ -897,7 +938,38 @@ export class ToolController {
       this.wallPreview(e.world);
       return;
     }
+    if (this.ed.wallMeasure === 'inderside') {
+      // Indvendige mål: saml hjørnerne; luk ved klik på første punkt
+      if (this.pts.length >= 3 && dist(s.point, this.pts[0]) < 12 / this.api.zoom()) {
+        this.commitInnerWalls([...this.pts], true);
+        this.pts = [];
+        this.typed = '';
+        this.wallPreview(e.world);
+        return;
+      }
+      if (dist(from, s.point) < 1) return;
+      this.pts.push(s.point);
+      this.typed = '';
+      this.wallPreview(e.world);
+      return;
+    }
     this.addWall(from, s.point);
+  }
+
+  /** Vægge udenom et indvendigt omrids (væg-værktøjets type og tykkelse). */
+  private innerWalls(outline: Point[], closed: boolean) {
+    const sheet = this.sheet;
+    if (!sheet || outline.length < 2) return [];
+    return wallsAroundOutline(sheet, outline, { closed, kind: this.ed.activeWallKind, thicknessMm: this.ed.wallThicknessMm }).walls;
+  }
+
+  private commitInnerWalls(outline: Point[], closed: boolean) {
+    const ws = this.innerWalls(outline, closed);
+    if (!ws.length) return;
+    this.mutateSheet((sh) => {
+      for (const w of ws) sh.walls.push({ ...w, id: newId('wall') });
+    });
+    this.setStatus(`${ws.length} vægge lagt udenom de indvendige mål.`);
   }
 
   private addWall(a: Point, b: Point) {
@@ -985,6 +1057,9 @@ export class ToolController {
     const s = this.snap(cursor, { origin: this.pts[this.pts.length - 1] ?? null });
     const pts = [...this.pts, s.point];
     const shapes: PreviewShape[] = [{ t: 'marker', at: s.point }];
+    // Rum i fri hånd med vægge udenom: vis væggene
+    if (this.ed.roomWalls && this.pts.length > 0)
+      for (const w of this.innerWalls(pts, pts.length > 2)) shapes.push({ t: 'wall', a: w.a, b: w.b, thicknessMm: w.thicknessMm });
     if (this.pts.length > 0) shapes.push({ t: 'polyline', points: pts, closed: pts.length > 2, color: '#2a7', dashed: true });
     if (this.pts.length > 0) {
       const from = this.pts[this.pts.length - 1];
@@ -1039,8 +1114,13 @@ export class ToolController {
     this.busy = false;
     if (name === null) return;
     const id = newId('room');
+    const withWalls = this.ed.roomMode === 'hjørner' && this.ed.roomWalls;
     this.mutateSheet((s) => {
-      s.rooms.push({ id, name: name || `Rum ${n}`, type: guessRoomType(name), points: pts });
+      if (withWalls)
+        // Rum i fri hånd: hjørnerne er indvendige mål – væggene lægges udenom; vægge langs en side genbruges,
+        // og ligger rummet op ad rumplanen, følger det med, når planen ændres.
+        addFreeRoom(s as Sheet, pts, { id, name: name || `Rum ${n}`, type: guessRoomType(name), kind: this.ed.activeWallKind, thicknessMm: this.ed.wallThicknessMm });
+      else s.rooms.push({ id, name: name || `Rum ${n}`, type: guessRoomType(name), points: pts });
     });
     this.ed.setSelection([{ kind: 'room', id }]);
   }

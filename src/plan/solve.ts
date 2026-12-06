@@ -8,7 +8,7 @@
  * - "bløde" ligninger: hver væg ønsker sin standardtykkelse.
  * Når målene ikke går op, fordeles forskellen dermed på de ikke-låste indervægge.
  */
-import type { PlanAlign, PlanLink, PlanSide, RoomPlan, WallKind } from '../model/types';
+import type { PlanAlign, PlanLink, PlanSide, PlanSideWall, RoomPlan, WallKind } from '../model/types';
 
 export interface Cell {
   id: string;
@@ -55,6 +55,8 @@ export interface PlanSolution {
   outer: { x0: number; y0: number; x1: number; y1: number } | null;
   /** Facadesider pr. celle (sider uden nabo). */
   facade: Map<string, Set<PlanSide>>;
+  /** Sider uden nabo med egen vægtype/tykkelse (v0.21). */
+  sides: Map<string, Partial<Record<PlanSide, { kind: WallKind; t: number }>>>;
   warnings: PlanWarning[];
 }
 
@@ -67,6 +69,27 @@ export function defaultThickness(plan: RoomPlan, kind: WallKind): number {
   if (kind === 'indervæg') return plan.interiorMm;
   if (kind === 'ydervæg') return plan.exteriorMm;
   return WALL_DEFAULT[kind];
+}
+
+/** 'side:<celle>:<side>' → celle og side (cellen kan selv indeholde ':ext'). */
+export function parseSideRef(ref: string): { cell: string; side: PlanSide } | null {
+  if (!ref.startsWith('side:')) return null;
+  const i = ref.lastIndexOf(':');
+  return { cell: ref.slice(5, i), side: ref.slice(i + 1) as PlanSide };
+}
+
+/** Nøglen i `PlanRoom.sideWalls` for en celle og side ('n' for rummet, 'ext-n' for L-delen). */
+export const sideKey = (cellId: string, side: PlanSide) => (cellId.endsWith(':ext') ? `ext-${side}` : side);
+export const cellRoomId = (cellId: string) => cellId.replace(/:ext$/, '');
+
+/** Sidens egen væg (sider uden nabo), hvis den er sat. */
+export function sideWallOf(plan: RoomPlan, cellId: string, side: PlanSide): PlanSideWall | undefined {
+  return plan.rooms.find((r) => r.id === cellRoomId(cellId))?.sideWalls?.[sideKey(cellId, side)];
+}
+
+/** Tykkelsen af en sides egen væg (ydervæg uden låst tykkelse = planens ydervæg). */
+export function sideWallThickness(plan: RoomPlan, sw: PlanSideWall, exteriorMm: number): number {
+  return sw.lockedMm ?? (sw.kind === 'ydervæg' ? exteriorMm : defaultThickness(plan, sw.kind));
 }
 
 export function planCells(plan: RoomPlan): Cell[] {
@@ -135,7 +158,7 @@ export function solvePlan(plan: RoomPlan): PlanSolution {
 
   // 1. Første placering (bredde-først fra første rum).
   const pos = new Map<string, CellRect>();
-  if (cells.length === 0) return { cells: pos, links: [], exteriorMm: plan.exteriorMm, outer: null, facade: new Map(), warnings };
+  if (cells.length === 0) return { cells: pos, links: [], exteriorMm: plan.exteriorMm, outer: null, facade: new Map(), sides: new Map(), warnings };
   pos.set(cells[0].id, { x: plan.origin.x, y: plan.origin.y, w: cells[0].w, d: cells[0].d });
   const prev = plan.cells ?? {};
   const prevOff = (l: ResolvedLink): number | null => {
@@ -265,10 +288,24 @@ export function solvePlan(plan: RoomPlan): PlanSolution {
       if (f0.has('s') && maxY - (p.y + p.d) < TOL) f.add('s');
       const x = v('x:' + c.id);
       const y = v('y:' + c.id);
-      if (f.has('w')) rows.push({ coef: [[x, 1], [Tvar, -1], [Xw, -1]], rhs: 0, w: HARD, tag: 'facade' });
-      if (f.has('e')) rows.push({ coef: [[x, 1], [Tvar, 1], [Xe, -1]], rhs: -c.w * S, w: HARD, tag: 'facade' });
-      if (f.has('n')) rows.push({ coef: [[y, 1], [Tvar, -1], [Yn, -1]], rhs: 0, w: HARD, tag: 'facade' });
-      if (f.has('s')) rows.push({ coef: [[y, 1], [Tvar, 1], [Ys, -1]], rhs: -c.d * S, w: HARD, tag: 'facade' });
+      // En side med egen væg: indervæg/letvæg flugter ikke med facaden (der ligger noget udenfor);
+      // en ydervæg med låst tykkelse bruger den i stedet for planens ydervæg.
+      for (const sd of [...f]) {
+        const sw = sideWallOf(plan, c.id, sd);
+        if (sw && sw.kind !== 'ydervæg') f.delete(sd);
+      }
+      const fixed = (sd: PlanSide) => {
+        const sw = sideWallOf(plan, c.id, sd);
+        return sw?.kind === 'ydervæg' && sw.lockedMm !== undefined ? sw.lockedMm : null;
+      };
+      const tw = fixed('w');
+      const te = fixed('e');
+      const tn = fixed('n');
+      const ts = fixed('s');
+      if (f.has('w')) rows.push(tw === null ? { coef: [[x, 1], [Tvar, -1], [Xw, -1]], rhs: 0, w: HARD, tag: 'facade' } : { coef: [[x, 1], [Xw, -1]], rhs: tw * S, w: HARD, tag: 'facade' });
+      if (f.has('e')) rows.push(te === null ? { coef: [[x, 1], [Tvar, 1], [Xe, -1]], rhs: -c.w * S, w: HARD, tag: 'facade' } : { coef: [[x, 1], [Xe, -1]], rhs: (-c.w - te) * S, w: HARD, tag: 'facade' });
+      if (f.has('n')) rows.push(tn === null ? { coef: [[y, 1], [Tvar, -1], [Yn, -1]], rhs: 0, w: HARD, tag: 'facade' } : { coef: [[y, 1], [Yn, -1]], rhs: tn * S, w: HARD, tag: 'facade' });
+      if (f.has('s')) rows.push(ts === null ? { coef: [[y, 1], [Tvar, 1], [Ys, -1]], rhs: -c.d * S, w: HARD, tag: 'facade' } : { coef: [[y, 1], [Ys, -1]], rhs: (-c.d - ts) * S, w: HARD, tag: 'facade' });
     }
     if (plan.outerWidthMm !== undefined) rows.push({ coef: [[Xe, 1], [Xw, -1]], rhs: plan.outerWidthMm * S, w: HARD, tag: 'outer' });
     if (plan.outerDepthMm !== undefined) rows.push({ coef: [[Ys, 1], [Yn, -1]], rhs: plan.outerDepthMm * S, w: HARD, tag: 'outer' });
@@ -344,7 +381,17 @@ export function solvePlan(plan: RoomPlan): PlanSolution {
       message: 'Facaderne er sat til at flugte, så de yderste rum skubbes ud til samme linje. Har huset spring i facaden, så slå "Facaderne flugter" fra.',
     });
   const outer = plan.rectangular ? { x0: val('Xw') / S, y0: val('Yn') / S, x1: val('Xe') / S, y1: val('Ys') / S } : null;
-  return { cells: rects, links: out, exteriorMm: T, outer, facade, warnings };
+  // Sider uden nabo med egen væg
+  const sides: PlanSolution['sides'] = new Map();
+  for (const c of cells)
+    for (const sd of facade.get(c.id) ?? []) {
+      const sw = sideWallOf(plan, c.id, sd);
+      if (!sw) continue;
+      const m = sides.get(c.id) ?? {};
+      m[sd] = { kind: sw.kind, t: sideWallThickness(plan, sw, T) };
+      sides.set(c.id, m);
+    }
+  return { cells: rects, links: out, exteriorMm: T, outer, facade, sides, warnings };
 }
 
 /** Vægtet mindste kvadraters løsning via normalligningerne (små systemer). */

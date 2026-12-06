@@ -440,6 +440,17 @@ export interface PlanRoom {
   };
   /** Id på det rum på arket, der er lavet ud fra planen. */
   roomId?: Id;
+  /**
+   * Væggen på sider uden nabo-rum (v0.21): fx en indervæg mod et rum tegnet i fri hånd. Nøgle 'n'/'s'/'e'/'w'
+   * for rummet og 'ext-n' osv. for L-delen. Mangler: ydervæg med planens tykkelse.
+   */
+  sideWalls?: Record<string, PlanSideWall>;
+}
+
+/** Vægtype (og evt. låst tykkelse) på en side af et rum i rumplanen. */
+export interface PlanSideWall {
+  kind: WallKind;
+  lockedMm?: number;
 }
 
 /** Placering af et rum (b) i forhold til et andet (a), med væggen imellem. */
@@ -475,6 +486,8 @@ export interface RoomPlan {
   wallIds: Id[];
   /** Rummenes indvendige rektangler ved seneste opdatering (til at flytte indhold med). */
   cells?: Record<string, { x: number; y: number; w: number; d: number }>;
+  /** Hvor hver planvæg kommer fra: 'link:<id>' eller 'side:<celle>:<side>' (v0.21). */
+  wallRefs?: Record<Id, string[]>;
 }
 
 export interface Underlay {
@@ -553,6 +566,10 @@ export interface Room {
   /** Placering af rumnavn (relativt til tyngdepunkt). Hvis undefined: tyngdepunkt. */
   labelOffset?: Point;
   ceilingHeightMm?: number;
+  /** Rum tegnet i fri hånd med vægge udenom (v0.21): vægge, der hører til rummet. */
+  wallIds?: Id[];
+  /** Rum tegnet i fri hånd op ad rumplanen: følger planens side, når planen ændres. face/along = sidens ydre flade og start ved sidste opdatering. */
+  anchor?: { cell: string; side: PlanSide; face: number; along: number };
 }
 
 export interface Device {

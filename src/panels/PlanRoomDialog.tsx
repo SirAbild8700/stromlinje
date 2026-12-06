@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ROOM_TYPES, ROOM_TYPE_LABEL, WALL_KINDS } from '../model/catalog';
-import type { PlanAlign, PlanSide, RoomPlan, RoomType, WallKind } from '../model/types';
+import type { PlanAlign, PlanSide, PlanSideWall, RoomPlan, RoomType, WallKind } from '../model/types';
 import {
   activePlan,
   alignOptions,
@@ -19,6 +19,7 @@ import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
 
 const SIDES: PlanSide[] = ['e', 's', 'w', 'n'];
+const SIDE_TXT: Record<PlanSide, string> = { n: 'nord (over)', s: 'syd (under)', e: 'øst (højre)', w: 'vest (venstre)' };
 const EXT_SIDE: Record<PlanSide, string> = { n: 'nordsiden (op)', s: 'sydsiden (ned)', e: 'østsiden (højre)', w: 'vestsiden (venstre)' };
 
 /** Dialog til at oprette eller rette et rum i rumplanen ud fra de indvendige mål. */
@@ -57,6 +58,15 @@ function DialogBody({ req, plan }: { req: PlanDialogReq; plan: RoomPlan | undefi
   const [wallKind, setWallKind] = useState<WallKind>(link?.wallKind ?? 'indervæg');
   const [lockText, setLockText] = useState(link?.lockedMm !== undefined ? String(link.lockedMm) : '');
   const [hasExt, setHasExt] = useState(!!room?.ext);
+  const [sideWalls, setSideWalls] = useState<Record<string, PlanSideWall>>(room?.sideWalls ?? {});
+  const [showSides, setShowSides] = useState(!!room?.sideWalls && Object.keys(room.sideWalls).length > 0);
+  const setSW = (key: string, sw: PlanSideWall | null) =>
+    setSideWalls((cur) => {
+      const n = { ...cur };
+      if (!sw || (sw.kind === 'ydervæg' && sw.lockedMm === undefined)) delete n[key];
+      else n[key] = sw;
+      return n;
+    });
   const [extSide, setExtSide] = useState<PlanSide>(room?.ext?.side ?? 's');
   const [extLen, setExtLen] = useState(room?.ext ? formatM(room.ext.lengthMm) : '');
   const [extDepth, setExtDepth] = useState(room?.ext ? formatM(room.ext.depthMm) : '');
@@ -119,7 +129,9 @@ function DialogBody({ req, plan }: { req: PlanDialogReq; plan: RoomPlan | undefi
         lockedMm,
       };
     }
-    saveRoom(req, { name: name.trim(), type, widthMm: w, depthMm: d, ext, placement });
+    // L-delens sider gemmes kun, når rummet er L-formet
+    const sw = Object.fromEntries(Object.entries(sideWalls).filter(([k]) => hasExt || !k.startsWith('ext-')));
+    saveRoom(req, { name: name.trim(), type, widthMm: w, depthMm: d, ext, placement, sideWalls: sw });
     close();
   };
 
@@ -265,6 +277,51 @@ function DialogBody({ req, plan }: { req: PlanDialogReq; plan: RoomPlan | undefi
                 <input value={extDepth} onChange={(e) => setExtDepth(e.target.value)} placeholder="fx 1,0" />
               </label>
             </div>
+          </fieldset>
+        )}
+
+        <label className="check">
+          <input type="checkbox" checked={showSides} onChange={(e) => setShowSides(e.target.checked)} data-testid="plan-sides-toggle" />
+          <span>Vægtype på siderne uden nabo-rum (standard: ydervæg)</span>
+        </label>
+        {showSides && (
+          <fieldset className="plan-fieldset">
+            <legend>Siderne</legend>
+            <table className="plan-sides-table">
+              <tbody>
+                {[...SIDES.map((sd) => ({ key: sd, label: SIDE_TXT[sd] })), ...(hasExt ? SIDES.map((sd) => ({ key: `ext-${sd}`, label: `L-delen, ${SIDE_TXT[sd]}` })) : [])].map(({ key, label }) => {
+                  const cur = sideWalls[key];
+                  return (
+                    <tr key={key}>
+                      <td>{label}</td>
+                      <td>
+                        <select value={cur?.kind ?? ''} onChange={(e) => setSW(key, e.target.value ? { kind: e.target.value as WallKind, ...(cur?.lockedMm !== undefined ? { lockedMm: cur.lockedMm } : {}) } : null)} data-testid={`plan-sidewall-${key}`}>
+                          <option value="">Ydervæg (standard)</option>
+                          {WALL_KINDS.filter((k) => k.id !== 'ydervæg').map((k) => (
+                            <option key={k.id} value={k.id}>
+                              {k.label}
+                            </option>
+                          ))}
+                          <option value="ydervæg">Ydervæg med kendt tykkelse</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          value={cur?.lockedMm ?? ''}
+                          placeholder="tykkelse, mm"
+                          disabled={!cur}
+                          onChange={(e) => {
+                            const v = parseFloat(e.target.value.replace(',', '.'));
+                            setSW(key, { kind: cur?.kind ?? 'ydervæg', ...(v > 0 ? { lockedMm: v } : {}) });
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="muted small">Gælder kun, hvor der ikke ligger et andet rum fra planen op ad – fx mod et rum, du tegner i fri hånd.</p>
           </fieldset>
         )}
 

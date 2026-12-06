@@ -57,7 +57,13 @@ export function HelpDialog() {
               <li>
                 Har du målt rummene op indvendigt, så brug Rumplan (P): skriv hvert rums mål (fx 4,1 x 2,3) og hvilken side af det forrige rum, det
                 ligger på. Programmet tegner væggene og retter tykkelserne, så de indvendige mål passer. Udvendige mål og kendte vægtykkelser kan
-                skrives i fanen Rumplan.
+                skrives i fanen Rumplan. En side uden nabo-rum kan gøres til fx indervæg (i rummets dialog, i tabellen "Sider uden nabo-rum" eller
+                ved at klikke på væggen).
+              </li>
+              <li>
+                Rum i fri hånd med indvendige mål: vælg Rum → "Hjørner" og sæt flueben ved "Lav vægge udenom", og klik eller tast de indvendige
+                hjørner (fx 3,6m og 2,4m&lt;30). Væggene lægges udenom, og ligger rummet op ad rumplanen, følger det med, når planen rettes. Med
+                væg-værktøjet kan du vælge "Indvendige mål" i stedet for "Mål til midte".
               </li>
               <li>Sæt døre og vinduer i med D og N.</li>
               <li>Tryk U og klik inde mellem væggene for at oprette et rum. Angiv rumtype (fx baderum) – det bruges til regeltjekket.</li>

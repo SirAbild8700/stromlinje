@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.21.0 – rum i fri hånd med indvendige mål og vægtype pr. side i rumplanen
+
+- **Rum i fri hånd med indvendige mål:** Rum → "Hjørner" → **"Lav vægge udenom"** (med vægtype og tykkelse). Du klikker eller taster rummets *indvendige* hjørner (fx `3,6m`, `2,4m<30`), og væggene lægges udenom – så m² passer med det, du måler op.
+  - Står der allerede en væg langs en side (fx fra rumplanen), genbruges den, og de nye vægge sluttes til den.
+  - **Følger rumplanen:** et rum tegnet op ad en side af rumplanen flyttes med, når planen ændres (fx når et rum bliver bredere) – med vægge, symboler, kabler og tekster i rummet.
+- **Væg-værktøjet: "Mål til midte" / "Indvendige mål".** Med indvendige mål tegner du rummets inderside (linje eller rektangel); væggene lægges udenom, når du lukker figuren (klik på første punkt) eller dobbeltklikker.
+- **Vægtype pr. side i rumplanen:** en side uden nabo-rum kan være indervæg, letvæg eller ydervæg med kendt tykkelse i stedet for standard-ydervæggen – fx mod et rum, du tegner i fri hånd. Det kan rettes tre steder:
+  - i rummets dialog ("Vægtype på siderne uden nabo-rum", også for L-delen),
+  - i den nye tabel **"Sider uden nabo-rum"** under Rumplan,
+  - ved at **klikke på væggen** på tegningen (Egenskaber → Vægtype og kendt tykkelse) – det gælder også vægge mellem to rum.
+  - En side med indervæg/letvæg tæller ikke med, når facaderne skal flugte.
+
 ## 0.20.0 – vinkellås: vandret/lodret som standard, 15° med Shift og tastet vinkel
 
 - **Vægge, kabler, rum (hjørner) og mål låses til nord-syd/øst-vest** fra start, så du altid får 90° vinkler. Punktet følger musen ind på linjen (en vandret væg slutter ud for musen).

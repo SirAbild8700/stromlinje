@@ -2,12 +2,12 @@
 import { create } from 'zustand';
 import type { Draft } from 'immer';
 import { newId } from '../model/ids';
-import type { PlanAlign, PlanLink, PlanRoom, PlanSide, Point, RoomPlan, RoomType, Sheet, WallKind } from '../model/types';
+import type { PlanAlign, PlanLink, PlanRoom, PlanSide, PlanSideWall, Point, RoomPlan, RoomType, Sheet, WallKind } from '../model/types';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { applyPlan, newPlan, removePlanRoom } from './generate';
 export { removePlanRoom };
-import { solvePlan, type CellRect, type PlanSolution } from './solve';
+import { cellRoomId, parseSideRef, sideKey, solvePlan, type CellRect, type PlanSolution } from './solve';
 
 /** Læs et mål: "4,1" eller "4.1m" → 4100 mm, "4100" eller "4100mm" → 4100 mm. Tal ≤ 50 opfattes som meter. */
 export function parseDim(text: string): number | null {
@@ -152,6 +152,8 @@ export interface RoomForm {
   depthMm: number;
   ext?: PlanRoom['ext'];
   placement?: { a: string; side: PlanSide; align: PlanAlign; offsetMm?: number; wallKind: WallKind; lockedMm?: number };
+  /** Væggene på siderne uden nabo-rum ('n', 'ext-n' …). */
+  sideWalls?: Record<string, PlanSideWall>;
 }
 
 /** Linket, der placerer rummet (rummet er b). */
@@ -179,6 +181,8 @@ export function saveRoom(req: PlanDialogReq, f: RoomForm) {
     room.type = f.type;
     room.widthMm = f.widthMm;
     room.depthMm = f.depthMm;
+    if (f.sideWalls && Object.keys(f.sideWalls).length) room.sideWalls = { ...f.sideWalls };
+    else delete room.sideWalls;
     if (f.ext) room.ext = { ...f.ext };
     else {
       delete room.ext;
@@ -231,4 +235,70 @@ export function setWallLock(linkId: string, auto: { a: string; b: string; side: 
     else link.lockedMm = lockedMm;
     if (wallKind) link.wallKind = wallKind;
   });
+}
+
+/** Sæt en sides væg (sider uden nabo-rum). null = standard (ydervæg). */
+function applySideChange(plan: Draft<RoomPlan>, cellId: string, side: PlanSide, change: { kind?: WallKind; lockedMm?: number | null }) {
+  const room = plan.rooms.find((r) => r.id === cellRoomId(cellId));
+  if (!room) return;
+  const key = sideKey(cellId, side);
+  const next: PlanSideWall = { ...(room.sideWalls?.[key] ?? { kind: 'ydervæg' }) };
+  if (change.kind) next.kind = change.kind;
+  if (change.lockedMm === null) delete next.lockedMm;
+  else if (change.lockedMm !== undefined) next.lockedMm = change.lockedMm;
+  const sw = { ...(room.sideWalls ?? {}) };
+  if (next.kind === 'ydervæg' && next.lockedMm === undefined) delete sw[key];
+  else sw[key] = next;
+  if (Object.keys(sw).length) room.sideWalls = sw;
+  else delete room.sideWalls;
+}
+
+export function setSideWall(cellId: string, side: PlanSide, change: { kind?: WallKind; lockedMm?: number | null }) {
+  mutatePlan((plan) => applySideChange(plan, cellId, side, change));
+}
+
+/**
+ * Ret en væg fra rumplanen (klik på væggen på tegningen): vægtype og/eller kendt tykkelse.
+ * `refs` er væggens kilder i planen ('link:<id>' eller 'side:<celle>:<side>').
+ */
+export function setPlanWall(refs: string[], change: { kind?: WallKind; lockedMm?: number | null }) {
+  const plan = activePlan();
+  const sol = plan ? solutionFor(plan) : null;
+  mutatePlan((p) => {
+    for (const ref of refs) {
+      const sr = parseSideRef(ref);
+      if (sr) {
+        applySideChange(p, sr.cell, sr.side, change);
+        continue;
+      }
+      if (!ref.startsWith('link:')) continue;
+      const id = ref.slice(5);
+      let link = p.links.find((l) => l.id === id);
+      if (!link) {
+        // Væg mellem rum, som planen har fundet selv: gem den som en rigtig forbindelse
+        const auto = sol?.links.find((x) => x.link.id === id)?.link;
+        if (!auto) continue;
+        link = { id: newId('plink'), a: auto.a, b: auto.b, side: auto.side, align: 'free', wallKind: auto.wallKind };
+        p.links.push(link);
+      }
+      if (change.kind) link.wallKind = change.kind;
+      if (change.lockedMm === null) delete link.lockedMm;
+      else if (change.lockedMm !== undefined) link.lockedMm = change.lockedMm;
+    }
+  });
+}
+
+/** Den låste tykkelse for en planvæg (første kilde med lås), ellers undefined. */
+export function planWallLock(plan: RoomPlan, refs: string[]): number | undefined {
+  for (const ref of refs) {
+    const sr = parseSideRef(ref);
+    if (sr) {
+      const v = plan.rooms.find((r) => r.id === cellRoomId(sr.cell))?.sideWalls?.[sideKey(sr.cell, sr.side)]?.lockedMm;
+      if (v !== undefined) return v;
+    } else if (ref.startsWith('link:')) {
+      const v = plan.links.find((l) => l.id === ref.slice(5))?.lockedMm;
+      if (v !== undefined) return v;
+    }
+  }
+  return undefined;
 }

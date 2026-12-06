@@ -2498,3 +2498,17 @@ button.link.basis-link:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Rumplan: sidernes vægge (v0.21) */
+.plan-sides-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.plan-sides-table td {
+  padding: 2px 4px;
+}
+.plan-sides-table select,
+.plan-sides-table input {
+  width: 100%;
+}

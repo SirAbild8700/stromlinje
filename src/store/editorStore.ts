@@ -68,6 +68,10 @@ interface EditorState {
   wallMode: 'linje' | 'rektangel';
   /** Rum-værktøj: klik inde mellem vægge, eller tegn hjørnerne selv. */
   roomMode: 'klik' | 'hjørner';
+  /** Rum i fri hånd (hjørner = indvendige mål): læg vægge udenom (v0.21). */
+  roomWalls: boolean;
+  /** Væg-værktøjet: længder til væggens midte eller inderside (v0.21). */
+  wallMeasure: 'midte' | 'inderside';
   doorWidthMm: number;
   windowWidthMm: number;
   hingeRight: boolean;
@@ -152,6 +156,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   wallThicknessMm: 110,
   wallMode: 'linje',
   roomMode: 'klik',
+  roomWalls: false,
+  wallMeasure: 'midte',
   doorWidthMm: 900,
   windowWidthMm: 1200,
   hingeRight: false,

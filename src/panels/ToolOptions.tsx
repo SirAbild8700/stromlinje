@@ -37,6 +37,8 @@ export function ToolOptions() {
   const furn = useEditor(useShallow((s) => ({ kind: s.furnitureKind, mode: s.furnitureMode, moduleMm: s.furnitureModuleMm })));
   const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
   const set = ed.set;
+  const wallMeasure = useEditor((s) => s.wallMeasure);
+  const roomWalls = useEditor((s) => s.roomWalls);
   const catalog = useCatalog((s) => s.catalog);
   const cables = cableChoices(catalog, CABLE_PRESETS);
   const dcSelect = (
@@ -99,11 +101,23 @@ export function ToolOptions() {
               Rektangel
             </button>
           </span>
+          <span className="seg" role="group" aria-label="Mål til" title="Hvad længderne måles til: væggens midte, eller indersiden (indvendige mål – væggene lægges udenom)">
+            <button className={wallMeasure === 'midte' ? 'on' : ''} onClick={() => set({ wallMeasure: 'midte' })} data-testid="wall-measure-midte">
+              Mål til midte
+            </button>
+            <button className={wallMeasure === 'inderside' ? 'on' : ''} onClick={() => set({ wallMeasure: 'inderside' })} data-testid="wall-measure-inderside">
+              Indvendige mål
+            </button>
+          </span>
           <label className="opt">
             <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
           </label>
           <span className="opt-hint">
-            {ed.wallMode === 'linje' ? 'Låst til vandret/lodret · Shift: 15°-trin · tast længde/vinkel (fx 3,6m eller 3,6m<30) og Enter.' : 'Klik to modsatte hjørner.'}
+            {wallMeasure === 'inderside'
+              ? 'Klik/tast rummets indvendige hjørner – væggene lægges udenom, når du lukker figuren (eller dobbeltklikker).'
+              : ed.wallMode === 'linje'
+                ? 'Låst til vandret/lodret · Shift: 15°-trin · tast længde/vinkel (fx 3,6m eller 3,6m<30) og Enter.'
+                : 'Klik to modsatte hjørner.'}
           </span>
         </>
       );
@@ -119,10 +133,42 @@ export function ToolOptions() {
               Hjørner
             </button>
           </span>
+          {ed.roomMode === 'hjørner' && (
+            <label className="opt" title="Hjørnerne er rummets indvendige mål; væggene lægges udenom. Vægge, der allerede står langs en side (fx fra rumplanen), genbruges.">
+              <input type="checkbox" checked={roomWalls} onChange={(e) => set({ roomWalls: e.target.checked })} data-testid="room-walls" /> Lav vægge udenom
+            </label>
+          )}
+          {ed.roomMode === 'hjørner' && roomWalls && (
+            <>
+              <label className="opt">
+                Vægtype
+                <select
+                  value={ed.activeWallKind}
+                  onChange={(e) => {
+                    const k = WALL_KINDS.find((x) => x.id === e.target.value)!;
+                    set({ activeWallKind: k.id, wallThicknessMm: k.thicknessMm });
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  {WALL_KINDS.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="opt">
+                Tykkelse
+                <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
+              </label>
+            </>
+          )}
           <span className="opt-hint">
             {ed.roomMode === 'klik'
               ? 'Klik inde mellem væggene. Badekar/brusebassin tegnes med "Hjørner" og typen badekar/brusebassin.'
-              : 'Klik på hjørnerne; luk med Enter eller ved at klikke på første punkt.'}
+              : roomWalls
+                ? 'Klik/tast de indvendige hjørner (fx 3,6m<30) – luk med Enter eller første punkt. Rettes rumplanen, følger rummet med.'
+                : 'Klik på hjørnerne; luk med Enter eller ved at klikke på første punkt.'}
           </span>
         </>
       );
