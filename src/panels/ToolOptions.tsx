@@ -103,7 +103,7 @@ export function ToolOptions() {
             <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
           </label>
           <span className="opt-hint">
-            {ed.wallMode === 'linje' ? 'Skriv længden (fx 3600 eller 3,6m) mens du tegner, og tryk Enter.' : 'Klik to modsatte hjørner.'}
+            {ed.wallMode === 'linje' ? 'Låst til vandret/lodret · Shift: 15°-trin · tast længde/vinkel (fx 3,6m eller 3,6m<30) og Enter.' : 'Klik to modsatte hjørner.'}
           </span>
         </>
       );

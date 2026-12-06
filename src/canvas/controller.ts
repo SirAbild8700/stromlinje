@@ -29,7 +29,7 @@ import { cellRects, formatM, ghostRect, planHit, roomName, usePlanDialog } from 
 import { SIDE_NAME } from '../plan/actions';
 import { handlesForSelection, hitHandle } from './handles';
 import type { Handle, Preview, PreviewShape } from './preview';
-import { parseLengthInput, snapPoint } from './snap';
+import { angleDir, compassAngle, parseLengthInput, parseTypedInput, snapPoint, type SnapResult } from './snap';
 
 export interface PointerInfo {
   world: Point;
@@ -62,6 +62,8 @@ type Drag =
   | { mode: 'underlay'; start: Point; origin: Point }
   | { mode: 'pan'; lastScreen: { x: number; y: number } };
 
+const ANGLE_HINT = (ortho: boolean) => (ortho ? 'Shift: 15°-trin · F8: fri vinkel' : 'Shift: 15°-trin · F8: lås til vandret/lodret');
+
 export class ToolController {
   private api: CanvasApi;
   private drag: Drag = { mode: 'none' };
@@ -69,6 +71,8 @@ export class ToolController {
   private pts: Point[] = [];
   private fromDeviceId: string | undefined;
   private typed = '';
+  /** Punktet fra en tastet længde/vinkel – bruges i stedet for musen ved det næste "klik". */
+  private forced: Point | null = null;
   private lastCursor: Point | null = null;
   private previewRotation = 0;
   private shiftDown = false;
@@ -102,22 +106,77 @@ export class ToolController {
     });
   }
 
-  private snap(raw: Point, opts: { origin?: Point | null; devices?: boolean; exclude?: Set<string>; noGrid?: boolean } = {}) {
+  private snap(raw: Point, opts: { origin?: Point | null; devices?: boolean; exclude?: Set<string>; noGrid?: boolean } = {}): SnapResult {
     const sheet = this.sheet;
     if (!sheet) return { point: raw, kind: 'none' as const };
+    if (this.forced) return { point: this.forced, kind: 'none' as const };
     const ed = this.ed;
-    return snapPoint(raw, {
+    const typed = opts.origin && this.typed && this.typingTool() ? parseTypedInput(this.typed) : null;
+    const r = snapPoint(raw, {
       sheet,
       grid: this.proj.settings.gridMm,
       snapGrid: ed.snapGrid && !opts.noGrid,
       snapObjects: ed.snapObjects,
       radius: 10 / this.api.zoom(),
       origin: opts.origin,
-      ortho: ed.ortho,
-      angle45: this.shiftDown,
+      // Låst til vandret/lodret (F8 slår fra); Shift giver 15°-trin. En tastet vinkel bestemmer selv retningen.
+      angleStep: typed?.angle !== undefined ? null : this.shiftDown ? 15 : ed.ortho ? 90 : null,
       devices: opts.devices,
       excludeIds: opts.exclude,
     });
+    if (!typed || !opts.origin) return r;
+    // Tastet længde og/eller vinkel
+    const o = opts.origin;
+    let dir: Point;
+    let len: number;
+    if (typed.angle !== undefined) {
+      dir = angleDir(typed.angle);
+      len = typed.len ?? Math.max(0, (r.point.x - o.x) * dir.x + (r.point.y - o.y) * dir.y);
+    } else {
+      const v = sub(r.point, o);
+      const l = Math.hypot(v.x, v.y);
+      dir = l === 0 ? { x: 1, y: 0 } : { x: v.x / l, y: v.y / l };
+      len = typed.len ?? l;
+    }
+    return { point: { x: o.x + dir.x * len, y: o.y + dir.y * len }, kind: 'none' as const };
+  }
+
+  /** Tegn forhåndsvisningen igen ved musens sidste position (fx efter en tast). */
+  private refreshPreview() {
+    const at = this.lastCursor ?? this.pts[this.pts.length - 1];
+    if (at) this.pointerMove({ world: at, button: 0, shift: this.shiftDown, ctrl: false, alt: false }, { x: 0, y: 0 });
+  }
+
+  /** Værktøjer, hvor man kan taste længde/vinkel fra sidste punkt. */
+  private typingTool(): boolean {
+    const tool = this.ed.tool;
+    if (this.pts.length === 0) return false;
+    if (tool === 'wall') return this.ed.wallMode === 'linje';
+    if (tool === 'cable') return true;
+    if (tool === 'room') return this.ed.roomMode === 'hjørner';
+    if (tool === 'dimension') return this.pts.length === 1;
+    return false;
+  }
+
+  /** Brug den tastede længde/vinkel: som et klik på det beregnede punkt. */
+  private applyTyped() {
+    const from = this.pts[this.pts.length - 1];
+    if (!from) return;
+    const cursor = this.lastCursor ?? { x: from.x + 1000, y: from.y };
+    const target = this.snap(cursor, { origin: from }).point;
+    this.typed = '';
+    this.forced = target;
+    const info = { world: target, button: 0, shift: false, ctrl: false, alt: false };
+    try {
+      const tool = this.ed.tool;
+      if (tool === 'wall') this.wallClick(info);
+      else if (tool === 'cable') this.cableClick(info);
+      else if (tool === 'room') this.roomClick(info);
+      else if (tool === 'dimension') this.dimensionClick(info);
+    } finally {
+      this.forced = null;
+    }
+    if (this.lastCursor) this.pointerMove({ world: this.lastCursor, button: 0, shift: this.shiftDown, ctrl: false, alt: false }, { x: 0, y: 0 });
   }
 
   private setStatus(msg: string | null) {
@@ -369,8 +428,8 @@ export class ToolController {
       return false;
     }
     if (e.key === 'Enter') {
-      if (tool === 'wall' && this.typed && this.pts.length > 0) {
-        this.applyTypedWallLength();
+      if (this.typed && this.typingTool()) {
+        this.applyTyped();
         return true;
       }
       if (this.pts.length > 0) {
@@ -379,15 +438,16 @@ export class ToolController {
       }
       return false;
     }
-    if (tool === 'wall' && this.pts.length > 0 && /^[0-9.,mc]$/i.test(e.key) && !e.ctrlKey && !e.metaKey) {
+    // Tast længde og/eller vinkel fra sidste punkt (fx 3,6m · 3,6m<30 · <30)
+    if (this.typingTool() && /^[0-9.,mc<v°-]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       this.typed += e.key;
-      this.wallPreview(this.lastCursor ?? this.pts[0]);
+      this.refreshPreview();
       return true;
     }
     if (e.key === 'Backspace') {
-      if (tool === 'wall' && this.typed) {
+      if (this.typed) {
         this.typed = this.typed.slice(0, -1);
-        this.wallPreview(this.lastCursor ?? this.pts[0]);
+        this.refreshPreview();
         return true;
       }
       if ((tool === 'cable' || tool === 'room') && this.pts.length > 0) {
@@ -793,19 +853,13 @@ export class ToolController {
     if (this.pts.length === 0) {
       const s = this.snap(cursor);
       this.api.setPreview({ shapes: [{ t: 'marker', at: s.point }], snap: s.kind !== 'none' ? s : null });
-      this.setStatus('Klik for at starte en væg. Shift: lås vinkel 45°. F8: ortogonal.');
+      this.setStatus(`Klik for at starte en væg. ${this.ed.ortho ? 'Låst til vandret/lodret – hold Shift for 15°-trin, F8 slår låsen fra.' : 'Fri vinkel (F8 låser til vandret/lodret) – hold Shift for 15°-trin.'}`);
       return;
     }
     const from = this.pts[this.pts.length - 1];
-    let s = this.snap(cursor, { origin: from });
-    const typedLen = this.typed ? parseLengthInput(this.typed) : null;
-    if (typedLen && dist(from, s.point) > 0) {
-      const dir = sub(s.point, from);
-      const l = Math.hypot(dir.x, dir.y);
-      s = { point: { x: from.x + (dir.x / l) * typedLen, y: from.y + (dir.y / l) * typedLen }, kind: 'none' };
-    }
+    const s = this.snap(cursor, { origin: from });
     const len = dist(from, s.point);
-    const label = this.typed ? `${this.typed} ↵` : `${formatNumber(Math.round(len))} mm`;
+    const label = this.typed ? `${this.typed} ↵` : `${formatNumber(Math.round(len))} mm · ${formatNumber(Math.round(compassAngle(from, s.point) * 10) / 10)}°`;
     this.api.setPreview({
       shapes: [
         { t: 'wall', a: from, b: s.point, thicknessMm: this.ed.wallThicknessMm },
@@ -813,7 +867,7 @@ export class ToolController {
       ],
       snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null,
     });
-    this.setStatus('Klik for næste punkt · skriv en længde (mm, eller fx 3,6m) og tryk Enter · dobbeltklik/højreklik/Esc afslutter');
+    this.setStatus(`Klik for næste punkt · skriv længde og/eller vinkel (fx 3,6m · 3,6m<30 · <30) og tryk Enter · ${ANGLE_HINT(this.ed.ortho)} · dobbeltklik/højreklik/Esc afslutter`);
   }
 
   private wallClick(e: PointerInfo) {
@@ -844,19 +898,6 @@ export class ToolController {
       return;
     }
     this.addWall(from, s.point);
-  }
-
-  private applyTypedWallLength() {
-    const from = this.pts[this.pts.length - 1];
-    const len = parseLengthInput(this.typed);
-    const cursor = this.lastCursor;
-    this.typed = '';
-    if (!from || !len || !cursor) return;
-    const target = this.snap(cursor, { origin: from }).point;
-    const v = sub(target, from);
-    const l = Math.hypot(v.x, v.y);
-    const dir = l === 0 ? { x: 1, y: 0 } : { x: v.x / l, y: v.y / l };
-    this.addWall(from, { x: from.x + dir.x * len, y: from.y + dir.y * len });
   }
 
   private addWall(a: Point, b: Point) {
@@ -945,11 +986,15 @@ export class ToolController {
     const pts = [...this.pts, s.point];
     const shapes: PreviewShape[] = [{ t: 'marker', at: s.point }];
     if (this.pts.length > 0) shapes.push({ t: 'polyline', points: pts, closed: pts.length > 2, color: '#2a7', dashed: true });
+    if (this.pts.length > 0) {
+      const from = this.pts[this.pts.length - 1];
+      shapes.push({ t: 'label', at: s.point, text: this.typed ? `${this.typed} ↵` : `${formatNumber(Math.round(dist(from, s.point)))} mm · ${formatNumber(Math.round(compassAngle(from, s.point)))}°` });
+    }
     this.api.setPreview({ shapes, snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null });
     this.setStatus(
       this.pts.length < 3
-        ? 'Klik på rummets hjørner (fx væggenes inderside).'
-        : 'Klik på første punkt, dobbeltklik eller tryk Enter for at lukke rummet.',
+        ? `Klik på rummets hjørner (fx væggenes inderside) · tast længde/vinkel + Enter · ${ANGLE_HINT(this.ed.ortho)}`
+        : `Klik på første punkt, dobbeltklik eller tryk Enter for at lukke rummet · ${ANGLE_HINT(this.ed.ortho)}`,
     );
   }
 
@@ -1244,13 +1289,13 @@ export class ToolController {
       const color = group ? this.proj.groups.find((g) => g.id === group)?.color : undefined;
       shapes.push({ t: 'polyline', points: pts, color: color ?? '#2b4c7e', width: 1.6 });
       const l = pts.reduce((sum, p, i) => (i === 0 ? 0 : sum + dist(pts[i - 1], p)), 0);
-      shapes.push({ t: 'label', at: s.point, text: `${formatNumber(l / 1000, 2)} m` });
+      shapes.push({ t: 'label', at: s.point, text: this.typed ? `${this.typed} ↵` : `${formatNumber(l / 1000, 2)} m` });
     }
     this.api.setPreview({ shapes, snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null });
     this.setStatus(
       this.pts.length === 0
         ? 'Klik på et symbol (eller et punkt) for at starte kablet.'
-        : 'Klik for knækpunkt · klik på et symbol for at slutte · dobbeltklik/Enter afslutter · Backspace fortryder punkt',
+        : `Klik for knækpunkt · klik på et symbol for at slutte · tast længde/vinkel (fx 2m<90) + Enter · ${ANGLE_HINT(this.ed.ortho)} · dobbeltklik/Enter afslutter · Backspace fortryder`,
     );
   }
 
@@ -1369,8 +1414,9 @@ export class ToolController {
     if (this.pts.length === 1) {
       const s = this.snap(cursor, { origin: this.pts[0] });
       shapes.push({ t: 'dimension', dim: { id: 'p', a: this.pts[0], b: s.point, offsetMm: 0 } });
+      if (this.typed) shapes.push({ t: 'label', at: s.point, text: `${this.typed} ↵` });
       this.api.setPreview({ shapes, snap: s.kind !== 'none' && s.kind !== 'grid' ? s : null });
-      this.setStatus('Klik på andet målepunkt.');
+      this.setStatus(`Klik på andet målepunkt · tast længde/vinkel + Enter · ${ANGLE_HINT(this.ed.ortho)}`);
       return;
     }
     const [a, b] = this.pts;

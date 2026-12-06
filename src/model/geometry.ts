@@ -135,13 +135,18 @@ export function snapToGrid(p: Point, grid: number): Point {
 }
 
 /** Lås vinklen fra origin til p til nærmeste multiplum af stepDeg. */
+/** Lås retningen fra origin til p til trin af stepDeg. Punktet projiceres ind på den låste retning (fx x bevares ved vandret). */
 export function snapAngle(origin: Point, p: Point, stepDeg = 45): Point {
   const d = dist(origin, p);
   if (d === 0) return p;
   const ang = angleDeg(origin, p);
   const snapped = Math.round(ang / stepDeg) * stepDeg;
   const r = deg2rad(snapped);
-  return { x: origin.x + Math.cos(r) * d, y: origin.y + Math.sin(r) * d };
+  // Vandret/lodret præcist (ingen afrundingsstøj som 1e-13)
+  const q = ((snapped % 360) + 360) % 360;
+  const u = q % 90 === 0 ? { x: [1, 0, -1, 0][q / 90], y: [0, 1, 0, -1][q / 90] } : { x: Math.cos(r), y: Math.sin(r) };
+  const l = Math.max(0, (p.x - origin.x) * u.x + (p.y - origin.y) * u.y);
+  return { x: origin.x + u.x * l, y: origin.y + u.y * l };
 }
 
 export function segmentIntersectsRect(a: Point, b: Point, r: Rect): boolean {

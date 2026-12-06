@@ -1,5 +1,14 @@
 # Ændringer
 
+## 0.20.0 – vinkellås: vandret/lodret som standard, 15° med Shift og tastet vinkel
+
+- **Vægge, kabler, rum (hjørner) og mål låses til nord-syd/øst-vest** fra start, så du altid får 90° vinkler. Punktet følger musen ind på linjen (en vandret væg slutter ud for musen).
+- **Hold Shift** for vinkler i trin af 15° (fx 30°, 45°, 60°).
+- **Tast den præcise vinkel** mens du tegner: `3,6m<30` (længde og vinkel), `<30` (kun vinkel – musen bestemmer længden) eller `3,6m` (kun længde) og tryk Enter. `v` kan bruges i stedet for `<`. Vinklen regnes mod uret fra øst (0° = øst, 90° = nord, 180° = vest, 270° = syd). Virker for vægge, kabler, rum og mål.
+- Ved væggen vises længde og vinkel, mens du tegner.
+- **F8 / "Ortogonal"** slår låsen fra (fri vinkel) for resten af sessionen; programmet starter altid med låsen slået til.
+- Objekt-snap (fx væggenes endepunkter) går stadig forud for låsen, så du kan lukke en figur.
+
 ## 0.19.0 – samlede komponenter med egne klemmer pr. indsats
 
 - **Én komponent – flere funktioner:** en indsats kan nu have en **funktion** (afbryder 1-/2-polet, korrespondance, kryds, krone, trykknap, lysdæmper, PIR, stikkontakt med/uden jord). Så får den sine egne klemmer, sin egen stilling i simuleringen og sine egne lamper ("styrer") – fx en stikkontakt med en afbryder i samme ramme som ét symbol.

@@ -33,6 +33,7 @@ describe('geometri', () => {
     expect(p.y).toBeCloseTo(1);
     const s = snapAngle({ x: 0, y: 0 }, { x: 1000, y: 80 }, 90);
     expect(s.y).toBeCloseTo(0);
-    expect(s.x).toBeCloseTo(Math.hypot(1000, 80));
+    // Projiceret ind på den låste retning: en vandret væg slutter ud for musen
+    expect(s.x).toBeCloseTo(1000);
   });
 });

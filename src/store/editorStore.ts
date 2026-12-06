@@ -131,7 +131,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   canvasSize: { w: 800, h: 600 },
   snapGrid: true,
   snapObjects: true,
-  ortho: false,
+  // Vægge, kabler, rum og mål låses til vandret/lodret fra start (v0.20); Shift giver 15°-trin.
+  ortho: true,
   layers: {
     underlay: true,
     grid: true,

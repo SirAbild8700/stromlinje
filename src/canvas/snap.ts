@@ -18,10 +18,8 @@ export interface SnapOptions {
   radius: number;
   /** Startpunkt for vinkellåsning. */
   origin?: Point | null;
-  /** Lås til 90° (ortogonal) */
-  ortho?: boolean;
-  /** Lås til 45° (Shift) */
-  angle45?: boolean;
+  /** Vinkellås i trin (90 = vandret/lodret, 15 med Shift). Mangler: fri vinkel. */
+  angleStep?: number | null;
   /** Snap til symbolcentre (kabler). */
   devices?: boolean;
   /** Elementer, der ikke må snappes til (fx det der flyttes). */
@@ -66,8 +64,8 @@ export function snapPoint(raw: Point, o: SnapOptions): SnapResult {
   let p = raw;
   let kind: SnapKind = 'none';
   // 2. Vinkellåsning.
-  if (o.origin && (o.ortho || o.angle45)) {
-    p = snapAngle(o.origin, p, o.angle45 ? 45 : 90);
+  if (o.origin && o.angleStep) {
+    p = snapAngle(o.origin, p, o.angleStep);
     if (o.snapGrid && o.grid > 0) {
       // Rund længden af til gitteret, så retningen bevares.
       const d = dist(o.origin, p);
@@ -95,4 +93,42 @@ export function parseLengthInput(s: string): number | null {
   if (!Number.isFinite(v)) return null;
   const unit = m[2] ?? 'mm';
   return unit === 'm' ? v * 1000 : unit === 'cm' ? v * 10 : v;
+}
+
+/**
+ * Indtastning under tegning: længde og/eller vinkel.
+ * "3600", "3,6m", "360cm" = længde; "3,6m<30" eller "3,6m v30" = længde og vinkel; "<30" eller "v30" = kun vinkel.
+ * Vinklen er i grader mod uret fra øst (0 = øst/højre, 90 = nord/op, 180 = vest, 270 = syd).
+ */
+export function parseTypedInput(s: string): { len?: number; angle?: number } | null {
+  const t = s.trim().toLowerCase().replace(/°/g, '');
+  const m = t.match(/^([^<v]*)(?:[<v](.*))?$/);
+  if (!m) return null;
+  const lenPart = m[1].trim();
+  const angPart = m[2]?.trim();
+  const out: { len?: number; angle?: number } = {};
+  if (lenPart) {
+    const l = parseLengthInput(lenPart);
+    if (l === null || l <= 0) return null;
+    out.len = l;
+  }
+  if (angPart !== undefined) {
+    if (!angPart) return out.len !== undefined ? out : null;
+    const a = parseFloat(angPart.replace(',', '.'));
+    if (!Number.isFinite(a)) return null;
+    out.angle = ((a % 360) + 360) % 360;
+  }
+  return out.len !== undefined || out.angle !== undefined ? out : null;
+}
+
+/** Retningen for en vinkel (grader mod uret fra øst) i tegningens koordinater (y nedad). */
+export function angleDir(deg: number): Point {
+  const r = (deg * Math.PI) / 180;
+  return { x: Math.cos(r), y: -Math.sin(r) };
+}
+
+/** Vinklen fra a til b i grader mod uret fra øst (0–360). */
+export function compassAngle(a: Point, b: Point): number {
+  const d = (Math.atan2(-(b.y - a.y), b.x - a.x) * 180) / Math.PI;
+  return ((d % 360) + 360) % 360;
 }

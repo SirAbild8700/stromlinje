@@ -31,7 +31,7 @@ export function StatusBar() {
         <button className={'toggle' + (snapObjects ? ' on' : '')} onClick={() => set({ snapObjects: !snapObjects })} title="Snap til objekter (F3)">
           Objekter
         </button>
-        <button className={'toggle' + (ortho ? ' on' : '')} onClick={() => set({ ortho: !ortho })} title="Ortogonal – kun vandret/lodret (F8)">
+        <button className={'toggle' + (ortho ? ' on' : '')} onClick={() => set({ ortho: !ortho })} title="Lås til vandret/lodret (nord-syd/øst-vest) for vægge, kabler, rum og mål (F8). Hold Shift for 15°-trin, eller tast vinklen (fx 3,6m<30).">
           Ortogonal
         </button>
         <button

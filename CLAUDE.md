@@ -69,6 +69,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - **Filter og "vis på tegningen"** (besluttet dec. 2026, v0.17): fra materialelisten markeres + zoomes + resten nedtones; filter efter kabeltype, symboltype, gruppe og alle materialelinjer; resten nedtonet eller skjult (kan vælges); filteret kan bruges i 2D, 3D og ved udskrift (3D og udskrift kan slås til/fra).
 - **Varekatalog** (besluttet dec. 2026, v0.18): materiel, tavlekomponenter, kabler, smarthome og føringsveje; en vare er enten ét EL-nr. eller et sæt af dele (ejeren vælger pr. vare); standardvare pr. symbol + "Mine varer" i paletten + valg i Egenskaber; rettelser i kataloget slår automatisk igennem (projektet gemmer en kopi).
 - **Samlede komponenter** (besluttet dec. 2026, v0.19): indsatser med funktion har egne klemmer i ét symbol; begge tegn samlet på tegningen; oprettes under Komponenter, med "Saml til ét symbol" og fra kataloget; automatisk lus (kan rettes); fælles rammer med flere symboler beholdes.
+- **Vinkellås** (besluttet dec. 2026, v0.20): vægge, kabler, rum (hjørner) og mål låses til vandret/lodret fra start (altid slået til ved start, F8 slår fra); Shift = 15°-trin; præcis vinkel tastes (`3,6m<30`, `<30`).
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -93,6 +94,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - `src/canvas/`:
   - `DrawingCanvas.tsx`: SVG, zoom/pan.
   - `controller.ts`: al musestyring pr. værktøj.
+  - `snap.ts`: `snapPoint` (objekt-snap → vinkellås `angleStep` → gitter); controller: `angleStep` = 15 ved Shift, ellers 90 når `editorStore.ortho` (standard true). `snapAngle` projicerer musen ind på den låste retning. Tastet længde/vinkel: `parseTypedInput` ('3,6m<30', '<30', '3,6m'; grader mod uret fra øst), `angleDir`, `compassAngle`; `controller.typingTool`/`applyTyped` (sætter `forced` og kalder værktøjets klik) for væg, kabel, rum (hjørner) og mål.
   - `render/`: lag, der også bruges til udskrift (RenderContext mode 'screen' | 'print').
 - `src/symbols/library.ts`: symboler i enhedskoordinater. +y peger ind mod væggen for vægmonterede symboler. `svg.ts` laver SVG-tekst til 3D-teksturer.
 - `src/model/heights.ts`:
