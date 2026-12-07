@@ -1,5 +1,15 @@
 # Ændringer
 
+## 0.22.0 – Mine data: alt i én mappe med daglig backup, eksport og indlæsning
+
+- **Alle fælles data i én synlig mappe:** prisbog, varekatalog, tabelværdier (med verificering), standardsæt og smarthome-produkter gemmes nu som filer i **Dokumenter\Strømlinje**. Mappen kan skiftes (fx til en mappe i OneDrive), og en "LÆS MIG.txt" forklarer, hvad filerne er.
+  - Første gang flyttes dine data automatisk: prisbog og katalog fra programmets interne mappe, tabelværdier, standardsæt og smarthome-rettelser fra browserlageret (de lå før kun dér og kom ikke med i nogen backup).
+- **Daglig backup:** den første ændring hver dag gemmer en kopi af alle filerne i `Backup\ÅÅÅÅ-MM-DD`. De seneste 30 dage beholdes. Der tages også en kopi før hver indlæsning, gendannelse og fletning.
+- **Gendan fra backup:** vælg en backup og hvad der skal gendannes (fx kun kataloget). Dine nuværende data gemmes først, så du kan fortryde.
+- **Eksportér alt / Indlæs og flet:** gem alt i én fil (til en anden computer eller som ekstra sikkerhed), og læg en fil sammen med dine data. Det, der kun findes i filen, kommer med; findes noget begge steder, vinder det nyeste (priser efter prisdatoen, varer og rettelser efter hvornår de blev rettet). Intet slettes. En enkelt datafil (fx `prisbog.json` fra en backup) kan også indlæses.
+- **Skift mappe:** dine data flyttes med. Ligger der allerede data i den nye mappe, vælger du mellem at flette dine data ind eller kun bruge mappens. Den gamle mappe røres ikke.
+- Siden findes under **Fil → Mine data** og via links på Priser, Katalog og Tabelværdier.
+
 ## 0.21.0 – rum i fri hånd med indvendige mål og vægtype pr. side i rumplanen
 
 - **Rum i fri hånd med indvendige mål:** Rum → "Hjørner" → **"Lav vægge udenom"** (med vægtype og tykkelse). Du klikker eller taster rummets *indvendige* hjørner (fx `3,6m`, `2,4m<30`), og væggene lægges udenom – så m² passer med det, du måler op.

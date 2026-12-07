@@ -4,6 +4,7 @@
  * Mærkedata er vejledende og skal tjekkes mod producentens datablad. Ejerens rettelser
  * og "verificeret"-status gemmes lokalt (gælder alle projekter) – se Tabelværdier.
  */
+import { readDataSync, writeData } from '../userdata/io';
 import { create } from 'zustand';
 
 export type SmartKind = 'relæ' | 'dimmer' | 'indgange' | 'energimåler' | 'pære';
@@ -82,41 +83,42 @@ export interface ProductOverride {
   needsNeutral?: boolean;
 }
 
-interface SmartStore {
+export interface SmartState {
   overrides: Record<string, ProductOverride>;
   verified: Record<string, string>;
+  /** Hvornår hvert produkt sidst blev rettet/verificeret – bruges ved fletning (v0.22). */
+  changed: Record<string, string>;
+}
+
+interface SmartStore extends SmartState {
   setOverride: (id: string, o: ProductOverride) => void;
   setVerified: (id: string, on: boolean) => void;
   reset: (id: string) => void;
+  replace: (s: SmartState) => void;
 }
 
-const KEY = 'stromlinje.smartprodukter.v1';
-
-function load(): { overrides: Record<string, ProductOverride>; verified: Record<string, string> } {
+export function parseSmart(text: string | null): SmartState {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      return { overrides: d.overrides ?? {}, verified: d.verified ?? {} };
+    if (text) {
+      const d = JSON.parse(text);
+      return { overrides: d.overrides ?? {}, verified: d.verified ?? {}, changed: d.changed ?? {} };
     }
   } catch {
-    /* ignorer */
+    /* ødelagt – start forfra */
   }
-  return { overrides: {}, verified: {} };
+  return { overrides: {}, verified: {}, changed: {} };
 }
 
-function save(s: { overrides: Record<string, ProductOverride>; verified: Record<string, string> }) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* ignorer */
-  }
-}
+export const serializeSmart = (s: SmartState) =>
+  JSON.stringify({ format: 'stromlinje-smarthome', version: 1, overrides: s.overrides, verified: s.verified, changed: s.changed });
+
+const save = (s: SmartState) => void writeData('smarthome', serializeSmart(s));
+const stamp = (s: SmartState, id: string) => ({ ...s.changed, [id]: new Date().toISOString() });
 
 export const useSmartProducts = create<SmartStore>((set, get) => ({
-  ...(typeof window !== 'undefined' ? load() : { overrides: {}, verified: {} }),
+  ...(typeof window !== 'undefined' ? parseSmart(readDataSync('smarthome')) : { overrides: {}, verified: {}, changed: {} }),
   setOverride: (id, o) => {
-    const next = { overrides: { ...get().overrides, [id]: { ...get().overrides[id], ...o } }, verified: get().verified };
+    const next = { overrides: { ...get().overrides, [id]: { ...get().overrides[id], ...o } }, verified: get().verified, changed: stamp(get(), id) };
     save(next);
     set(next);
   },
@@ -124,16 +126,20 @@ export const useSmartProducts = create<SmartStore>((set, get) => ({
     const verified = { ...get().verified };
     if (on) verified[id] = new Date().toISOString();
     else delete verified[id];
-    const next = { overrides: get().overrides, verified };
+    const next = { overrides: get().overrides, verified, changed: stamp(get(), id) };
     save(next);
     set(next);
   },
   reset: (id) => {
     const overrides = { ...get().overrides };
     delete overrides[id];
-    const next = { overrides, verified: get().verified };
+    const next = { overrides, verified: get().verified, changed: stamp(get(), id) };
     save(next);
     set(next);
+  },
+  replace: (s) => {
+    save(s);
+    set({ overrides: s.overrides, verified: s.verified, changed: s.changed });
   },
 }));
 

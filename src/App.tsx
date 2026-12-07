@@ -1,7 +1,8 @@
 import { FilterBanner, FilterPanel } from './panels/FilterPanel';
 import { Suspense, lazy, useEffect } from 'react';
-import { flushPrices, usePrices } from './prices/store';
-import { flushCatalog, useCatalog } from './catalog/store';
+import { usePrices } from './prices/store';
+import { useCatalog } from './catalog/store';
+import { flushAllData } from './userdata/actions';
 import { installCatalogSync, syncProjectToCatalog } from './catalog/wire';
 import { CatalogPage } from './pages/CatalogPage';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
@@ -14,6 +15,7 @@ import { BoardDesignPage } from './pages/BoardDesignPage';
 import { PricesPage } from './pages/PricesPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
+import { DataPage } from './pages/DataPage';
 import { CircuitsPage } from './pages/CircuitsPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { WiringDialog } from './panels/WiringDialog';
@@ -87,8 +89,7 @@ export function App() {
       window.stromlinje?.onOpenFile((path) => void openProjectPath(path));
       window.stromlinje?.onCloseRequest(async () => {
         if (await confirmDiscard()) {
-          await flushPrices();
-          await flushCatalog();
+          await flushAllData();
           await platform.clearRecovery();
           window.stromlinje?.confirmClose();
         }
@@ -158,6 +159,11 @@ export function App() {
       {section === 'tabeller' && (
         <div className="main page-wrap">
           <TablesPage />
+        </div>
+      )}
+      {section === 'data' && (
+        <div className="main page-wrap">
+          <DataPage />
         </div>
       )}
       <div className="main" style={section === 'tegning' ? undefined : { display: 'none' }}>

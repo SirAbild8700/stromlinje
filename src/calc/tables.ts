@@ -6,6 +6,7 @@
  * De står som "ikke verificeret", indtil ejeren har tjekket dem mod sin udgave
  * af standarden. Ejerens rettelser gemmes lokalt på computeren (gælder alle projekter).
  */
+import { readDataSync, writeData } from '../userdata/io';
 import { create } from 'zustand';
 import { IZ_DATA } from './izData';
 
@@ -449,44 +450,46 @@ export interface TableState {
   values: Record<string, number[][]>;
   /** Dato for verifikation pr. tabel. */
   verified: Record<string, string>;
+  /** Hvornår hver tabel sidst blev rettet, nulstillet eller (af)verificeret – bruges ved fletning (v0.22). */
+  changed?: Record<string, string>;
 }
 
-const STORAGE_KEY = 'stromlinje.tabeller.v1';
-
-function load(): TableState {
+/** Læs tabelfilen (også det gamle format fra browserlageret). */
+export function parseTableState(text: string | null): TableState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      return { values: d.values ?? {}, verified: d.verified ?? {} };
+    if (text) {
+      const d = JSON.parse(text);
+      return { values: d.values ?? {}, verified: d.verified ?? {}, changed: d.changed ?? {} };
     }
   } catch {
-    /* ingen lagring tilgængelig */
+    /* ødelagt – start forfra */
   }
-  return { values: {}, verified: {} };
+  return { values: {}, verified: {}, changed: {} };
 }
 
-function save(s: TableState) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-  } catch {
-    /* ignorer */
-  }
-}
+export const serializeTableState = (s: TableState) =>
+  JSON.stringify({ format: 'stromlinje-tabeller', version: 1, values: s.values, verified: s.verified, changed: s.changed ?? {} });
+
+const load = (): TableState => parseTableState(readDataSync('tabelvaerdier'));
+const save = (s: TableState) => void writeData('tabelvaerdier', serializeTableState(s));
 
 interface TablesStore extends TableState {
   setValue: (tableId: string, r: number, c: number, v: number) => void;
   setVerified: (tableId: string, on: boolean) => void;
   reset: (tableId: string) => void;
+  /** Erstat alt (indlæsning, gendannelse, ny datamappe). */
+  replace: (s: TableState) => void;
 }
 
+const stamp = (s: TableState, id: string) => ({ ...s.changed, [id]: new Date().toISOString() });
+
 export const useTables = create<TablesStore>((set, get) => ({
-  ...(typeof window !== 'undefined' ? load() : { values: {}, verified: {} }),
+  ...(typeof window !== 'undefined' ? load() : { values: {}, verified: {}, changed: {} }),
   setValue: (tableId, r, c, v) => {
     const base = getTable(tableId, get());
     const values = base.values.map((row) => [...row]);
     values[r][c] = v;
-    const next = { values: { ...get().values, [tableId]: values }, verified: get().verified };
+    const next = { values: { ...get().values, [tableId]: values }, verified: get().verified, changed: stamp(get(), tableId) };
     save(next);
     set(next);
   },
@@ -494,14 +497,19 @@ export const useTables = create<TablesStore>((set, get) => ({
     const verified = { ...get().verified };
     if (on) verified[tableId] = new Date().toISOString();
     else delete verified[tableId];
-    const next = { values: get().values, verified };
+    const next = { values: get().values, verified, changed: stamp(get(), tableId) };
     save(next);
     set(next);
   },
   reset: (tableId) => {
     const values = { ...get().values };
     delete values[tableId];
-    const next = { values, verified: get().verified };
+    const next = { values, verified: get().verified, changed: stamp(get(), tableId) };
+    save(next);
+    set(next);
+  },
+  replace: (s) => {
+    const next = { values: s.values, verified: s.verified, changed: s.changed ?? {} };
     save(next);
     set(next);
   },

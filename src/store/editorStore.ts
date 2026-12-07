@@ -32,7 +32,7 @@ export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'regler' | 'tabeller';
+export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'regler' | 'tabeller' | 'data';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */

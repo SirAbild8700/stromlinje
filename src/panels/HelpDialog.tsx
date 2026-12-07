@@ -127,6 +127,11 @@ export function HelpDialog() {
                 en linje i materialelisten. En vare kan være standard for sit symbol og vises under "★ Mine varer" i symbolpaletten. Når du retter
                 en vare, følger symbolerne med; felter rettet på det enkelte symbol bliver, som de er.
               </li>
+              <li>
+                Mine data (Fil → Mine data): prisbog, katalog, tabelværdier, standardsæt og smarthome-produkter ligger i én mappe (standard
+                Dokumenter\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én
+                fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder.
+              </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
               <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
               <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>

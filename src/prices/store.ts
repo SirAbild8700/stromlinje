@@ -1,7 +1,7 @@
 /** Prisbogen i hukommelsen; gemmes på computeren kort efter hver ændring. */
 import { create } from 'zustand';
 import { produce, type Draft } from 'immer';
-import { platform } from '../platform/platform';
+import { readData, writeData } from '../userdata/io';
 import { emptyPriceBook, normEl, parsePriceBook, today, type PriceBook, type SupplierId } from './pricebook';
 
 interface PriceStore {
@@ -10,6 +10,8 @@ interface PriceStore {
   /** Gemmes lige nu / sidst gemt. */
   saving: boolean;
   load: () => Promise<void>;
+  /** Erstat prisbogen (indlæsning, gendannelse, ny datamappe) og gem. */
+  replace: (book: PriceBook) => void;
   update: (fn: (b: Draft<PriceBook>) => void) => void;
   setQuote: (el: string, supplier: SupplierId, price: number | null, name?: string) => void;
 }
@@ -21,7 +23,7 @@ function scheduleSave(get: () => PriceStore, set: (p: Partial<PriceStore>) => vo
   set({ saving: true });
   saveTimer = setTimeout(async () => {
     saveTimer = null;
-    await platform.writePricebook(JSON.stringify(get().book));
+    await writeData('prisbog', JSON.stringify(get().book));
     set({ saving: false });
   }, 400);
 }
@@ -32,8 +34,12 @@ export const usePrices = create<PriceStore>((set, get) => ({
   saving: false,
   load: async () => {
     if (get().loaded) return;
-    const text = await platform.readPricebook();
+    const text = await readData('prisbog');
     set({ book: parsePriceBook(text), loaded: true });
+  },
+  replace: (book) => {
+    set({ book, loaded: true });
+    scheduleSave(get, set);
   },
   update: (fn) => {
     set({ book: produce(get().book, fn) });
@@ -59,7 +65,7 @@ export async function flushPrices() {
   if (saveTimer) {
     clearTimeout(saveTimer);
     saveTimer = null;
-    await platform.writePricebook(JSON.stringify(usePrices.getState().book));
+    await writeData('prisbog', JSON.stringify(usePrices.getState().book));
     usePrices.setState({ saving: false });
   }
 }

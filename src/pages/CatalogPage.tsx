@@ -1,8 +1,9 @@
 /**
  * Siden Katalog (v0.18): dine egne varer med EL-nr., priser og data. Materiel hører til et symbol (og kan være et sæt
- * af dele); tavle, kabler, smarthome og føringsveje bruges via materialelisten. Kataloget gemmes på computeren.
+ * af dele); tavle, kabler, smarthome og føringsveje bruges via materialelisten. Kataloget gemmes i Mine data.
  */
 import { useMemo, useState } from 'react';
+import { DataLink } from './DataPage';
 import { DEFAULT_KITS, FACE_LABEL, MOUNT_LABEL, ROLE_LABEL, SERIES, standardKit } from '../assembly/catalog';
 import { buildMaterials } from '../calc/materials';
 import { allItems, itemKeys, KIND_LABEL, KIND_SHORT, KINDS, PROP_KEYS, PROP_LABEL, protectionLabelOf, type Catalog } from '../catalog/catalog';
@@ -93,7 +94,10 @@ export function CatalogPage() {
       <div className="page-head">
         <h2>Katalog – mine varer</h2>
         <div className="row-gap">
-          <span className="muted small">{saving ? 'Gemmer …' : `${catalog.items.length} varer · gemt på computeren`}</span>
+          <span className="muted small">
+            {saving ? 'Gemmer …' : `${catalog.items.length} varer · gemt i `}
+            {!saving && <DataLink />}
+          </span>
           <select value="" onChange={(e) => e.target.value && add(e.target.value as CatalogKind)} data-testid="catalog-new">
             <option value="">+ Ny vare …</option>
             {KINDS.map((k) => (

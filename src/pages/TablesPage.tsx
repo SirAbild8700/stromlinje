@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { DEFAULT_TABLES, getTable, isModified, useTables, type NumTable } from '../calc/tables';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge } from './common';
+import { DataLink } from './DataPage';
 import { SMART_PRODUCTS, getProduct, useSmartProducts } from '../smart/catalog';
 
 export function TablesPage() {
@@ -15,8 +16,7 @@ export function TablesPage() {
       <div className="banner">
         Værdierne er sammenholdt med DS-håndbog 183:2019 (DS/HD 60364) og BEK 1082, hvor de står der. Enkelte værdier (udløsestrømme for sikringer,
         I2 og afstande mellem fastgørelser) står ikke i standarden og skal tjekkes mod producentens data. Gå tabellerne igennem, ret dem hvor det er
-        nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes på denne computer og gælder alle
-        projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b>
+        nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes i <DataLink /> og gælder alle projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b>
       </div>
       {DEFAULT_TABLES.map((t) => (
         <TableCard key={t.id} table={getTable(t.id, state)} verifiedAt={state.verified[t.id]} modified={isModified(t.id, state)} />

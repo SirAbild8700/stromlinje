@@ -5,6 +5,18 @@ export interface FileResult {
   content: string;
 }
 
+export interface DataInfo {
+  /** Datamappen, der bruges nu. */
+  dir: string;
+  defaultDir: string;
+  isDefault: boolean;
+  /** Fx hvis den valgte mappe ikke kunne nås ved start. */
+  warning: string;
+  files: { name: string; size: number; modified: string }[];
+  /** Nyeste først. Navnet er ÅÅÅÅ-MM-DD (dagens) eller ÅÅÅÅ-MM-DD TT.MM.SS tekst (ekstra). */
+  backups: { name: string; files: string[] }[];
+}
+
 export interface StromlinjeBridge {
   openProject(): Promise<FileResult | null>;
   readProject(path: string): Promise<FileResult | null>;
@@ -22,10 +34,17 @@ export interface StromlinjeBridge {
   confirmClose(): void;
   getVersion(): Promise<string>;
   openExternal(url: string): Promise<void>;
-  readPricebook(): Promise<string | null>;
-  writePricebook(content: string): Promise<void>;
-  readCatalog(): Promise<string | null>;
-  writeCatalog(content: string): Promise<void>;
+  /** Mine data (v0.22): navngivne datafiler i datamappen. */
+  readData(name: string): Promise<string | null>;
+  readDataSync(name: string): string | null;
+  writeData(name: string, content: string): Promise<void>;
+  dataInfo(): Promise<DataInfo>;
+  openDataFolder(sub?: 'backup'): Promise<void>;
+  chooseDataFolder(): Promise<string | null>;
+  setDataFolder(dir: string | null): Promise<DataInfo>;
+  backupData(label: string): Promise<string | null>;
+  readBackup(name: string): Promise<Record<string, string> | null>;
+  openDataBundle(): Promise<{ name: string; content: string } | null>;
   openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
 }
 

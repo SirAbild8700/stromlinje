@@ -96,6 +96,8 @@ export function MenuBar() {
       },
       'sep',
       { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: () => ed.set({ showPrint: true }) },
+      'sep',
+      { label: 'Mine data (priser, katalog, backup)…', action: () => ed.set({ section: 'data' }) },
     ],
     Rediger: [
       { label: 'Fortryd', shortcut: 'Ctrl+Z', action: undo, disabled: !canUndo },

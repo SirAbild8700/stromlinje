@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { produce, type Draft } from 'immer';
 import { newId } from '../model/ids';
 import type { CatalogItem } from '../model/types';
-import { platform } from '../platform/platform';
+import { readData, writeData } from '../userdata/io';
 import { emptyCatalog, parseCatalog, type Catalog } from './catalog';
 
 interface CatalogStore {
@@ -11,6 +11,8 @@ interface CatalogStore {
   loaded: boolean;
   saving: boolean;
   load: () => Promise<void>;
+  /** Erstat kataloget (indlæsning, gendannelse, ny datamappe) og gem. */
+  replace: (catalog: Catalog) => void;
   update: (fn: (c: Draft<Catalog>) => void) => void;
   /** Tilføj en vare; giver dens id. */
   add: (item: Omit<CatalogItem, 'id'>) => string;
@@ -26,7 +28,7 @@ function scheduleSave(get: () => CatalogStore, set: (p: Partial<CatalogStore>) =
   set({ saving: true });
   saveTimer = setTimeout(async () => {
     saveTimer = null;
-    await platform.writeCatalog(JSON.stringify(get().catalog));
+    await writeData('katalog', JSON.stringify(get().catalog));
     set({ saving: false });
   }, 400);
 }
@@ -37,8 +39,12 @@ export const useCatalog = create<CatalogStore>((set, get) => ({
   saving: false,
   load: async () => {
     if (get().loaded) return;
-    const text = await platform.readCatalog();
+    const text = await readData('katalog');
     set({ catalog: parseCatalog(text), loaded: true });
+  },
+  replace: (catalog) => {
+    set({ catalog, loaded: true });
+    scheduleSave(get, set);
   },
   update: (fn) => {
     set({ catalog: produce(get().catalog, fn) });
@@ -73,7 +79,7 @@ export async function flushCatalog() {
   if (saveTimer) {
     clearTimeout(saveTimer);
     saveTimer = null;
-    await platform.writeCatalog(JSON.stringify(useCatalog.getState().catalog));
+    await writeData('katalog', JSON.stringify(useCatalog.getState().catalog));
     useCatalog.setState({ saving: false });
   }
 }

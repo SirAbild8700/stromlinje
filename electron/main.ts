@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron';
-import { promises as fs } from 'node:fs';
+import fsSync, { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
@@ -128,6 +128,7 @@ app.whenReady().then(() => {
     }
   });
   Menu.setApplicationMenu(null);
+  initDataDir();
   createWindow();
 });
 
@@ -257,37 +258,266 @@ ipcMain.handle('recovery:clear', async () => {
   await fs.rm(recoveryPath(), { force: true });
 });
 
-// Fælles prisbog i programmets datamappe. Den forrige version gemmes som backup.
-const pricebookPath = () => path.join(app.getPath('userData'), 'prisbog.json');
-ipcMain.handle('pricebook:read', async () => {
+// --- Mine data (v0.22) ------------------------------------------------------------------------------
+// Fælles data (prisbog, katalog, tabelværdier, standardsæt, smarthome-produkter) ligger som filer i én synlig
+// mappe – standard Dokumenter\Strømlinje, kan ændres. Den første ændring hver dag gemmer en kopi af alle filerne
+// i Backup\ÅÅÅÅ-MM-DD (de seneste 30 beholdes). Før indlæsning/gendannelse tages en ekstra kopi.
+const DATA_NAMES = ['prisbog', 'katalog', 'tabelvaerdier', 'standardsaet', 'smarthome'];
+const isDataName = (n: unknown): n is string => typeof n === 'string' && DATA_NAMES.includes(n);
+const KEEP_DAILY = 30;
+const KEEP_EXTRA = 10;
+
+interface AppSettings {
+  /** Valgt datamappe (tom = standard). */
+  dataDir?: string;
+  /** Prisbog/katalog er flyttet fra programmets interne mappe (før v0.22). */
+  migrated?: boolean;
+}
+const settingsPath = () => path.join(app.getPath('userData'), 'indstillinger.json');
+function readSettings(): AppSettings {
   try {
-    return await fs.readFile(pricebookPath(), 'utf8');
+    return JSON.parse(fsSync.readFileSync(settingsPath(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function writeSettings(s: AppSettings) {
+  fsSync.mkdirSync(app.getPath('userData'), { recursive: true });
+  fsSync.writeFileSync(settingsPath(), JSON.stringify(s, null, 2), 'utf8');
+}
+const defaultDataDir = () => path.join(app.getPath('documents'), 'Strømlinje');
+let dataDir = '';
+let dataWarning = '';
+const dataFile = (name: string, dir = dataDir) => path.join(dir, name + '.json');
+
+const README = [
+  'Strømlinje – mine data',
+  '',
+  'Mappen rummer de data, der bruges i alle dine projekter:',
+  '  prisbog.json        priser pr. EL-nr. og grossist',
+  '  katalog.json        dine varer (katalog)',
+  '  tabelvaerdier.json  rettede tabelværdier og verificering',
+  '  standardsaet.json   dine standardsæt (dele pr. symbol)',
+  '  smarthome.json      rettede smarthome-produkter',
+  '',
+  'Backup\\ har en kopi for hver dag, du har ændret noget (de seneste 30 dage),',
+  'og en kopi før hver indlæsning og gendannelse.',
+  '',
+  'Projekterne (.strl) gemmes der, hvor du vælger.',
+  'Ret ikke filerne i hånden – brug Fil → Mine data i Strømlinje til at eksportere, indlæse og gendanne.',
+  '',
+].join('\r\n');
+
+function prepareDir(dir: string) {
+  fsSync.mkdirSync(dir, { recursive: true });
+  const readme = path.join(dir, 'LÆS MIG.txt');
+  if (!fsSync.existsSync(readme)) fsSync.writeFileSync(readme, '﻿' + README, 'utf8');
+}
+
+/** Find datamappen ved start og flyt prisbog/katalog fra programmets interne mappe første gang. */
+function initDataDir() {
+  const s = readSettings();
+  let dir = s.dataDir || defaultDataDir();
+  try {
+    prepareDir(dir);
+  } catch (e) {
+    dataWarning = `Mappen "${dir}" kunne ikke bruges (${(e as Error).message}). Data gemmes i stedet i "${defaultDataDir()}".`;
+    dir = defaultDataDir();
+    try {
+      prepareDir(dir);
+    } catch {
+      dir = app.getPath('userData');
+    }
+  }
+  dataDir = dir;
+  if (!s.migrated) {
+    for (const n of ['prisbog', 'katalog']) {
+      const old = path.join(app.getPath('userData'), n + '.json');
+      try {
+        if (fsSync.existsSync(old) && !fsSync.existsSync(dataFile(n))) fsSync.copyFileSync(old, dataFile(n));
+      } catch {
+        /* prøv igen næste gang */
+        return;
+      }
+    }
+    try {
+      writeSettings({ ...s, migrated: true });
+    } catch {
+      /* ignorer */
+    }
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const backupRoot = (dir = dataDir) => path.join(dir, 'Backup');
+const DAILY = /^\d{4}-\d{2}-\d{2}$/;
+const EXTRA = /^\d{4}-\d{2}-\d{2} \d{2}\.\d{2}(\.\d{2})?( .*)?$/;
+
+/** Kopiér datafilerne til en backupmappe. Giver antal filer (0 = intet at gemme, mappen oprettes ikke). */
+async function copyDataTo(target: string): Promise<number> {
+  const present = DATA_NAMES.filter((n) => fsSync.existsSync(dataFile(n)));
+  if (!present.length) return 0;
+  await fs.mkdir(target, { recursive: true });
+  for (const n of present) await fs.copyFile(dataFile(n), path.join(target, n + '.json'));
+  return present.length;
+}
+
+async function pruneBackups() {
+  let names: string[] = [];
+  try {
+    names = (await fs.readdir(backupRoot(), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch {
+    return;
+  }
+  const drop = [...names.filter((n) => DAILY.test(n)).sort().reverse().slice(KEEP_DAILY), ...names.filter((n) => EXTRA.test(n)).sort().reverse().slice(KEEP_EXTRA)];
+  for (const n of drop) await fs.rm(path.join(backupRoot(), n), { recursive: true, force: true }).catch(() => {});
+}
+
+let daily: { day: string; dir: string; p: Promise<void> } | null = null;
+/** Dagens backup tages før den første ændring (alle skrivninger venter på den). */
+function dailyBackup(): Promise<void> {
+  const day = localDay();
+  if (!daily || daily.day !== day || daily.dir !== dataDir) {
+    const target = path.join(backupRoot(), day);
+    daily = {
+      day,
+      dir: dataDir,
+      p: (async () => {
+        if (fsSync.existsSync(target)) return;
+        if (await copyDataTo(target)) await pruneBackups();
+      })().catch(() => {}),
+    };
+  }
+  return daily.p;
+}
+
+/** En ekstra backup nu (fx før indlæsning). Giver mappens navn eller null, hvis der ikke er noget at gemme. */
+async function extraBackup(label: string): Promise<string | null> {
+  await dailyBackup();
+  const d = new Date();
+  const clean = String(label ?? '')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, 40);
+  let name = `${localDay(d)} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}${clean ? ' ' + clean : ''}`;
+  if (fsSync.existsSync(path.join(backupRoot(), name))) name += ' (2)';
+  const n = await copyDataTo(path.join(backupRoot(), name));
+  if (!n) return null;
+  await pruneBackups();
+  return name;
+}
+
+// Én skrivning ad gangen pr. fil
+const writeChains = new Map<string, Promise<void>>();
+function queueWrite(name: string, content: string): Promise<void> {
+  const prev = writeChains.get(name) ?? Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      await dailyBackup();
+      const p = dataFile(name);
+      const tmp = p + '.tmp';
+      await fs.writeFile(tmp, content, 'utf8');
+      await fs.rename(tmp, p);
+    });
+  writeChains.set(name, next);
+  return next;
+}
+
+async function dataInfo() {
+  const files = [];
+  for (const n of DATA_NAMES) {
+    try {
+      const st = await fs.stat(dataFile(n));
+      files.push({ name: n, size: st.size, modified: st.mtime.toISOString() });
+    } catch {
+      /* findes ikke endnu */
+    }
+  }
+  const backups = [];
+  try {
+    for (const d of await fs.readdir(backupRoot(), { withFileTypes: true })) {
+      if (!d.isDirectory() || !(DAILY.test(d.name) || EXTRA.test(d.name))) continue;
+      const inside = (await fs.readdir(path.join(backupRoot(), d.name)).catch(() => [] as string[])).filter((f) => isDataName(f.replace(/\.json$/, '')));
+      backups.push({ name: d.name, files: inside.map((f) => f.replace(/\.json$/, '')) });
+    }
+  } catch {
+    /* ingen backup endnu */
+  }
+  backups.sort((a, b) => (a.name < b.name ? 1 : -1));
+  return { dir: dataDir, defaultDir: defaultDataDir(), isDefault: path.resolve(dataDir) === path.resolve(defaultDataDir()), warning: dataWarning, files, backups };
+}
+
+ipcMain.on('userdata:read-sync', (e, name: string) => {
+  try {
+    e.returnValue = isDataName(name) ? fsSync.readFileSync(dataFile(name), 'utf8') : null;
+  } catch {
+    e.returnValue = null;
+  }
+});
+ipcMain.handle('userdata:read', async (_e, name: string) => {
+  if (!isDataName(name)) return null;
+  try {
+    return await fs.readFile(dataFile(name), 'utf8');
   } catch {
     return null;
   }
 });
-ipcMain.handle('pricebook:write', async (_e, content: string) => {
-  const p = pricebookPath();
-  const tmp = p + '.tmp';
-  await fs.writeFile(tmp, content, 'utf8');
-  await fs.copyFile(p, p.replace(/\.json$/, '.backup.json')).catch(() => {});
-  await fs.rename(tmp, p);
+ipcMain.handle('userdata:write', async (_e, name: string, content: string) => {
+  if (!isDataName(name) || typeof content !== 'string') throw new Error('Ukendt datafil');
+  await queueWrite(name, content);
 });
-// Varekatalog (v0.18) – samme mappe og samme backup som prisbogen.
-const catalogPath = () => path.join(app.getPath('userData'), 'katalog.json');
-ipcMain.handle('catalog:read', async () => {
-  try {
-    return await fs.readFile(catalogPath(), 'utf8');
-  } catch {
-    return null;
+ipcMain.handle('userdata:info', () => dataInfo());
+ipcMain.handle('userdata:open-folder', async (_e, sub?: string) => {
+  const target = sub === 'backup' ? backupRoot() : dataDir;
+  await fs.mkdir(target, { recursive: true }).catch(() => {});
+  await shell.openPath(target);
+});
+ipcMain.handle('userdata:choose-folder', async () => {
+  const r = await dialog.showOpenDialog(mainWindow!, {
+    title: 'Vælg mappe til Mine data',
+    defaultPath: dataDir,
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+});
+ipcMain.handle('userdata:set-folder', async (_e, dir: string | null) => {
+  await Promise.all([...writeChains.values()].map((p) => p.catch(() => {})));
+  const target = dir ? path.resolve(dir) : defaultDataDir();
+  prepareDir(target);
+  dataDir = target;
+  dataWarning = '';
+  daily = null;
+  writeSettings({ ...readSettings(), dataDir: dir ? target : undefined });
+  return dataInfo();
+});
+ipcMain.handle('userdata:backup', (_e, label: string) => extraBackup(label));
+ipcMain.handle('userdata:read-backup', async (_e, name: string) => {
+  if (typeof name !== 'string' || !(DAILY.test(name) || EXTRA.test(name))) return null;
+  const out: Record<string, string> = {};
+  for (const n of DATA_NAMES) {
+    try {
+      out[n] = await fs.readFile(path.join(backupRoot(), name, n + '.json'), 'utf8');
+    } catch {
+      /* ikke med i denne backup */
+    }
   }
+  return out;
 });
-ipcMain.handle('catalog:write', async (_e, content: string) => {
-  const p = catalogPath();
-  const tmp = p + '.tmp';
-  await fs.writeFile(tmp, content, 'utf8');
-  await fs.copyFile(p, p.replace(/\.json$/, '.backup.json')).catch(() => {});
-  await fs.rename(tmp, p);
+ipcMain.handle('userdata:open-bundle', async () => {
+  const r = await dialog.showOpenDialog(mainWindow!, {
+    title: 'Indlæs data',
+    defaultPath: dataDir,
+    filters: [
+      { name: 'Strømlinje-data (JSON)', extensions: ['json'] },
+      { name: 'Alle filer', extensions: ['*'] },
+    ],
+    properties: ['openFile'],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  return { name: path.basename(f), content: await fs.readFile(f, 'utf8') };
 });
 ipcMain.handle('data:open', async () => {
   const r = await dialog.showOpenDialog(mainWindow!, {

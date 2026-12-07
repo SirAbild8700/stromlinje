@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DataLink } from './DataPage';
 import { buildMaterials } from '../calc/materials';
 import { NumberInput, TextInput } from '../panels/fields';
 import { platform } from '../platform/platform';
@@ -90,7 +91,7 @@ export function PricesPage() {
         </div>
       </div>
       <p className="muted small">
-        Prisbogen er fælles for alle projekter og gemmes på computeren. Priserne er nettopriser ekskl. moms. Importér en prisliste, favoritliste eller
+        Prisbogen er fælles for alle projekter og gemmes i <DataLink />. Priserne er nettopriser ekskl. moms. Importér en prisliste, favoritliste eller
         ordrehistorik, som du har hentet fra grossistens webshop (CSV eller Excel), eller skriv priserne ind herunder eller direkte i materialelisten.
       </p>
 

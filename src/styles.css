@@ -2512,3 +2512,35 @@ button.link.basis-link:hover {
 .plan-sides-table input {
   width: 100%;
 }
+
+/* Mine data (v0.22) */
+.ok-banner {
+  background: #eef8f0;
+  border-color: #b9dfc2;
+}
+.data-path {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  background: #f6f7f9;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 4px 0 8px;
+  word-break: break-all;
+}
+.data-page .card .btn-row {
+  flex-wrap: wrap;
+}
+.restore-box {
+  display: grid;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.restore-box label.check {
+  justify-content: flex-start;
+}
+.restore-box input[type='checkbox'] {
+  width: auto;
+  flex: none;
+  margin: 0;
+}

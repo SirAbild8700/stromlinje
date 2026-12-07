@@ -7,8 +7,6 @@ import type { FileResult } from './bridge';
 export const isElectron = typeof window !== 'undefined' && !!window.stromlinje;
 
 const RECOVERY_KEY = 'stromlinje.recovery';
-const PRICEBOOK_KEY = 'stromlinje.prisbog.v1';
-const CATALOG_KEY = 'stromlinje.katalog.v1';
 
 function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -27,7 +25,9 @@ function download(name: string, content: string, type = 'application/json') {
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
@@ -116,44 +116,6 @@ export const platform = {
     return window.stromlinje ? window.stromlinje.getVersion() : 'udvikling';
   },
 
-  /** Den fælles prisbog (fil i programmets datamappe; i browser: localStorage). */
-  async readPricebook(): Promise<string | null> {
-    if (window.stromlinje) return window.stromlinje.readPricebook();
-    try {
-      return localStorage.getItem(PRICEBOOK_KEY);
-    } catch {
-      return null;
-    }
-  },
-
-  async writePricebook(content: string): Promise<void> {
-    if (window.stromlinje) return window.stromlinje.writePricebook(content);
-    try {
-      localStorage.setItem(PRICEBOOK_KEY, content);
-    } catch {
-      /* fuld eller blokeret */
-    }
-  },
-
-  /** Varekataloget (fil i programmets datamappe; i browser: localStorage). */
-  async readCatalog(): Promise<string | null> {
-    if (window.stromlinje?.readCatalog) return window.stromlinje.readCatalog();
-    try {
-      return localStorage.getItem(CATALOG_KEY);
-    } catch {
-      return null;
-    }
-  },
-
-  async writeCatalog(content: string): Promise<void> {
-    if (window.stromlinje?.writeCatalog) return window.stromlinje.writeCatalog(content);
-    try {
-      localStorage.setItem(CATALOG_KEY, content);
-    } catch {
-      /* fuld eller blokeret */
-    }
-  },
-
   /** Vælg en prisfil (CSV/Excel). */
   async openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null> {
     if (window.stromlinje) return window.stromlinje.openDataFile();
@@ -161,6 +123,14 @@ export const platform = {
     if (!f) return null;
     const ext = (f.name.split('.').pop() ?? '').toLowerCase();
     return { name: f.name, ext, data: new Uint8Array(await f.arrayBuffer()) };
+  },
+
+  /** Vælg en fil med data (eksport fra "Mine data" eller en enkelt datafil). */
+  async openDataBundle(): Promise<{ name: string; content: string } | null> {
+    if (window.stromlinje?.openDataBundle) return window.stromlinje.openDataBundle();
+    const f = await pickFile('.json');
+    if (!f) return null;
+    return { name: f.name, content: await f.text() };
   },
 
   async openExternal(url: string) {

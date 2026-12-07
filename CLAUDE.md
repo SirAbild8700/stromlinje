@@ -71,6 +71,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
 - **Samlede komponenter** (besluttet dec. 2026, v0.19): indsatser med funktion har egne klemmer i ét symbol; begge tegn samlet på tegningen; oprettes under Komponenter, med "Saml til ét symbol" og fra kataloget; automatisk lus (kan rettes); fælles rammer med flere symboler beholdes.
 - **Vinkellås** (besluttet dec. 2026, v0.20): vægge, kabler, rum (hjørner) og mål låses til vandret/lodret fra start (altid slået til ved start, F8 slår fra); Shift = 15°-trin; præcis vinkel tastes (`3,6m<30`, `<30`).
 - **Rum i fri hånd og vægtype pr. side** (besluttet dec. 2026, v0.21): fri rum tegnes med indvendige mål (både Rum → Hjørner → "Lav vægge udenom" og væg-værktøjet "Indvendige mål"); vægtype pr. side i rumplanen (dialog, tabel og klik på væggen); fri rum op ad planen flyttes med, når planen ændres.
+- **Mine data** (besluttet dec. 2026, v0.22): alle fælles data (prisbog, katalog, tabelværdier, standardsæt, smarthome) som filer i én synlig mappe, standard Dokumenter\Strømlinje (kan skiftes). Daglig backup ved første ændring, 30 dage. Eksport til én fil; indlæsning fletter (det nyeste vinder, backup først). Projekterne (.strl) gemmes for sig.
 - Ingen kopiering af eltegn.dk's kode, grafik eller navn.
 
 ## Kommandoer
@@ -121,7 +122,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Plane lofter først; skrå lofter/tagetage kommer senere. Saddeltag med gitterspær over et fladt loft findes (v0.12).
 - `src/calc/`: fase 2.
   - `tables.ts`: tabelværdier fra DS/HD 60364-5-52/4-41.
-    - Rettelser og "verificeret"-status gemmes i localStorage (`stromlinje.tabeller.v1`) og gælder alle projekter.
+    - Rettelser og "verificeret"-status gemmes i Mine data (`tabelvaerdier.json`, med `changed` pr. tabel til fletning) og gælder alle projekter.
     - Værdierne er indtastet efter bedste viden og er IKKE verificeret, før ejeren markerer dem.
   - `dimension.ts`: beregning pr. gruppe (Ib, Iz, spændingsfald via korteste vej fra tavle, Zs/Ik/Ia) og checks med henvisninger.
     - Ib af typisk effekt (`typicalPowerW`: angivet eller maks. × tabel 'typisk-effekt', `TYPICAL_ROW`), `ibMax` af maks. effekt. `phaseCurrent`: strøm pr. fase (3-faset /3, 2-faset /2).
@@ -146,7 +147,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - Shelly Plus Uni og i4 DC er `lowVoltage`-produkter (værter: styring, sensor-*, dåse). Sensor som indgang på en 230 V-Shelly giver fejl.
 - `src/prices/`: fase 4 (v0.8).
   - `pricebook.ts`: PriceBook (items pr. EL-nr. med quotes pr. grossist 'lm'|'solar'|'dahl', dato), `normEl`, `parsePrice` (dansk/engelsk), `priceFor` (låst eller billigste), `applyImport`, `searchItems`, link-skabeloner med {elnr}.
-  - `store.ts` (`usePrices`): indlæses ved start, gemmes 400 ms efter ændring via `platform.writePricebook` (Electron: userData/prisbog.json + prisbog.backup.json; browser: localStorage). `flushPrices` ved lukning.
+  - `store.ts` (`usePrices`): indlæses ved start, gemmes 400 ms efter ændring via `userdata/io.writeData('prisbog')` (Mine data). `flushPrices` ved lukning, `replace` ved indlæsning/gendannelse.
   - `importFile.ts`: CSV (separator- og tegnsæt-gæt) og .xlsx (fflate + regex-XML), `guessHeaderRow`, `guessMapping`, `rowsFromTable`. Kolonnevalg huskes pr. grossist (`book.mappings`).
   - `pricing.ts`: pris pr. materialelinje og totaler. Låst grossist i `materials.overrides[key].supplier` / `ExtraMaterial.supplier`. Linjer uden EL-nr.: `price` på override/extra.
   - Varelinks/EAN: `PriceItem.links/ean` (med EL-nr.) eller `override.links/ean` (uden). `openTarget` vælger gemt link → EL-nr. → EAN → betegnelse; `parsePastedRefs` finder link (grossist ud fra domæne), EAN og EL-nr./LM-nr. i indsat tekst.
@@ -159,7 +160,7 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - `BoardSvg.tsx` tegner tavlen (skærm og udskrift); siden er `pages/BoardDesignPage.tsx` med egen fortryd-genvej.
   - 3D (v0.10): `WireRoute.seg` giver dybde pr. stykke ('front' | 'back' | 'duct' | 'over'); stilen 'bag' lægger lodrette stykker, der krydser en skinne, bag skinnen. `boardDepths` (bagplade, `railStandoffMm`, komponenter, klemmer), `wire3d` laver 3D-punkter med dybdespring. `Board3D.ts` (three.js, mm, lazy via `BoardView3D.tsx`) bygger scenen; `window.__strlBoard3d.stats` i tests.
 - `src/assembly/`: komponenternes dele (v0.11). `Device.assembly` (DeviceAssembly: series, parts med role/name/elNumber/qty/modules/face/mount/positions, evt. `combo`).
-  - `catalog.ts`: SERIES, labels, `DEFAULT_KITS` pr. symbol-id (`hasAssembly`), ejerens standardsæt i localStorage `stromlinje.standardsaet.v1` (`useKits`), `standardKit` (kopi). Placering giver standardsæt (controller.devicePlacement).
+  - `catalog.ts`: SERIES, labels, `DEFAULT_KITS` pr. symbol-id (`hasAssembly`), ejerens standardsæt i Mine data `standardsaet.json` (`useKits`: kits + changed; `parseKits` læser også det gamle format), `standardKit` (kopi). Placering giver standardsæt (controller.devicePlacement).
   - `front.ts`: `frontLayout` med mål fra tabellen 'komponent-maal' (AD-indeks). Dansk standard: modulerne sidder under hinanden inden for en plads (`DeviceAssembly.insertDir` 'lodret' standard | 'vandret'); flere pladser (dåser) ved siden af eller under hinanden (`arrange`). `AssemblyPart.column` = plads.
   - `combine`: forskellig højde (≥ 40 mm) → én plads med alle moduler ("Ramme 2 modul"); samme højde → én plads pr. komponent, ledig plads lukkes med blindafdækning. Rækkefølge efter montagehøjde (angivet eller symbolets standard). "+ Symbol i samme ramme" i AssemblySection opretter et nyt symbol og samler.
   - `check.ts`: `assemblyIssues` (fejl/advarsel/info), `sheetAssemblyIssues` (2D-mærke, 3D-rød), `combine`/`splitCombo`/`repairCombos`. Kombination: lederen (index 0, længst til venstre set forfra eller øverst) har ramme+underlag; `combo.count` afslører slettede medlemmer. `ops.deleteItems`/`pasteItems` kalder `repairCombos`.
@@ -193,16 +194,22 @@ Privat Windows-program (Electron + React + TypeScript) til el-tegninger. Ejeren 
   - UI: `panels/FilterPanel.tsx` (`FilterBanner`, `FilterPanel`, `FilterButton` i statuslinjen); `commands.showOnDrawing(refs, patch)` (sæt filter, skift ark, markér, zoom), `selectFiltered`, `clearFilter`, `showAllOfType` ("Find alle" i Egenskaber). Materialelisten: "⌖ Vis" og klikbart grundlag.
 - `src/catalog/`: varekatalog (v0.18). `CatalogItem` i types.ts (kind materiel/tavle/kabel/smart/foering/andet, EL-nr., EAN, enhed, pris uden EL-nr., grossist, favorit, `matchKeys`, materiel: `symbolId`/`props` (CatalogPropKey)/`mountingHeightMm`/`parts`+`series`, kabel: `cable`, tavle: `protection`, smart: `smartProductId`).
   - `catalog.ts`: `Catalog` (items + `standard` pr. symbol-id), `parseCatalog`, `itemKeys` (matchKeys + afledte: `cableKey`, `protectionKeys`, 'smart:<id>'), `itemForKey`, `resolveItem`/`allItems` (kataloget, ellers `Project.catalogCopy`), `applyProduct` (sæt → `Device.assembly`; én vare → props.elNumber/productName, på stik/afbrydere `assembly.complete` med én indsats; i en fælles ramme kun indsatser/tangenter), `productValue`, `syncDevice` (opdager rettelser i hånden ved at sammenligne med forrige version → `Device.catalogLocal`), `linkDevice`, `syncCatalogDevices`, `itemFromDevice`, `kindForKey`, `usedItems`, `cableChoices`, `groupProtectionKey`/`applyProtection`.
-  - `store.ts` (`useCatalog`, `currentCatalog`, `flushCatalog`): platform.readCatalog/writeCatalog (Electron: userData/katalog.json + backup; browser: localStorage `stromlinje.katalog.v1`).
+  - `store.ts` (`useCatalog`, `currentCatalog`, `flushCatalog`): `userdata/io` readData/writeData('katalog') (Mine data); `replace` ved indlæsning/gendannelse.
   - Synk: `projectStore.mutate`/`mutateTransient` kører `syncCatalogDevices(d, forrige, katalog)` før tag/inventar; `wire.ts` (`installCatalogSync`, `syncProjectToCatalog`) opdaterer projektet via `syncExternal` (uden fortryd), når kataloget ændres og ved åbning. Gem: `catalogCopy` = `usedItems`.
   - Materialer: `buildMaterials(..., C)` sætter navn/EL-nr./grossist/pris/links fra varen via nøglen (projektets overrides vinder); `MaterialLine.catalogId` (nøgle, symbolernes vare eller EL-nr.). Dele fra symboler uden `hasAssembly` (sæt) kommer også med.
   - UI: `pages/CatalogPage.tsx` (sektion 'katalog', `editorStore.catalogItemId`), `panels/CatalogSection.tsx` (Egenskaber), "Mine varer" i `SymbolPalette` (favoritter; `editorStore.activeCatalogId` → `controller.devicePlacement` bruger varen, ellers standardvaren), ★ kabler i ToolOptions/egenskaber, "Vare fra kataloget" i GroupsPanel, ☆/★ i MaterialsPage (`actions.saveLineToCatalog`).
 - `src/smart/`: smarthome.
-  - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i localStorage `stromlinje.smartprodukter.v1`.
+  - `catalog.ts`: produkter med vejledende mærkedata. Ejerens rettelser ligger i Mine data `smarthome.json` (overrides, verified, changed).
   - `check.ts`: belastning pr. kanal. `links.ts`: forbindelser (vært → last/indgang).
   - Moduler gemmes i `Device.smart`.
   - Valg på tegningen sker via `editorStore.smartPick` (controller.smartPickClick).
   - `ops.deleteItems`/`pasteItems` holder forbindelserne i orden.
+- `src/userdata/`: Mine data (v0.22).
+  - Electron (`electron/main.ts`, IPC `userdata:*`): datamappe i `indstillinger.json` i userData (`dataDir`, tom = Dokumenter\Strømlinje; `migrated` = prisbog/katalog kopieret fra userData én gang). Filer `<navn>.json` (prisbog, katalog, tabelvaerdier, standardsaet, smarthome) skrives tmp+rename, én ad gangen pr. fil. Før første skrivning pr. dag: `Backup/ÅÅÅÅ-MM-DD` (30 beholdes); ekstra `Backup/ÅÅÅÅ-MM-DD TT.MM.SS <tekst>` (10 beholdes). `LÆS MIG.txt` i mappen.
+  - `io.ts`: `readDataSync` (preload `sendSync`, bruges ved start af tabeller/standardsæt/smarthome), `readData`, `writeData` (fejl → `onWriteError`), `flushWrites`, `hasDataFolder`. Browser: localStorage under de gamle nøgler (`LEGACY_KEY`). I Electron flyttes gamle localStorage-data til filen første gang (nøglen omdøbes til `.flyttet`).
+  - `merge.ts` (ren): `DataSet`, `makeBundle` (format 'stromlinje-data'), `parseDataFile` (eksport eller enkelt datafil), `mergePriceBooks` (nyeste prisdato pr. grossist), `mergeCatalogs` (`updatedAt`; samme navn+EL-nr. med andet id springes over), `mergeTables`/`mergeKits`/`mergeSmart` (tidsstempel `changed` pr. id), `describeData`, `statsText`.
+  - `actions.ts`: `currentDataSet`, `applyDataSet` (stores' `replace` + flush), `flushAllData` (ved lukning), `exportData`, `importData` (vis flet-oversigt → backup → flet), `restoreBackup` (valgte filer), `changeDataFolder` (tom mappe: flyt med; har data: flet eller brug mappens), `useDataInfo`. Testadgang: `window.__strl.userdata`.
+  - Side: `pages/DataPage.tsx` (section 'data', Fil → Mine data; `DataLink` på Priser/Katalog/Tabelværdier).
 - `src/pages/`: Tavle, Materialeliste, Regeltjek og Tabelværdier (`editorStore.section`). Tegnegenveje er slået fra uden for tegnesiden.
 - Udskrift: `printDocument()` (dokumentsider, der flyder over flere sider) og arkudskrift. I Electron sættes vinduets baggrund hvid under printToPDF (ellers bliver margener grå).
 - `src/panels/`: brugerfladen. `src/print/`: sidelayout og PDF via `webContents.printToPDF`.

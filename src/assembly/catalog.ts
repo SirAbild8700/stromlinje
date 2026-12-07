@@ -2,6 +2,7 @@
  * Komponenters opbygning: indsats, tangent, ramme og underlag – og standardsæt pr. symbol.
  * Navne og mål er vejledende; ejerens standardsæt gemmes på computeren (gælder alle projekter).
  */
+import { readDataSync, writeData } from '../userdata/io';
 import { create } from 'zustand';
 import type { AssemblyPart, AssemblyRole, DeviceAssembly, InsertFace, MountKind, SeriesId } from '../model/types';
 
@@ -91,44 +92,60 @@ export const hasAssembly = (symbolId: string) => symbolId in DEFAULT_KITS;
 
 // --- Ejerens standardsæt -------------------------------------------------------------
 
-const STORAGE_KEY = 'stromlinje.standardsaet.v1';
-
-function load(): Record<string, DeviceAssembly> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    /* ingen lagring */
-  }
-  return {};
+export interface KitState {
+  kits: Record<string, DeviceAssembly>;
+  /** Hvornår hvert standardsæt sidst blev gemt/nulstillet – bruges ved fletning (v0.22). */
+  changed: Record<string, string>;
 }
 
-interface KitStore {
-  kits: Record<string, DeviceAssembly>;
+/** Læs filen med standardsæt (også det gamle format, hvor sættene lå direkte i roden). */
+export function parseKits(text: string | null): KitState {
+  try {
+    if (text) {
+      const d = JSON.parse(text);
+      if (d && typeof d === 'object') {
+        if (d.format === 'stromlinje-standardsaet' || d.kits) return { kits: d.kits ?? {}, changed: d.changed ?? {} };
+        return { kits: d, changed: {} };
+      }
+    }
+  } catch {
+    /* ødelagt – start forfra */
+  }
+  return { kits: {}, changed: {} };
+}
+
+export const serializeKits = (s: KitState) => JSON.stringify({ format: 'stromlinje-standardsaet', version: 1, kits: s.kits, changed: s.changed });
+
+interface KitStore extends KitState {
   save: (symbolId: string, a: DeviceAssembly) => void;
   reset: (symbolId: string) => void;
+  replace: (s: KitState) => void;
+}
+
+function persist(s: KitState) {
+  void writeData('standardsaet', serializeKits(s));
 }
 
 export const useKits = create<KitStore>((set, get) => ({
-  kits: typeof window !== 'undefined' ? load() : {},
+  ...(typeof window !== 'undefined' ? parseKits(readDataSync('standardsaet')) : { kits: {}, changed: {} }),
   save: (symbolId, a) => {
-    const kits = { ...get().kits, [symbolId]: { series: a.series, parts: a.parts.map((p) => ({ ...p })) } };
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(kits));
-    } catch {
-      /* ignorer */
-    }
-    set({ kits });
+    const next = {
+      kits: { ...get().kits, [symbolId]: { series: a.series, parts: a.parts.map((p) => ({ ...p })) } },
+      changed: { ...get().changed, [symbolId]: new Date().toISOString() },
+    };
+    persist(next);
+    set(next);
   },
   reset: (symbolId) => {
     const kits = { ...get().kits };
     delete kits[symbolId];
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(kits));
-    } catch {
-      /* ignorer */
-    }
-    set({ kits });
+    const next = { kits, changed: { ...get().changed, [symbolId]: new Date().toISOString() } };
+    persist(next);
+    set(next);
+  },
+  replace: (s) => {
+    persist(s);
+    set({ kits: s.kits, changed: s.changed });
   },
 }));
 
