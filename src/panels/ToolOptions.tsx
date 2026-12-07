@@ -9,6 +9,7 @@ import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { NumberInput } from './fields';
 import { cableChoices } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
+import { AutoHelp } from '../help/HelpTip';
 
 export function ToolOptions() {
   const tool = useEditor((s) => s.tool);
@@ -109,6 +110,7 @@ export function ToolOptions() {
               Indvendige mål
             </button>
           </span>
+          <AutoHelp k="værktøj:Indvendige mål" />
           <label className="opt">
             <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
           </label>
@@ -136,6 +138,7 @@ export function ToolOptions() {
           {ed.roomMode === 'hjørner' && (
             <label className="opt" title="Hjørnerne er rummets indvendige mål; væggene lægges udenom. Vægge, der allerede står langs en side (fx fra rumplanen), genbruges.">
               <input type="checkbox" checked={roomWalls} onChange={(e) => set({ roomWalls: e.target.checked })} data-testid="room-walls" /> Lav vægge udenom
+              <AutoHelp k="værktøj:Lav vægge udenom" />
             </label>
           )}
           {ed.roomMode === 'hjørner' && roomWalls && (

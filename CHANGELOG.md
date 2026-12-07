@@ -1,5 +1,20 @@
 # Ændringer
 
+## 0.25.0 – søgning, forklaringer ved felterne og "Hvad er nyt"
+
+- **Søg efter alt med Ctrl+K** eller feltet **"Søg … Ctrl+K"** øverst til højre. Et søgevindue åbner midt foroven; skriv, vælg med piletasterne og tryk Enter.
+  - Finder **kommandoer og menupunkter** (fx "udskriv", "mine data"), **sider og underfaner** (Gruppeskema, Regeltjek, Varer …), **værktøjer** og **visninger** (gitter, vinkellås, 3D-valg, lag).
+  - **Symboler** vælges til placering, og **Mine varer** kan sættes ind eller åbnes i kataloget.
+  - **Ting i projektet:** ark, rum, grupper ("gruppe 3" eller "gr 3" viser gruppens symboler og kabler på tegningen) og symboler med betegnelse (fx "S12" eller "Hovedtavle") – de markeres, og der zoomes ind. "Find alle: <symbol>" markerer alle af slagsen.
+  - **Regler, tabeller og hjælp:** en regel åbner Kontrol med reglen foldet ud, en tabel åbner Fil → Tabelværdier ved tabellen, og et hjælpeemne åbner hjælpen ved emnet. Forklaringer på felter vises direkte under listen.
+  - Der søges uden at skelne mellem store og små bogstaver, og "oe", "ae" og "aa" finder ø, æ og å (så "koekken" finder "Køkken"). Ord i forklaringerne findes også, fx "spændingsfald" eller "Zs".
+  - Uden søgeord vises dine seneste valg og et par forslag.
+- **Forklaring ved felterne:** et lille **?** ved felter, afsnit og nogle knapper i Egenskaber, Grupper, Projekt, Rumplan, tag, inventar, lavvolt, smarthome, Mine varer, Gruppeskema, Tavledesign og Regeltjek. Hold musen over (eller tab hen til det) for en kort forklaring; et klik låser den, til du klikker et andet sted eller trykker Esc.
+  - Samme felt kan betyde noget forskelligt forskellige steder (fx "Type" på et kabel og på inventar) – forklaringen passer til stedet.
+  - Forklaringerne er skrevet med egne ord og henviser til afsnit; standardteksten er ikke kopieret ind.
+  - Hjælpevinduet (F1) er som før.
+- **Hvad er nyt:** efter en opdatering står der kort nederst i statuslinjen "Opdateret til 0.25 – se hvad der er nyt". Klik for at se ændringerne; beskeden forsvinder af sig selv. Alle udgaver kan altid ses under **Hjælp → Hvad er nyt**.
+
 ## 0.24.0 – fire hovedfaner, Egenskaber i faner og et panel, der kan trækkes og skjules
 
 - **Fire hovedfaner efter arbejdsgangen:** **Tegning** · **Tavle** · **Kontrol** · **Indkøb**. Under hver ligger underfaner:

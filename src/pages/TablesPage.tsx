@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useEditor } from '../store/editorStore';
 import { DEFAULT_TABLES, getTable, isModified, useTables, type NumTable } from '../calc/tables';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge } from './common';
 import { DataLink } from './DataPage';
 import { SMART_PRODUCTS, getProduct, useSmartProducts } from '../smart/catalog';
+import { AutoHelp } from '../help/HelpTip';
 
 export function TablesPage() {
   const state = useTables();
@@ -16,7 +18,7 @@ export function TablesPage() {
       <div className="banner">
         Værdierne er sammenholdt med DS-håndbog 183:2019 (DS/HD 60364) og BEK 1082, hvor de står der. Enkelte værdier (udløsestrømme for sikringer,
         I2 og afstande mellem fastgørelser) står ikke i standarden og skal tjekkes mod producentens data. Gå tabellerne igennem, ret dem hvor det er
-        nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes i <DataLink /> og gælder alle projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b>
+        nødvendigt, og markér hver tabel som verificeret. Rettelserne gemmes i <DataLink /> og gælder alle projekter. <b>{verifiedCount} af {DEFAULT_TABLES.length} tabeller er verificeret.</b> <AutoHelp k="knap:Verificér" />
       </div>
       {DEFAULT_TABLES.map((t) => (
         <TableCard key={t.id} table={getTable(t.id, state)} verifiedAt={state.verified[t.id]} modified={isModified(t.id, state)} />
@@ -94,8 +96,18 @@ function SmartProductsCard() {
 function TableCard({ table: t, verifiedAt, modified }: { table: NumTable; verifiedAt?: string; modified: boolean }) {
   const { setValue, setVerified, reset } = useTables();
   const [open, setOpen] = useState(!verifiedAt);
+  const focused = useEditor((s) => s.focusTarget?.kind === 'table' && s.focusTarget.id === t.id);
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    // Valgt i søgningen: fold ud og rul hen til tabellen.
+    setOpen(true);
+    requestAnimationFrame(() => cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    const tm = setTimeout(() => useEditor.getState().set({ focusTarget: null }), 2500);
+    return () => clearTimeout(tm);
+  }, [focused]);
   return (
-    <section className="card">
+    <section ref={cardRef} className={'card' + (focused ? ' search-focus' : '')} data-table={t.id}>
       <div className="section-head">
         <div>
           <h3>{t.title}</h3>

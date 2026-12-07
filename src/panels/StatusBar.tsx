@@ -3,6 +3,7 @@ import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SheetTabs } from './SheetTabs';
 import { FilterButton } from './FilterPanel';
+import { WhatsNewNotice } from './WhatsNewDialog';
 
 export function StatusBar() {
   const cursor = useEditor((s) => s.cursorWorld);
@@ -24,6 +25,7 @@ export function StatusBar() {
       <div className="status-msg" title={msg ?? ''}>
         {msg}
       </div>
+      <WhatsNewNotice />
       <div className="status-right">
         <button className={'toggle' + (snapGrid ? ' on' : '')} onClick={() => set({ snapGrid: !snapGrid })} title="Snap til gitter (F9)">
           Gitter

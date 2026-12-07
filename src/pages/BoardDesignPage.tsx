@@ -14,6 +14,7 @@ import { printDocument } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge } from './common';
+import { AutoHelp } from '../help/HelpTip';
 
 const STYLES: { value: BoardWireStyle; label: string }[] = [
   { value: 'bundt', label: 'Vinkelrette bundter' },
@@ -364,6 +365,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
           <button onClick={suggest} data-testid="board-suggest">
             Foreslå ledninger
           </button>
+          <AutoHelp k="knap:Foreslå ledninger" />
           {board.wires.length > 0 && (
             <button
               onClick={async () => {

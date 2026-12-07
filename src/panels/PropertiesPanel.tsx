@@ -52,6 +52,7 @@ import { CableDiameterField, CableRouteSection, useDefaultSpacing } from './Cabl
 import { hasAssembly, standardKit } from '../assembly/catalog';
 import { assemblyIssues, combine, comboMembers, repairCombos } from '../assembly/check';
 import { LowVoltageCableSection, LowVoltageDeviceSection } from './LowVoltageSection';
+import { AutoHelp, HelpScope } from '../help/HelpTip';
 
 type Coll = 'walls' | 'openings' | 'rooms' | 'devices' | 'cables' | 'texts' | 'dimensions' | 'furniture';
 const COLL: Record<ItemKind, Coll> = {
@@ -107,7 +108,12 @@ export function PropertiesPanel() {
   const sheet = useSheet();
   const selection = useEditor((s) => s.selection);
   if (!sheet) return null;
-  if (selection.length === 0) return <SheetProperties sheet={sheet} />;
+  if (selection.length === 0)
+    return (
+      <HelpScope place="ark">
+        <SheetProperties sheet={sheet} />
+      </HelpScope>
+    );
   const kinds = new Set(selection.map((r) => r.kind));
   const ids = selection.map((r) => r.id);
   if (kinds.size > 1) return <MixedProperties sheet={sheet} />;
@@ -124,14 +130,38 @@ export function PropertiesPanel() {
           Slet
         </button>
       </div>
-      {kind === 'device' && <DeviceProps items={items as Device[]} sheet={sheet} />}
-      {kind === 'cable' && <CableProps items={items as Cable[]} sheet={sheet} />}
-      {kind === 'wall' && <WallProps items={items as Wall[]} sheet={sheet} />}
-      {kind === 'opening' && <OpeningProps items={items as Opening[]} sheet={sheet} />}
-      {kind === 'room' && <RoomProps items={items as Room[]} sheet={sheet} />}
+      {kind === 'device' && (
+        <HelpScope place="symbol">
+          <DeviceProps items={items as Device[]} sheet={sheet} />
+        </HelpScope>
+      )}
+      {kind === 'cable' && (
+        <HelpScope place="kabel">
+          <CableProps items={items as Cable[]} sheet={sheet} />
+        </HelpScope>
+      )}
+      {kind === 'wall' && (
+        <HelpScope place="væg">
+          <WallProps items={items as Wall[]} sheet={sheet} />
+        </HelpScope>
+      )}
+      {kind === 'opening' && (
+        <HelpScope place="åbning">
+          <OpeningProps items={items as Opening[]} sheet={sheet} />
+        </HelpScope>
+      )}
+      {kind === 'room' && (
+        <HelpScope place="rum">
+          <RoomProps items={items as Room[]} sheet={sheet} />
+        </HelpScope>
+      )}
       {kind === 'text' && <TextProps items={items as TextNote[]} />}
       {kind === 'dimension' && <DimensionProps items={items as Dimension[]} />}
-      {kind === 'furniture' && <FurnitureProps items={items as FurnitureRun[]} sheet={sheet} />}
+      {kind === 'furniture' && (
+        <HelpScope place="inventar">
+          <FurnitureProps items={items as FurnitureRun[]} sheet={sheet} />
+        </HelpScope>
+      )}
     </div>
   );
 }
@@ -226,6 +256,7 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           <button className="link small find-all" onClick={() => showAllOfType('device', sym.id)} title={`Markér alle "${sym.name}" og nedton resten af tegningen`} data-testid="find-all-symbols">
             Find alle
           </button>
+          <AutoHelp k="knap:Find alle" />
         </div>
       )}
       <div className="props-tabs" role="tablist" data-testid="props-tabs">
@@ -371,7 +402,11 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           )}
           <DeviceRoofSection items={items} sheet={sheet} />
           <DeviceFurnitureSection items={items} sheet={sheet} />
-          {lowVoltage && <LowVoltageDeviceSection items={items} sheet={sheet} />}
+          {lowVoltage && (
+            <HelpScope place="lavvolt">
+              <LowVoltageDeviceSection items={items} sheet={sheet} />
+            </HelpScope>
+          )}
           <Field label="Noter">
             <TextInput value={common(items, (d) => d.props.notes) ?? ''} onChange={(v) => upProp('notes', v || undefined)} multiline />
           </Field>
@@ -394,7 +429,11 @@ function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
           )}
         </>
       )}
-      {tab === 'smart' && one && <SmartSection device={one} sheet={sheet} />}
+      {tab === 'smart' && one && (
+        <HelpScope place="smart">
+          <SmartSection device={one} sheet={sheet} />
+        </HelpScope>
+      )}
       {tab === 'vare' && (
         <>
           <CatalogSection items={items} />
@@ -477,7 +516,11 @@ function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
           <GroupSelect value={common(items, (c) => c.groupId) ?? undefined} onChange={(g) => up((c) => void (c.groupId = g))} />
         </Field>
       )}
-      {lowVoltage && <LowVoltageCableSection items={items} />}
+      {lowVoltage && (
+        <HelpScope place="lavvolt">
+          <LowVoltageCableSection items={items} />
+        </HelpScope>
+      )}
       <Section
         title="Kabel"
         actions={
@@ -1119,7 +1162,9 @@ function SheetProperties({ sheet }: { sheet: Sheet }) {
           onChange={(v) => updateSheet((s) => void (s.elevationMm = v))}
         />
       </Field>
-      <RoofSection sheet={sheet} />
+      <HelpScope place="tag">
+        <RoofSection sheet={sheet} />
+      </HelpScope>
       <Section title="Plantegning (underlag)">
         {u ? (
           <>

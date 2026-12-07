@@ -1,5 +1,5 @@
 import type { Draft } from 'immer';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { switchSheet, zoomToSelection } from '../app/commands';
 import { CHECKLIST_AREAS, applicableChecklist } from '../calc/checklist';
 import type { CheckLevel } from '../calc/dimension';
@@ -55,6 +55,13 @@ export function RulesPage() {
   const { runs, unverified } = useRuleRuns();
   const [tab, setTab] = useState<'auto' | 'tjekliste'>('auto');
   const [onlyProblems, setOnlyProblems] = useState(false);
+  const focusRule = useEditor((s) => (s.focusTarget?.kind === 'rule' ? s.focusTarget.id : null));
+  useEffect(() => {
+    // En regel valgt i søgningen skal kunne ses.
+    if (!focusRule) return;
+    setTab('auto');
+    setOnlyProblems(false);
+  }, [focusRule]);
   const b = project.settings.building ?? DEFAULT_BUILDING;
   const counts = { fejl: 0, advarsel: 0 };
   for (const r of runs) for (const f of r.findings) if (f.level === 'fejl' || f.level === 'advarsel') counts[f.level]++;
@@ -168,6 +175,16 @@ function statusBadge(s: RuleRun['status']) {
 
 function RuleCard({ run, onlyProblems }: { run: RuleRun; onlyProblems: boolean }) {
   const [open, setOpen] = useState(run.status === 'fejl' || run.status === 'advarsel');
+  const focused = useEditor((s) => s.focusTarget?.kind === 'rule' && s.focusTarget.id === run.rule.id);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    // Valgt i søgningen: fold ud og rul hen til reglen.
+    setOpen(true);
+    requestAnimationFrame(() => cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    const t = setTimeout(() => useEditor.getState().set({ focusTarget: null }), 2500);
+    return () => clearTimeout(t);
+  }, [focused]);
   const findings = run.findings.filter((f) => !onlyProblems || f.level === 'fejl' || f.level === 'advarsel');
   const order: CheckLevel[] = ['fejl', 'advarsel', 'info', 'ok'];
   const sorted = [...findings].sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
@@ -186,7 +203,7 @@ function RuleCard({ run, onlyProblems }: { run: RuleRun; onlyProblems: boolean }
     });
   };
   return (
-    <div className={'rule-card rule-' + run.status.replace(' ', '-')}>
+    <div ref={cardRef} className={'rule-card rule-' + run.status.replace(' ', '-') + (focused ? ' search-focus' : '')} data-rule={run.rule.id}>
       <button className="rule-head" onClick={() => setOpen(!open)}>
         {statusBadge(run.status)}
         <span className="rule-title">{run.rule.title}</span>

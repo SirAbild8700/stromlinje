@@ -95,6 +95,12 @@ interface EditorState {
   cursorWorld: Point | null;
   statusMessage: string | null;
   showHelp: boolean;
+  /** Søgevinduet (Ctrl+K, v0.25). */
+  showSearch: boolean;
+  /** Vinduet "Hvad er nyt" (v0.25). */
+  showWhatsNew: boolean;
+  /** Noget, søgningen har bedt en side om at vise (regel, tabel eller hjælpeemne): rul hen til det og fold det ud. */
+  focusTarget: { kind: 'rule' | 'table' | 'help'; id: string } | null;
   showPrint: boolean;
   viewMode: ViewMode;
   view3d: View3DOptions;
@@ -202,6 +208,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   cursorWorld: null,
   statusMessage: null,
   showHelp: false,
+  showSearch: false,
+  showWhatsNew: false,
+  focusTarget: null,
   showPrint: false,
   viewMode: '2d',
   section: 'tegning',

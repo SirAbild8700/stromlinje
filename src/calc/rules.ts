@@ -89,7 +89,7 @@ export interface RuleRun {
 
 export const DEFAULT_BUILDING: BuildingSettings = { installation: 'ny', kind: 'enfamiliehus' };
 
-const RULES: RuleDef[] = [
+export const RULES: RuleDef[] = [
   {
     id: 'rcd-30',
     area: 'Beskyttelse og RCD',

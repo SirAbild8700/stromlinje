@@ -4,6 +4,7 @@ import { GroupsPanel } from './GroupsPanel';
 import { ProjectPanel } from './ProjectPanel';
 import { PlanPanel } from './PlanPanel';
 import { PropertiesPanel } from './PropertiesPanel';
+import { HelpScope } from '../help/HelpTip';
 
 const TABS: { id: RightPanelTab; label: string }[] = [
   { id: 'egenskaber', label: 'Egenskaber' },
@@ -99,9 +100,21 @@ export function RightPanel() {
       </div>
       <div className="tab-body">
         {tab === 'egenskaber' && <PropertiesPanel />}
-        {tab === 'rumplan' && <PlanPanel />}
-        {tab === 'grupper' && <GroupsPanel />}
-        {tab === 'projekt' && <ProjectPanel />}
+        {tab === 'rumplan' && (
+          <HelpScope place="plan">
+            <PlanPanel />
+          </HelpScope>
+        )}
+        {tab === 'grupper' && (
+          <HelpScope place="gruppe">
+            <GroupsPanel />
+          </HelpScope>
+        )}
+        {tab === 'projekt' && (
+          <HelpScope place="projekt">
+            <ProjectPanel />
+          </HelpScope>
+        )}
       </div>
     </aside>
   );

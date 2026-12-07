@@ -1,72 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  copySelection,
-  cutSelection,
-  deleteSelection,
-  duplicateSelection,
-  importUnderlayCmd,
-  newProjectCmd,
-  openProjectCmd,
-  openProjectPath,
-  paste,
-  recentFiles,
-  redo,
-  rotateSelection,
-  saveProject,
-  selectAll,
-  undo,
-  addSheetCmd,
-  zoomToSelection,
-} from '../app/commands';
-import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
-import { createRoof } from './RoofSection';
-import { setRightHidden, useEditor, type LayerId, type Section } from '../store/editorStore';
+import { useEditor, type Section } from '../store/editorStore';
 import { AREAS, areaOf, goToArea, pageMatches, type AreaId } from '../app/navigation';
 import { useBadges } from '../app/badges';
-
-type Item = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean } | 'sep';
-
-const LAYER_LABELS: Record<LayerId, string> = {
-  underlay: 'Plantegning (underlag)',
-  grid: 'Gitter',
-  rooms: 'Rum',
-  zones: 'Områder i baderum (0, 1, 2)',
-  walls: 'Vægge, døre og vinduer',
-  furniture: 'Inventar (skabe, bordplader)',
-  roof: 'Tag og spær',
-  cables: 'Kabler',
-  devices: 'Symboler',
-  texts: 'Tekster',
-  dimensions: 'Mål',
-};
+import { buildMenus } from '../app/menus';
 
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const ed = useEditor(
-    useShallow((s) => ({
-      selection: s.selection,
-      colorByGroup: s.colorByGroup,
-      showCableLabels: s.showCableLabels,
-      showWallLengths: s.showWallLengths,
-      rightHidden: s.rightHidden,
-      layers: s.layers,
-      viewMode: s.viewMode,
-      set: s.set,
-      toggleLayer: s.toggleLayer,
-    })),
+  // Menuerne bygges ud fra tilstanden – disse abonnementer sørger for, at de bygges igen, når den ændrer sig.
+  useEditor(
+    useShallow((s) => [s.selection, s.colorByGroup, s.showCableLabels, s.showWallLengths, s.rightHidden, s.layers, s.viewMode, s.activeSheetId]),
   );
-  const canUndo = useProject((s) => s.past.length > 0);
-  const canRedo = useProject((s) => s.future.length > 0);
-  const hasSel = ed.selection.length > 0;
+  useProject(useShallow((s) => [s.past.length, s.future.length, s.project.sheets]));
   const name = useProject((s) => s.project.name);
   const dirty = useProject((s) => s.dirty);
-  const roofState = useProject((s) => {
-    const sh = s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId);
-    return !sh || !sh.walls.length ? 'ingen-vægge' : sh.roof ? 'har' : 'mangler';
-  });
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -76,73 +25,7 @@ export function MenuBar() {
     return () => window.removeEventListener('mousedown', close);
   }, []);
 
-  const menus: Record<string, Item[]> = {
-    Fil: [
-      { label: 'Nyt projekt…', shortcut: 'Ctrl+N', action: newProjectCmd },
-      { label: 'Åbn…', shortcut: 'Ctrl+O', action: openProjectCmd },
-      ...recentFiles()
-        .slice(0, 6)
-        .map((r) => ({ label: `   ${r.name}`, shortcut: folderOf(r.path), action: () => void openProjectPath(r.path) })),
-      'sep',
-      { label: 'Gem', shortcut: 'Ctrl+S', action: () => saveProject(false) },
-      { label: 'Gem som…', shortcut: 'Ctrl+Shift+S', action: () => saveProject(true) },
-      'sep',
-      { label: 'Indlæs plantegning (PDF/billede)…', action: importUnderlayCmd },
-      { label: 'Nyt ark…', action: addSheetCmd },
-      {
-        label: roofState === 'har' ? 'Saddeltag: vis mål' : 'Opret saddeltag (gitterspær)',
-        action: () => {
-          const id = useEditor.getState().activeSheetId;
-          if (id) createRoof(id);
-        },
-        disabled: roofState === 'ingen-vægge',
-      },
-      'sep',
-      { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: () => ed.set({ showPrint: true }) },
-      'sep',
-      { label: 'Tabelværdier (dimensionering)…', action: () => ed.set({ section: 'tabeller' }) },
-      { label: 'Mine data (priser, katalog, backup)…', action: () => ed.set({ section: 'data' }) },
-    ],
-    Rediger: [
-      { label: 'Fortryd', shortcut: 'Ctrl+Z', action: undo, disabled: !canUndo },
-      { label: 'Annuller fortryd', shortcut: 'Ctrl+Y', action: redo, disabled: !canRedo },
-      'sep',
-      { label: 'Klip', shortcut: 'Ctrl+X', action: cutSelection, disabled: !hasSel },
-      { label: 'Kopiér', shortcut: 'Ctrl+C', action: () => void copySelection(), disabled: !hasSel },
-      { label: 'Sæt ind', shortcut: 'Ctrl+V', action: paste },
-      { label: 'Dupliker', shortcut: 'Ctrl+D', action: duplicateSelection, disabled: !hasSel },
-      { label: 'Slet', shortcut: 'Delete', action: deleteSelection, disabled: !hasSel },
-      'sep',
-      { label: 'Drej 90°', shortcut: 'R', action: () => rotateSelection(90), disabled: !hasSel },
-      { label: 'Drej -90°', shortcut: 'Shift+R', action: () => rotateSelection(-90), disabled: !hasSel },
-      'sep',
-      { label: 'Vælg alt', shortcut: 'Ctrl+A', action: selectAll },
-    ],
-    Vis: [
-      { label: 'Kun 2D-tegning', action: () => ed.set({ viewMode: '2d' }), checked: ed.viewMode === '2d' },
-      { label: '2D og 3D side om side', action: () => ed.set({ viewMode: 'split' }), checked: ed.viewMode === 'split' },
-      { label: 'Kun 3D', action: () => ed.set({ viewMode: '3d' }), checked: ed.viewMode === '3d' },
-      'sep',
-      { label: 'Zoom til alt', shortcut: 'Home', action: () => zoomToFit() },
-      { label: 'Zoom til valgte', shortcut: 'Z', action: zoomToSelection },
-      { label: 'Zoom ind', shortcut: '+', action: () => zoomBy(1.25) },
-      { label: 'Zoom ud', shortcut: '−', action: () => zoomBy(0.8) },
-      'sep',
-      { label: 'Farv efter gruppe', action: () => ed.set({ colorByGroup: !ed.colorByGroup }), checked: ed.colorByGroup },
-      { label: 'Vis kabelbetegnelser', action: () => ed.set({ showCableLabels: !ed.showCableLabels }), checked: ed.showCableLabels },
-      { label: 'Vis væglængder', action: () => ed.set({ showWallLengths: !ed.showWallLengths }), checked: ed.showWallLengths },
-      { label: 'Vis højre panel (egenskaber)', shortcut: 'F4', action: () => setRightHidden(!ed.rightHidden), checked: !ed.rightHidden },
-      'sep',
-      ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({
-        label: LAYER_LABELS[id],
-        action: () => ed.toggleLayer(id),
-        checked: ed.layers[id],
-      })),
-    ],
-    Hjælp: [
-      { label: 'Tastaturgenveje og hjælp', shortcut: 'F1', action: () => ed.set({ showHelp: true }) },
-    ],
-  };
+  const menus = buildMenus();
 
   return (
     <header className="menubar" ref={ref}>
@@ -187,6 +70,14 @@ export function MenuBar() {
         </div>
       ))}
       <AreaSwitch />
+      <button className="search-field" onClick={() => useEditor.getState().set({ showSearch: true })} title="Søg efter kommandoer, symboler, varer, rum, grupper, regler og hjælp (Ctrl+K)" data-testid="search-field">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
+          <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M15.5 15.5L21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <span>Søg …</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
       <div className="doc-title">
         {name}
         {dirty ? ' •' : ''}
@@ -272,9 +163,4 @@ export function SubNav() {
       )}
     </nav>
   );
-}
-
-function folderOf(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts.length > 1 ? parts[parts.length - 2] : '';
 }

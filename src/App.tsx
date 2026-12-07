@@ -22,6 +22,8 @@ import { WiringDialog } from './panels/WiringDialog';
 import { MenuBar, SubNav } from './panels/MenuBar';
 import { installBadges } from './app/badges';
 import { RightPanel } from './panels/RightPanel';
+import { SearchPalette } from './panels/SearchPalette';
+import { WhatsNewDialog } from './panels/WhatsNewDialog';
 import { PlanRoomDialog } from './panels/PlanRoomDialog';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolPalette } from './panels/SymbolPalette';
@@ -32,6 +34,7 @@ import { PrintDialog, PrintHost } from './print/PrintDialog';
 import { useProject } from './store/projectStore';
 import { useEditor } from './store/editorStore';
 import { DialogHost, choose } from './ui/dialogs';
+import { HelpScope } from './help/HelpTip';
 
 const View3D = lazy(() => import('./view3d/View3D'));
 
@@ -132,12 +135,16 @@ export function App() {
       <SubNav />
       {section === 'tavle' && (
         <div className="main page-wrap">
-          <BoardPage />
+          <HelpScope place="tavle">
+            <BoardPage />
+          </HelpScope>
         </div>
       )}
       {section === 'tavledesign' && (
         <div className="main">
-          <BoardDesignPage />
+          <HelpScope place="tavledesign">
+            <BoardDesignPage />
+          </HelpScope>
         </div>
       )}
       {section === 'materialer' && (
@@ -152,7 +159,9 @@ export function App() {
       )}
       {section === 'regler' && (
         <div className="main page-wrap">
-          <RulesPage />
+          <HelpScope place="regler">
+            <RulesPage />
+          </HelpScope>
         </div>
       )}
       {section === 'stroemveje' && (
@@ -194,6 +203,8 @@ export function App() {
       <PlanRoomDialog />
       <DialogHost />
       <HelpDialog />
+      <SearchPalette />
+      <WhatsNewDialog />
       <WiringDialog />
       <PrintDialog />
       <PrintHost />

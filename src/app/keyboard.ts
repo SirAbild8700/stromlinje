@@ -31,9 +31,17 @@ function isTyping(e: KeyboardEvent): boolean {
 export function installKeyboard(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     const ed = useEditor.getState();
-    if (isDialogOpen() || isPlanDialogOpen() || ed.showPrint) return;
+    if (isDialogOpen() || isPlanDialogOpen() || ed.showPrint || ed.showSearch) return;
     if (ed.showHelp) {
       if (e.key === 'Escape' || e.key === 'F1') ed.set({ showHelp: false });
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        ed.set({ showHelp: false, showSearch: true });
+      }
+      return;
+    }
+    if (ed.showWhatsNew) {
+      if (e.key === 'Escape') ed.set({ showWhatsNew: false });
       return;
     }
     const ctrl = e.ctrlKey || e.metaKey;
@@ -53,6 +61,12 @@ export function installKeyboard(): () => void {
     if (ctrl && k === 'n') {
       e.preventDefault();
       void newProjectCmd();
+      return;
+    }
+    // Ctrl+K: søg efter alt (også når markøren står i et felt).
+    if (ctrl && k === 'k') {
+      e.preventDefault();
+      ed.set({ showSearch: true, showHelp: false });
       return;
     }
     if (ctrl && k === 'p') {

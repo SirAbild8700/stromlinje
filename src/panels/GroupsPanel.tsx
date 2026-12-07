@@ -12,6 +12,7 @@ import { Check, Field, NumberInput, Section, Select, TextInput } from './fields'
 import { DcSuppliesSection } from './DcSupplies';
 import { applyProtection, groupProtectionKey, itemKeys, protectionLabelOf } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
+import { HelpScope } from '../help/HelpTip';
 
 /** Vælg gruppens sikring/RCD fra kataloget – sætter værnets data, og materialelisten bruger varen. */
 function CatalogProtectionSelect({ g, up, kind }: { g: Group; up: (fn: (g: Draft<Group>) => void) => void; kind: 'værn' | 'rcd' }) {
@@ -161,7 +162,9 @@ export function GroupsPanel() {
           );
         })}
       </ul>
-      <DcSuppliesSection />
+      <HelpScope place="dc">
+        <DcSuppliesSection />
+      </HelpScope>
     </div>
   );
 }

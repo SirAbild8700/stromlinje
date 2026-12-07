@@ -1,9 +1,32 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { AutoHelp, HelpTip } from '../help/HelpTip';
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/** "?" ved et felt: egen tekst (`help`), ingen (`false`) eller opslag på navnet (`helpKey` eller `label`). */
+function FieldHelp({ label, help, helpKey }: { label: string; help?: string | false; helpKey?: string }) {
+  if (help === false) return null;
+  if (help) return <HelpTip text={help} title={label} />;
+  return <AutoHelp k={helpKey ?? label} />;
+}
+
+export function Field({
+  label,
+  children,
+  hint,
+  help,
+  helpKey,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: string;
+  help?: string | false;
+  helpKey?: string;
+}) {
   return (
     <label className="field">
-      <span className="field-label">{label}</span>
+      <span className="field-label">
+        {label}
+        <FieldHelp label={label} help={help} helpKey={helpKey} />
+      </span>
       <span className="field-input">{children}</span>
       {hint && <span className="field-hint">{hint}</span>}
     </label>
@@ -160,20 +183,46 @@ export function Select<T extends string | number>({
   );
 }
 
-export function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Check({
+  checked,
+  onChange,
+  label,
+  help,
+  helpKey,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  help?: string | false;
+  helpKey?: string;
+}) {
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{label}</span>
+      <FieldHelp label={label} help={help} helpKey={helpKey} />
     </label>
   );
 }
 
-export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function Section({
+  title,
+  children,
+  actions,
+  help,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  help?: string | false;
+}) {
   return (
     <section className="section">
       <div className="section-head">
-        <h4>{title}</h4>
+        <h4>
+          {title}
+          <FieldHelp label={title} help={help} helpKey={'§' + title} />
+        </h4>
         {actions}
       </div>
       {children}

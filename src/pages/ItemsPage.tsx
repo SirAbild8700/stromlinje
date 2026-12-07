@@ -11,6 +11,7 @@ import { CatalogView } from './CatalogPage';
 import { DataLink } from './DataPage';
 import { PriceImportDialog } from './PriceImportDialog';
 import { PriceListView, startPriceImport, SuppliersCard } from './PricesPage';
+import { HelpScope } from '../help/HelpTip';
 
 export function ItemsPage() {
   const section = useEditor((s) => s.section);
@@ -49,7 +50,13 @@ export function ItemsPage() {
         </div>
       </div>
       {setup && <SuppliersCard />}
-      {view === 'katalog' ? <CatalogView /> : <PriceListView />}
+      {view === 'katalog' ? (
+        <HelpScope place="katalog">
+          <CatalogView />
+        </HelpScope>
+      ) : (
+        <PriceListView />
+      )}
       {imp && <PriceImportDialog fileName={imp.name} table={imp.table} onClose={() => setImp(null)} />}
     </div>
   );

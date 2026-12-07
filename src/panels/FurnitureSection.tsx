@@ -11,6 +11,7 @@ import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { Check, Field, NumberInput, Section, Select, TextInput } from './fields';
+import { AutoHelp } from '../help/HelpTip';
 
 function upRuns(sheetId: string, ids: string[], fn: (r: Draft<FurnitureRun>) => void) {
   const set = new Set(ids);
@@ -192,6 +193,7 @@ function SuggestPanel({ run, sheet }: { run: FurnitureRun; sheet: Sheet }) {
           <button className="primary" onClick={make} data-testid="furn-suggest">
             Foreslå el
           </button>
+          <AutoHelp k="knap:Foreslå el" />
         </>
       ) : list.length === 0 ? (
         <>

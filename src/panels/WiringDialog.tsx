@@ -9,6 +9,7 @@ import { getSymbol } from '../symbols/library';
 import { endKey, isBoxLink, signalLabel, type WiringPlan } from '../wiring/auto';
 import { COLOR_HEX, COLOR_LABEL, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf, type Unit } from '../wiring/terminals';
 import { useSimulation } from '../wiring/useWiring';
+import { AutoHelp } from '../help/HelpTip';
 
 const MARKS: (CoreColor | '')[] = ['', 'brun', 'sort', 'grå', 'blå'];
 
@@ -348,6 +349,7 @@ export function WiringSection({ device, sheet }: { device: Device; sheet: Sheet 
       <button onClick={() => useEditor.getState().set({ wiringDeviceId: device.id })} data-testid="open-wiring">
         Forbind ledere…
       </button>
+      <AutoHelp k="knap:Forbind ledere" />
     </div>
   );
 }

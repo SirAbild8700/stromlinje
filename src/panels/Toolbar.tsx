@@ -1,7 +1,7 @@
 import { useEditor, type ToolId } from '../store/editorStore';
 import { ICONS } from './icons';
 
-const TOOLS: { id: ToolId; label: string; key: string }[] = [
+export const TOOLS: { id: ToolId; label: string; key: string }[] = [
   { id: 'select', label: 'Vælg og flyt', key: 'V' },
   { id: 'pan', label: 'Panorér', key: 'H' },
   { id: 'wall', label: 'Væg', key: 'W' },
