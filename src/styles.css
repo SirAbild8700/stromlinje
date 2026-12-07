@@ -298,12 +298,27 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 38px;
+  min-height: 38px;
   padding: 0 12px;
   background: var(--panel-2);
   border-bottom: 1px solid var(--line);
   flex-shrink: 0;
   overflow: hidden;
+  white-space: nowrap;
+}
+/* Værktøjets valg brydes over på en ekstra linje, når der ikke er plads; 2D/3D-knapperne er altid synlige. */
+.tool-options-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+}
+.tool-options-main .opt-hint {
+  flex: 1 1 180px;
+  min-width: 0;
   white-space: nowrap;
 }
 .opt {
@@ -913,8 +928,35 @@ kbd {
   border-radius: 4px;
   white-space: nowrap;
 }
+.house-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 3px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  font-size: 12.5px;
+}
+.house-bar .seg button + button {
+  border-left: none;
+}
+.house-title {
+  color: var(--accent);
+}
+.house-help {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .tool-options .view-switch {
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* Sider (tavle, materialer, tabeller) */

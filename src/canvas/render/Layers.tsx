@@ -1,5 +1,5 @@
 import { isSwitchProfile, profileOf, unitsOf } from '../../wiring/terminals';
-import { glyphLayout } from '../../assembly/units';
+import { deviceGroupIds, glyphLayout } from '../../assembly/units';
 import { memo, useMemo } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
@@ -308,7 +308,12 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
   const unit = sw(ctx, size * 0.055, 1.3) / size;
   const group = d.groupId ? ctx.groups.get(d.groupId) : undefined;
   const psu = d.dcSupplyId ? ctx.dcSupplies?.get(d.dcSupplyId) : undefined;
-  const tag = [psu?.name ?? group?.number, d.label].filter(Boolean).join(' · ');
+  // Indsatser med egen gruppe: alle gruppenumre, fx "1+3" (v0.26)
+  const groupNums = deviceGroupIds(d)
+    .map((id) => ctx.groups.get(id)?.number)
+    .filter((n): n is string => !!n);
+  const groupTag = groupNums.length > 1 ? [...new Set(groupNums)].sort((a, b) => a.localeCompare(b, 'da', { numeric: true })).join('+') : group?.number;
+  const tag = [psu?.name ?? groupTag, d.label].filter(Boolean).join(' · ');
   const ts = size * 0.4;
   const sim = ctx.mode === 'screen' && !color ? ctx.sim : undefined;
   const lit = sim?.lamps.get(d.id);

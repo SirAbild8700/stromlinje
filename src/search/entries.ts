@@ -15,11 +15,13 @@ import { allFieldHelp } from '../help/fieldHelp';
 import { HELP_TOPICS, KEYS } from '../help/topics';
 import { ROOM_TYPE_LABEL } from '../model/catalog';
 import type { ItemRef } from '../model/types';
-import { TOOLS } from '../panels/Toolbar';
+import { HOUSE_LABEL, HOUSE_MODES, TOOLS } from '../panels/Toolbar';
+import { HOUSE_TOOLS } from '../store/editorStore';
 import { setRightHidden, useEditor, type RightPanelTab, type View3DOptions } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SYMBOLS, getSymbol } from '../symbols/library';
 import type { SearchEntry } from './match';
+import { inGroup } from '../assembly/units';
 
 const ed = () => useEditor.getState();
 const toDrawing = () => ed().section !== 'tegning' && ed().set({ section: 'tegning' });
@@ -106,7 +108,21 @@ function pageEntries(): SearchEntry[] {
 }
 
 function toolEntries(): SearchEntry[] {
-  return TOOLS.map((t) => ({
+  // Rumplan, rum, væg og kalibrér ligger under "Hus" (v0.26)
+  const house: SearchEntry[] = HOUSE_MODES.map((m) => ({
+    id: `hus:${m.id}`,
+    kind: 'værktøj' as const,
+    label: `${HOUSE_LABEL} → ${m.label}`,
+    detail: 'Værktøj',
+    shortcut: m.id === 'rum' ? undefined : m.key,
+    keywords: `tegn hus ${TOOLS.filter((t) => t.key === m.key && HOUSE_TOOLS.has(t.id)).map((t) => t.label).join(' ')}`,
+    help: m.help,
+    run: () => {
+      toDrawing();
+      ed().setHouseMode(m.id);
+    },
+  }));
+  return [...house, ...TOOLS.filter((t) => !HOUSE_TOOLS.has(t.id)).map((t) => ({
     id: `værktøj:${t.id}`,
     kind: 'værktøj' as const,
     label: t.label,
@@ -117,7 +133,7 @@ function toolEntries(): SearchEntry[] {
       toDrawing();
       ed().setTool(t.id);
     },
-  }));
+  }))];
 }
 
 function viewEntries(): SearchEntry[] {
@@ -273,7 +289,7 @@ function projectEntries(): SearchEntry[] {
       keywords: `gr ${g.number} gr${g.number} gruppe${g.number} kreds`,
       run: () => {
         const refs = p.sheets.flatMap((s) => [
-          ...s.devices.filter((d) => d.groupId === g.id).map((d) => ({ sheetId: s.id, kind: 'device' as const, id: d.id })),
+          ...s.devices.filter((d) => inGroup(d, g.id)).map((d) => ({ sheetId: s.id, kind: 'device' as const, id: d.id })),
           ...s.cables.filter((c) => c.groupId === g.id).map((c) => ({ sheetId: s.id, kind: 'cable' as const, id: c.id })),
         ]);
         if (refs.length) showOnDrawing(refs, { groupIds: [g.id] });

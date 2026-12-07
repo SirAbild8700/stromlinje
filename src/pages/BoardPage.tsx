@@ -21,6 +21,7 @@ import { LV, tablesFrom, useTables } from '../calc/tables';
 import type { CheckLevel } from '../calc/dimension';
 import { getSymbol } from '../symbols/library';
 import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
+import { inGroup } from '../assembly/units';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -184,7 +185,7 @@ export function BoardPage() {
 function GroupDetail({ group, calc, onClose }: { group: Group; calc: GroupCalc; onClose: () => void }) {
   const project = useProject((s) => s.project);
   const showOnDrawing = () => {
-    const sheet = project.sheets.find((s) => s.devices.some((d) => d.groupId === group.id) || s.cables.some((c) => c.groupId === group.id));
+    const sheet = project.sheets.find((s) => s.devices.some((d) => inGroup(d, group.id)) || s.cables.some((c) => c.groupId === group.id));
     useEditor.getState().set({ section: 'tegning' });
     if (sheet) switchSheet(sheet.id);
     requestAnimationFrame(() => selectGroupItems(group.id));

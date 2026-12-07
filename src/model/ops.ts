@@ -360,6 +360,7 @@ export function pasteItems(sheet: Draft<Sheet>, clip: Clipboard, dx: number, dy:
     d.x += dx;
     d.y += dy;
     if (d.groupId && !validGroupIds.has(d.groupId)) d.groupId = undefined;
+    for (const p of d.assembly?.parts ?? []) if (p.groupId && !validGroupIds.has(p.groupId)) delete p.groupId;
     sheet.devices.push(d);
     refs.push({ kind: 'device', id });
   }

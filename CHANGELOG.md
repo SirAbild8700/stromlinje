@@ -1,5 +1,21 @@
 # Ændringer
 
+## 0.26.0 – én måde til samlede komponenter og værktøjet "Hus"
+
+- **Flere funktioner i én ramme er altid ét symbol.** Stikkontakt med afbryder, afbryder med trykknap osv. tegnes som ét symbol med en indsats pr. funktion (begge tegn vises på tegningen, og hver indsats har sine egne klemmer).
+  - **Saml til ét symbol:** vælg flere symboler på tegningen og tryk "Saml til ét symbol" under Egenskaber → Komponenter. Kabler, hvad afbryderen styrer, Shelly-indgange og grupper følger med.
+  - **+ Indsats med funktion** lægger fx en afbryder ind i en stikkontakt (erstatter "+ Symbol i samme ramme").
+  - **Egen gruppe pr. indsats:** fx stikkontakten på stikgruppen og afbryderen på lysgruppen. Gruppeskemaet, belastningen, regeltjekket, simuleringen, filteret og "gruppe 3" i søgningen regner med indsatsens gruppe. Mærket på tegningen viser begge grupper (fx "1+3").
+  - **Gør til eget symbol** tager en indsats ud af rammen igen som et selvstændigt symbol ved siden af – med sin gruppe, det den styrer, og den oprindelige symboltype.
+- **Ældre projekter laves om ved åbning:** fælles rammer med flere symboler bliver automatisk til ét symbol, og en oversigt viser, hvilke rammer der er lavet om. Filen ændres først, når du gemmer.
+- **Værktøjet "Hus":** Væg, Rum, Rumplan og Kalibrér er samlet under én knap i værktøjslinjen. Øverst vælges måden, med en kort forklaring:
+  - **Indvendige mål** (rumplan – bedst til et helt hus), **Rum i fri hånd** (væggene lægges udenom), **Vægge** (én ad gangen, til midte eller inderside), **Over en plantegning** (indlæs en PDF eller et billede, kalibrér og tegn ovenpå) og **Rum ved klik** (navn og type).
+  - Tasterne **P**, **U**, **W** og **L** virker som før og vælger den tilsvarende måde. Knappen Hus husker den måde, du sidst brugte.
+  - Efter kalibrering af en plantegning skiftes der selv til Vægge, så du kan tegne ovenpå.
+  - "Hjørner (uden vægge)" under Rum ved klik bruges til badekar og brusebassin.
+- **Dobbeltklik i et rum med Vælg** giver rummet et (nyt) navn og viser Egenskaber, hvor typen vælges. Dobbeltklik mellem vægge, hvor der ikke er et rum, opretter rummet.
+- Valgene for værktøjet brydes nu over på en ekstra linje, når vinduet er smalt, så 2D/3D-knapperne altid kan ses.
+
 ## 0.25.0 – søgning, forklaringer ved felterne og "Hvad er nyt"
 
 - **Søg efter alt med Ctrl+K** eller feltet **"Søg … Ctrl+K"** øverst til højre. Et søgevindue åbner midt foroven; skriv, vælg med piletasterne og tryk Enter.

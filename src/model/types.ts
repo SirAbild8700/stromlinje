@@ -671,6 +671,10 @@ export interface AssemblyPart {
   fn?: InsertFn;
   /** Fast id for indsatsen med funktion (bruges i klemmer, stillinger og "styrer"). */
   uid?: string;
+  /** Indsats med funktion: egen gruppe (fx stik på gr. 3 og afbryder på lysgruppen, v0.26). Mangler: symbolets gruppe. */
+  groupId?: Id;
+  /** Indsats med funktion: symbolet, den kom fra ved "Saml til ét symbol" (bruges af "Gør til eget symbol", v0.26). */
+  fromSymbolId?: string;
 }
 
 export interface DeviceAssembly {

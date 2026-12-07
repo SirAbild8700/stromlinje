@@ -16,7 +16,7 @@ import { attachToWall, clampOpeningOffset, nearestWall, wallFrame } from '../mod
 import { roomFromWalls } from '../model/autoroom';
 import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
-import { useEditor } from '../store/editorStore';
+import { setRightHidden, useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { isControllableLoad, isSwitchInput } from '../smart/catalog';
 import { isControllerSymbol, isLowVoltageSymbol } from '../calc/dc';
@@ -391,8 +391,39 @@ export class ToolController {
         this.setStatus('Knækpunkt indsat. Træk i det for at flytte; Alt+klik fjerner det.');
       } else if (hit?.kind === 'text') {
         void this.editText(hit.id);
+      } else if (hit?.kind === 'room') {
+        void this.nameRoom(hit.id);
+      } else if (!hit) {
+        // Dobbeltklik mellem vægge uden rum: opret rummet (som Hus → Rum ved klik)
+        const poly = roomFromWalls(sheet, e.world);
+        if (poly) void this.commitRoomPoints(poly, false);
       }
     }
+  }
+
+  /** Dobbeltklik i et rum med Vælg: nyt navn; typen vælges under Egenskaber (v0.26). */
+  private async nameRoom(id: string) {
+    const r = this.sheet?.rooms.find((x) => x.id === id);
+    if (!r) return;
+    this.ed.setSelection([{ kind: 'room', id }]);
+    this.busy = true;
+    const name = await promptText('Rum', r.name, 'Navn på rummet (typen vælges under Egenskaber)');
+    this.busy = false;
+    if (name !== null && name.trim() && name.trim() !== r.name) {
+      const guessed = guessRoomType(r.name) === r.type;
+      this.mutateSheet((s) => {
+        const x = s.rooms.find((y) => y.id === id);
+        if (!x) return;
+        x.name = name.trim();
+        // Var typen gættet ud fra det gamle navn, gættes den igen (fx "Rum 3" → "Bad")
+        if (guessed && !ZONE_ROOM_TYPES.has(x.type)) {
+          const t = guessRoomType(x.name);
+          if (!ZONE_ROOM_TYPES.has(t)) x.type = t;
+        }
+      });
+    }
+    useEditor.getState().set({ rightTab: 'egenskaber' });
+    setRightHidden(false);
   }
 
   wheel() {
@@ -1088,7 +1119,7 @@ export class ToolController {
         this.setStatus('Området er ikke lukket af vægge. Luk væggene, eller skift til "Hjørner" og tegn rummet selv.');
         return;
       }
-      void this.commitRoomPoints(poly);
+      void this.commitRoomPoints(poly, false);
       return;
     }
     const s = this.snap(e.world, { origin: this.pts[this.pts.length - 1] ?? null });
@@ -1103,10 +1134,11 @@ export class ToolController {
   }
 
   private async commitRoom() {
-    await this.commitRoomPoints([...this.pts]);
+    await this.commitRoomPoints([...this.pts], this.ed.roomMode === 'hjørner' && this.ed.roomWalls);
   }
 
-  private async commitRoomPoints(pts: Point[]) {
+  /** Opret et rum. `withWalls`: rum i fri hånd – hjørnerne er indvendige mål, og væggene lægges udenom. */
+  private async commitRoomPoints(pts: Point[], withWalls: boolean) {
     if (pts.length < 3) return;
     const n = (this.sheet?.rooms.length ?? 0) + 1;
     this.busy = true;
@@ -1114,7 +1146,6 @@ export class ToolController {
     this.busy = false;
     if (name === null) return;
     const id = newId('room');
-    const withWalls = this.ed.roomMode === 'hjørner' && this.ed.roomWalls;
     this.mutateSheet((s) => {
       if (withWalls)
         // Rum i fri hånd: hjørnerne er indvendige mål – væggene lægges udenom; vægge langs en side genbruges,
@@ -1573,8 +1604,9 @@ export class ToolController {
       u.y = a.y + (u.y - a.y) * f;
       u.calibrated = true;
     });
-    this.setStatus(`Plantegningen er kalibreret (skaleret ${formatNumber(f, 3)}×).`);
-    this.ed.setTool('select');
+    // Videre i Hus: tegn væggene ovenpå
+    this.ed.setHouseMode('vaegge');
+    this.setStatus(`Plantegningen er kalibreret (skaleret ${formatNumber(f, 3)}×). Tegn nu væggene ovenpå – eller vælg en anden måde under Hus.`);
   }
 }
 

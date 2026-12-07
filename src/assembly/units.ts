@@ -89,6 +89,59 @@ export function extraUnits(d: Pick<Device, 'assembly'>): ExtraUnit[] {
 }
 
 export const unitId = (deviceId: string, uid?: string) => (uid ? `${deviceId}/${uid}` : deviceId);
+
+/** Enhedens gruppe: indsatsens egen, ellers symbolets (v0.26). */
+export function unitGroupId(d: Pick<Device, 'assembly' | 'groupId'>, uid?: string): string | undefined {
+  if (!uid) return d.groupId;
+  return d.assembly?.parts.find((p) => p.uid === uid)?.groupId ?? d.groupId;
+}
+
+/** Alle grupper i symbolet (symbolets og indsatsernes). */
+export function deviceGroupIds(d: Pick<Device, 'assembly' | 'groupId'>): string[] {
+  const out = new Set<string>();
+  if (d.groupId) out.add(d.groupId);
+  for (const p of d.assembly?.parts ?? []) if (p.fn && p.uid && p.groupId) out.add(p.groupId);
+  return [...out];
+}
+
+/** Hører symbolet (eller en af dets indsatser) til gruppen? */
+export const inGroup = (d: Pick<Device, 'assembly' | 'groupId'>, groupId: string) => deviceGroupIds(d).includes(groupId);
+
+/**
+ * En indsats med funktion som et "symbol" for sig (v0.26) – til beregning og regeltjek, der tæller stikkontakter,
+ * grupper og udstyr i baderum. Id'et er enhedens ('<symbol>/<uid>'); brug `unitDevice` for at finde symbolet.
+ * Effekt følger ikke med (den står på symbolet).
+ */
+export function unitAsDevice(d: Device, u: ExtraUnit): Device {
+  const props = { ...d.props };
+  delete props.powerW;
+  delete props.typicalPowerW;
+  delete props.elNumber;
+  delete props.productName;
+  delete props.quantity;
+  return {
+    id: unitId(d.id, u.uid),
+    symbolId: FN_SYMBOL[u.fn],
+    x: d.x,
+    y: d.y,
+    rotationDeg: d.rotationDeg,
+    mirrored: d.mirrored,
+    label: d.label,
+    props,
+    groupId: u.part.groupId ?? d.groupId,
+    roofMount: d.roofMount,
+    furniturePlace: d.furniturePlace,
+  };
+}
+
+/** Symbolet og dets indsatser med funktion (som symboler). */
+export function withUnits(d: Device): Device[] {
+  const extra = extraUnits(d);
+  return extra.length ? [d, ...extra.map((u) => unitAsDevice(d, u))] : [d];
+}
+
+/** Arkets symboler inkl. indsatser med funktion. */
+export const sheetUnits = (sheet: { devices: Device[] }): Device[] => sheet.devices.flatMap(withUnits);
 /** Symbolets id ud fra en enheds id. */
 export const unitDevice = (id: string) => id.split('/')[0];
 export const unitUid = (id: string): string | undefined => id.split('/')[1];

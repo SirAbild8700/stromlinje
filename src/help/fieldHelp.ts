@@ -53,7 +53,7 @@ const IZ = 'Strømværdien Iz er det, kablet må belastes med uden at blive for 
 
 export const FIELD_HELP: Record<string, string> = {
   // --- Symboler ---------------------------------------------------------------
-  Symbol: 'Skift symbolet til en anden type. Delene (indsats, ramme …) skiftes til den nye types standardsæt; en fælles ramme beholdes.',
+  Symbol: 'Skift symbolet til en anden type. Delene (indsats, ramme …) skiftes til den nye types standardsæt; indsatser med egen funktion beholdes.',
   Montagehøjde:
     'Højden over færdigt gulv til komponenten. Tom: symbolets standardhøjde. Bruges til kabellængder, 3D og regeltjekket (fx badezoner og afstand til bordpladen). Sidder symbolet på spær eller ved inventar, følger højden dem.',
   Antal: 'Hvor mange stk. symbolet står for (fx flere ens lamper tegnet som ét symbol). Tæller med i materialelisten.',
@@ -263,12 +263,18 @@ export const FIELD_HELP: Record<string, string> = {
     'Åbner dåsen: se hver leder, og ret, hvor den er forbundet (klemme, samleklemme eller isoleret). Programmet forbinder automatisk; det, du retter, gemmes på symbolet.',
   'knap:Foreslå el': 'Sætter stikkontakter og udtag ind ved inventaret ud fra modulerne (bordplade, hvidevarer, overskabe). Ret eller slet bagefter.',
   'knap:Foreslå ledninger': 'Trækker lederne i tavlen ud fra projektet: forsyning, fejlstrømsafbrydere med kamskinne, nul-skinner og afgange til grupperne.',
+  'knap:Saml til ét symbol':
+    'Lægger de valgte symboler i én ramme som ét symbol. Det første bliver hovedsymbolet; de andre bliver indsatser med egne klemmer, så kabler, styring, Shelly-indgange og grupper følger med.',
+  'knap:Indsats med funktion':
+    'En ekstra indsats i samme ramme med sin egen funktion, fx en afbryder ved siden af en stikkontakt. Den får egne klemmer på tegningen og kan få sin egen gruppe.',
+  'knap:Gør til eget symbol': 'Tager indsatsen ud af rammen og laver den til et selvstændigt symbol ved siden af, med sin egen ramme og dåse.',
   'knap:Find alle': 'Markerer alle symboler af samme slags og nedtoner resten af tegningen.',
   'knap:Verificér': 'Markér værdierne som tjekket af dig mod standarden eller databladet. Indtil da står de som "ikke verificeret".',
 
   // --- Værktøjslinjen -----------------------------------------------------------
   'værktøj:Indvendige mål': 'Tegn rummets inderside; væggene lægges udenom, når figuren lukkes. Så passer målene med det, du måler op indvendigt.',
-  'værktøj:Lav vægge udenom': 'Klik eller tast rummets indvendige hjørner – væggene lægges udenom med den valgte vægtype og tykkelse.',
+  'værktøj:Hus':
+    'Alt til at tegne selve huset under én knap. Vælg måden øverst: indvendige mål (rumplan), rum i fri hånd, vægge, over en plantegning eller rum ved klik. Tasterne P, U, W og L går direkte til en måde.',
 };
 
 /** Forklaringen til et felt (eller afsnit/knap) på et sted. */

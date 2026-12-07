@@ -7,6 +7,7 @@ import { dcInputW } from './dc';
 import { cableSpecLabel } from '../model/catalog';
 import type { Cable, CircuitKind, Device, Group, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
+import { inGroup, sheetUnits } from '../assembly/units';
 import { CS_VALUES, IZ_METHODS, PARAM, TYPICAL_OTHER, TYPICAL_ROW, type Tables } from './tables';
 
 export type CheckLevel = 'ok' | 'advarsel' | 'fejl' | 'info';
@@ -235,8 +236,9 @@ export function worstPath(project: Project, groupId: string): PathResult | null 
         }
       }
     }
+    // Symboler i gruppen – også dem, hvor kun en indsats hører til gruppen (v0.26)
     for (const d of sheet.devices) {
-      if (d.groupId !== groupId) continue;
+      if (!inGroup(d, groupId)) continue;
       const r = dist.get(d.id);
       if (!r || boards.includes(d.id)) continue;
       if (!best || !best.connected || r.len > best.lengthM) {
@@ -304,7 +306,8 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   const devices: Device[] = [];
   const cables: IzResult[] = [];
   for (const sheet of project.sheets) {
-    for (const d of sheet.devices) if (d.groupId === g.id && !BOARD_SYMBOLS.has(d.symbolId)) devices.push(d);
+    // Indsatser med funktion tæller med som egne "symboler" (fx en stikkontakt i en afbryder-komponent, v0.26)
+    for (const d of sheetUnits(sheet)) if (d.groupId === g.id && !BOARD_SYMBOLS.has(d.symbolId)) devices.push(d);
     for (const c of sheet.cables) if (c.groupId === g.id && isPower(c)) cables.push(cableIz(c, sheet.id, g, T));
   }
   const derivedKind = deriveCircuitKind(devices);
@@ -549,7 +552,7 @@ export function calcAll(project: Project, T: Tables): Map<string, GroupCalc> {
 
 export function groupDevices(project: Project, groupId: string): { device: Device; sheet: Sheet }[] {
   const out: { device: Device; sheet: Sheet }[] = [];
-  for (const sheet of project.sheets) for (const d of sheet.devices) if (d.groupId === groupId) out.push({ device: d, sheet });
+  for (const sheet of project.sheets) for (const d of sheet.devices) if (inGroup(d, groupId)) out.push({ device: d, sheet });
   return out;
 }
 

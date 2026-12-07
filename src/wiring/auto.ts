@@ -14,7 +14,7 @@ import { controllersOf } from '../smart/links';
 import { getProduct } from '../smart/catalog';
 import { getSymbol } from '../symbols/library';
 import { boardPhases, cableCores, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf, type Unit } from './terminals';
-import { unitDevice } from '../assembly/units';
+import { unitDevice, unitGroupId } from '../assembly/units';
 
 export type Signal = string;
 
@@ -185,7 +185,8 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
       continue;
     }
     const sd = s.device;
-    const free = lamps.filter((l) => !shellyLoad.has(l.id) && !explicit.has(l.id) && (!sd.groupId || !l.groupId || l.groupId === sd.groupId));
+    const sg = unitGroupId(sd, s.uid);
+    const free = lamps.filter((l) => !shellyLoad.has(l.id) && !explicit.has(l.id) && (!sg || !l.groupId || l.groupId === sg));
     const room = roomOf(sheet, sd);
     let pick = room ? free.filter((l) => roomOf(sheet, l) === room) : [];
     if (!pick.length) {
@@ -268,15 +269,16 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     lampSignal.set(l.id, { L, N });
   }
   for (const d of sheet.devices) {
-    const g = groupOf.get(d.id);
-    const grp = g ? project.groups.find((x) => x.id === g) : undefined;
-    const phases = grp ? boardPhases(grp) : ['L'];
+    const gDev = groupOf.get(d.id);
     const devUnits = unitsOf(d);
     if (!devUnits.length) continue;
     const need = (signal: Signal, term: string) => needs.push({ device: d.id, signal, term });
     const prod = (signal: Signal, term: string) => producers.set(signal, { device: d.id, term });
-    // Hver enhed (symbolets egen funktion og indsatser med funktion) med egne klemmer
+    // Hver enhed (symbolets egen funktion og indsatser med funktion) med egne klemmer – og evt. egen gruppe (v0.26)
     for (const u of devUnits) {
+      const g = (u.uid && d.assembly?.parts.find((p) => p.uid === u.uid)?.groupId) || gDev;
+      const grp = g ? project.groups.find((x) => x.id === g) : undefined;
+      const phases = grp ? boardPhases(grp) : ['L'];
       const prof = u.profile;
       const t = (x: string) => u.prefix + x;
       const sid = u.id;
@@ -364,8 +366,8 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
     for (const m of d.smart ?? []) {
       const p = getProduct(m.productId);
       if (!moduleTerminals(m).length) continue;
-      need(phaseSig(g, 'L'), `M:${m.id}:L`);
-      if (p.needsNeutral) need(phaseSig(g, 'N'), `M:${m.id}:N`);
+      need(phaseSig(gDev, 'L'), `M:${m.id}:L`);
+      if (p.needsNeutral) need(phaseSig(gDev, 'N'), `M:${m.id}:N`);
       m.inputs.forEach((inp, i) => {
         if (!inp.switchDeviceId) return;
         const sw = unitById.get(inp.switchDeviceId);
@@ -374,7 +376,7 @@ export function planWiring(project: Project, sheet: Sheet): WiringPlan {
       });
       for (let i = 1; i <= p.outputs; i++) {
         prod(`O:${m.id}:${i}`, `M:${m.id}:O${i}`);
-        if (p.dryContact) need(phaseSig(g, 'L'), `M:${m.id}:I${i}`);
+        if (p.dryContact) need(phaseSig(gDev, 'L'), `M:${m.id}:I${i}`);
       }
     }
   }

@@ -27,6 +27,8 @@ import { currentCatalog } from '../catalog/store';
 import { syncProjectToCatalog } from '../catalog/wire';
 import { unifyItems } from '../catalog/migrate';
 import { buildMaterials } from '../calc/materials';
+import { inGroup } from '../assembly/units';
+import { countOldCombos, mergeAllCombos } from '../assembly/convert';
 
 const ed = () => useEditor.getState();
 const ps = () => useProject.getState();
@@ -96,6 +98,7 @@ export function forgetRecent(path: string) {
 
 export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
   ps().load(project, path, name);
+  convertOldCombos();
   syncProjectToCatalog(false);
   // v0.23: projektets rettelser i materialelisten flyttes til kataloget (med oversigt)
   void unifyItems({ project: true });
@@ -115,6 +118,20 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
     if (first.view) ed().setViewport(first.view);
     else zoomToFit();
   });
+}
+
+/** v0.26: fælles rammer fra ældre projekter bliver til ét symbol (uden fortryd; filen ændres først, når der gemmes). */
+function convertOldCombos() {
+  if (!countOldCombos(ps().project)) return;
+  let lines: string[] = [];
+  ps().syncExternal((d) => void (lines = mergeAllCombos(d as Project)), true);
+  if (!lines.length) return;
+  const max = 15;
+  const list = lines.slice(0, max).map((x) => `• ${x}`).join('\n') + (lines.length > max ? `\n• … og ${lines.length - max} mere` : '');
+  void alertDialog(
+    lines.length === 1 ? 'En fælles ramme er nu ét symbol' : `${lines.length} fælles rammer er nu ét symbol`,
+    `Flere funktioner i samme ramme er nu altid ét symbol med en indsats pr. funktion. Kabler, styring, Shelly-indgange og grupper er flyttet med:\n${list}\n\nFilen ændres først, når du gemmer. En indsats kan deles ud igen med "Gør til eget symbol" under Egenskaber → Komponenter.`,
+  );
 }
 
 export async function newProjectCmd() {
@@ -234,7 +251,7 @@ export async function importUnderlayCmd() {
       );
       if (go) ed().setTool('calibrate');
     } else {
-      ed().set({ statusMessage: `Plantegning indlæst i 1:${scaleDen}. Tjek eventuelt med Kalibrér (værktøjet L).` });
+      ed().set({ statusMessage: `Plantegning indlæst i 1:${scaleDen}. Tjek eventuelt målestokken under Hus → Over en plantegning (L).` });
     }
   } catch (e) {
     await alertDialog('Kunne ikke indlæse plantegningen', String(e));
@@ -442,7 +459,7 @@ export function selectGroupItems(groupId: string) {
   const sheet = activeSheet();
   if (!sheet) return;
   ed().setSelection([
-    ...sheet.devices.filter((d) => d.groupId === groupId).map((d) => ({ kind: 'device' as const, id: d.id })),
+    ...sheet.devices.filter((d) => inGroup(d, groupId)).map((d) => ({ kind: 'device' as const, id: d.id })),
     ...sheet.cables.filter((c) => c.groupId === groupId).map((c) => ({ kind: 'cable' as const, id: c.id })),
   ]);
 }
@@ -455,7 +472,10 @@ export async function deleteGroupCmd(groupId: string) {
   ps().mutate((d) => {
     d.groups = d.groups.filter((x) => x.id !== groupId);
     for (const s of d.sheets) {
-      for (const dv of s.devices) if (dv.groupId === groupId) dv.groupId = undefined;
+      for (const dv of s.devices) {
+        if (dv.groupId === groupId) dv.groupId = undefined;
+        for (const p of dv.assembly?.parts ?? []) if (p.groupId === groupId) delete p.groupId;
+      }
       for (const c of s.cables) if (c.groupId === groupId) c.groupId = undefined;
     }
   });

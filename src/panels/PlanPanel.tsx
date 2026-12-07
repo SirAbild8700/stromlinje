@@ -30,7 +30,7 @@ export function PlanPanel() {
           retter vægtykkelserne, så de indvendige mål passer præcist.
         </p>
         <ol className="muted small plan-steps">
-          <li>Vælg værktøjet Rumplan (P) og klik på tegningen, hvor det første rum skal ligge.</li>
+          <li>Vælg Hus → Indvendige mål (P) og klik på tegningen, hvor det første rum skal ligge.</li>
           <li>Klik ved siden af et rum for at sætte det næste rum ind på den side.</li>
           <li>Kender du husets udvendige mål, kan du skrive dem her – så beregnes ydervæggen.</li>
         </ol>
@@ -247,7 +247,7 @@ function PlanEditor({ plan, sheetId }: { plan: RoomPlan; sheetId: string | null 
           </tbody>
         </table>
         <p className="muted small">
-          Fx en indervæg mod et rum, du tegner i fri hånd (Rum → Hjørner → "Lav vægge udenom"). Et rum tegnet op ad en side følger med, når du
+          Fx en indervæg mod et rum, du tegner i fri hånd (Hus → Rum i fri hånd). Et rum tegnet op ad en side følger med, når du
           retter planen. Du kan også klikke på væggen på tegningen og rette den under Egenskaber.
         </p>
       </Section>

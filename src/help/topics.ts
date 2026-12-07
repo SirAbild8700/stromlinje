@@ -22,28 +22,37 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'plantegning',
     title: 'Plantegning',
     keywords: 'underlag pdf billede målestok kalibrér vægge',
-    text: 'Indlæs plantegningen (Fil → Indlæs plantegning) og angiv målestok, eller tegn væggene selv med W.',
+    text:
+      'Vælg Hus → "Over en plantegning" (L) og indlæs plantegningen (PDF eller billede). Klik på to punkter med et kendt mål og tast det rigtige mål, så passer målestokken. Tegn derefter væggene ovenpå med Hus → "Vægge" (W).',
   },
   {
     id: 'rumplan',
     title: 'Rumplan',
     keywords: 'indvendige mål vægtykkelse udvendige mål indervæg ydervæg',
     text:
-      'Har du målt rummene op indvendigt, så brug Rumplan (P): skriv hvert rums mål (fx 4,1 x 2,3) og hvilken side af det forrige rum, det ligger på. Programmet tegner væggene og retter tykkelserne, så de indvendige mål passer. Udvendige mål og kendte vægtykkelser kan skrives i fanen Rumplan. En side uden nabo-rum kan gøres til fx indervæg (i rummets dialog, i tabellen "Sider uden nabo-rum" eller ved at klikke på væggen).',
+      'Har du målt rummene op indvendigt, så brug Hus → "Indvendige mål" (P): skriv hvert rums mål (fx 4,1 x 2,3) og hvilken side af det forrige rum, det ligger på. Programmet tegner væggene og retter tykkelserne, så de indvendige mål passer. Udvendige mål og kendte vægtykkelser kan skrives i fanen Rumplan. En side uden nabo-rum kan gøres til fx indervæg (i rummets dialog, i tabellen "Sider uden nabo-rum" eller ved at klikke på væggen).',
   },
   {
     id: 'fri-rum',
     title: 'Rum i fri hånd',
-    keywords: 'hjørner lav vægge udenom indvendige mål væg-værktøj',
+    keywords: 'hjørner vægge udenom indvendige mål hus skævt rum tilbygning',
     text:
-      'Vælg Rum → "Hjørner" og sæt flueben ved "Lav vægge udenom", og klik eller tast de indvendige hjørner (fx 3,6m og 2,4m<30). Væggene lægges udenom, og ligger rummet op ad rumplanen, følger det med, når planen rettes. Med væg-værktøjet kan du vælge "Indvendige mål" i stedet for "Mål til midte".',
+      'Vælg Hus → "Rum i fri hånd", og klik eller tast de indvendige hjørner (fx 3,6m og 2,4m<30). Væggene lægges udenom med den valgte vægtype, og ligger rummet op ad rumplanen, følger det med, når planen rettes. Under Hus → "Vægge" kan du også vælge "Indvendige mål" i stedet for "Mål til midte".',
+  },
+  {
+    id: 'hus',
+    title: 'Tegn huset (Hus)',
+    keywords: 'hus væg rum rumplan kalibrér plantegning indvendige mål værktøj',
+    text:
+      'Knappen Hus samler alt til at tegne selve huset. Vælg måden øverst: "Indvendige mål" (rumplan – bedst til et helt hus), "Rum i fri hånd" (skæve rum og tilbygninger), "Vægge" (én ad gangen), "Over en plantegning" (indlæs og kalibrér en PDF eller et billede) og "Rum ved klik" (navn og type). Tasterne P, U, W og L går direkte til en måde.',
   },
   { id: 'doere', title: 'Døre og vinduer', keywords: 'dør vindue', text: 'Sæt døre og vinduer i med D og N.' },
   {
     id: 'rum',
     title: 'Rum og rumtype',
-    keywords: 'baderum køkken rumtype',
-    text: 'Tryk U og klik inde mellem væggene for at oprette et rum. Angiv rumtype (fx baderum) – det bruges til regeltjekket.',
+    keywords: 'baderum køkken rumtype navn dobbeltklik',
+    text:
+      'Dobbeltklik i et rum med Vælg (eller brug Hus → "Rum ved klik") for at oprette rummet eller give det et nyt navn. Vælg rumtypen (fx baderum) under Egenskaber – den bruges i regeltjekket. Badekar og brusebassin tegnes med "Hjørner (uden vægge)".',
   },
   { id: 'grupper', title: 'Grupper', keywords: 'gruppe aktiv sikring', text: 'Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.' },
   { id: 'symboler', title: 'Symboler', keywords: 'palette placér', text: 'Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.' },
@@ -64,9 +73,9 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'komponenter',
     title: 'Komponenter',
-    keywords: 'indsats tangent ramme underlag standardsæt fælles ramme fuga',
+    keywords: 'indsats tangent ramme underlag standardsæt fælles ramme saml ét symbol kombination fuga',
     text:
-      'Stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D. Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Vælg flere og tryk "Saml i fælles ramme" for fx stikkontakt + afbryder i én ramme, eller brug "+ Symbol i samme ramme" for fx en trykknap under en korrespondanceafbryder. Modulerne sidder under hinanden som efter dansk standard (kan ændres). Symboler i samme ramme deler dåse, så lederne imellem dem forbindes uden kabel. Med "+ Indsats med funktion" (fx en afbryder i en stikkontakt) får indsatsen egne klemmer i samme symbol, og "Saml til ét symbol" lægger en fælles ramme sammen. Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.',
+      'Stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D. Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Flere funktioner i én ramme er altid ét symbol: brug "+ Indsats med funktion" (fx en afbryder eller trykknap i samme ramme som en stikkontakt), eller vælg flere symboler på tegningen og tryk "Saml til ét symbol". Hver indsats får egne klemmer, kan styre sine egne lamper og kan få sin egen gruppe; "Gør til eget symbol" deler den ud igen. Modulerne sidder under hinanden som efter dansk standard (kan ændres). Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.',
   },
   {
     id: 'smarthome',
@@ -171,16 +180,16 @@ export const KEYS: [string, string][] = [
   ['V', 'Vælg og flyt'],
   ['H / mellemrum + træk / midterste musetast', 'Panorér'],
   ['Musehjul', 'Zoom'],
-  ['W', 'Væg – klik punkter, skriv længde + Enter'],
+  ['W', 'Hus → Vægge – klik punkter, skriv længde + Enter'],
   ['D / N', 'Dør / vindue'],
-  ['U', 'Rum – klik inde mellem væggene (eller tegn hjørnerne)'],
-  ['P', 'Rumplan – rum ud fra indvendige mål (klik ved siden af et rum for at tilføje det næste)'],
+  ['U', 'Hus → Rum (klik i rummet, eller rum i fri hånd)'],
+  ['P', 'Hus → Indvendige mål (rumplan) – klik ved siden af et rum for at tilføje det næste'],
   ['S', 'Symbol (vælg i paletten)'],
   ['I', 'Inventar – klik start og slut langs væggen (række) eller ét klik pr. modul'],
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],
   ['M', 'Mål'],
-  ['L', 'Kalibrér plantegning'],
+  ['L', 'Hus → Over en plantegning (indlæs og kalibrér)'],
   ['Esc', 'Afbryd / tilbage til Vælg'],
   ['Enter / dobbeltklik / højreklik', 'Afslut væg, kabel eller rum'],
   ['Vægge, kabler, rum, mål', 'Låst til vandret/lodret (nord-syd/øst-vest) fra start'],

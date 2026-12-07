@@ -1,12 +1,12 @@
 import type { Draft } from 'immer';
-import { DEFAULT_KITS, FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, standardKit, useKits } from '../assembly/catalog';
+import { FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, useKits } from '../assembly/catalog';
 import { applyStandard, openCatalogItem, saveDeviceAsStandard, standardFor, useProgramKit } from '../catalog/actions';
 import { useCatalog } from '../catalog/store';
-import { alongWall, assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
-import { extraUnits, faceFromFn, FN_LABEL, FNS, isSwitchFn, newUid } from '../assembly/units';
-import { mergeCombo } from '../assembly/merge';
-import { newId } from '../model/ids';
+import { assemblyIssues, comboMembers } from '../assembly/check';
+import { extraUnits, faceFromFn, FN_LABEL, FN_SHORT, FNS, isSwitchFn, newUid } from '../assembly/units';
+import { combineToOne, mergeCombo, splitUnit } from '../assembly/merge';
 import { deviceHeight } from '../model/heights';
+import { AutoHelp } from '../help/HelpTip';
 import { frontLayout, type FrontLayout } from '../assembly/front';
 import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, InsertFn, MountKind, SeriesId, Sheet } from '../model/types';
 import { draftSheet, useProject } from '../store/projectStore';
@@ -27,6 +27,13 @@ function upAssembly(deviceId: string, fn: (a: Draft<DeviceAssembly>) => void) {
     const d = s.devices.find((x) => x.id === deviceId);
     if (d?.assembly) fn(d.assembly);
   });
+}
+
+/** "Saml til ét symbol" for flere valgte symboler (v0.26). */
+function combineSelected(ids: string[]) {
+  let keep: string | null = null;
+  upSheet((s) => void (keep = combineToOne(s as Sheet, ids)));
+  if (keep) useEditor.getState().setSelection([{ kind: 'device', id: keep }]);
 }
 
 const NEW_PART: Record<AssemblyRole, AssemblyPart> = {
@@ -91,7 +98,7 @@ function FrontPreview({ f, problem, mount }: { f: FrontLayout; problem: boolean;
   );
 }
 
-/** Komponentens dele: indsats, tangent, ramme og underlag – og fælles ramme med andre. */
+/** Komponentens dele: indsats, tangent, ramme og underlag – og indsatser med egen funktion (v0.26: altid ét symbol). */
 export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Sheet }) {
   useKits((s) => s.kits);
   useCatalog((s) => s.catalog.standard);
@@ -104,16 +111,14 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
     return (
       <Section title="Komponenter">
         <p className="muted small">{relevant.length} komponenter valgt.</p>
-        {relevant.length <= 6 && (
-          <button
-            onClick={() => upSheet((s) => void combine(s as Sheet, relevant.map((d) => d.id)))}
-            title="Saml de valgte i én ramme og ét underlag"
-            data-testid="asm-combine"
-          >
-            Saml i fælles ramme
-          </button>
+        {relevant.length <= 6 && combos.size === 0 && (
+          <span className="btn-help">
+            <button onClick={() => combineSelected(relevant.map((d) => d.id))} title="Læg de valgte i én ramme som ét symbol" data-testid="asm-combine">
+              Saml til ét symbol
+            </button>
+            <AutoHelp k="knap:Saml til ét symbol" />
+          </span>
         )}
-        {combos.size > 0 && <button onClick={() => upSheet((s) => combos.forEach((id) => splitCombo(s as Sheet, id!)))}>Del rammerne op</button>}
         {relevant.some((d) => !d.assembly) && <button onClick={() => applyStandard(relevant.filter((d) => !d.assembly).map((d) => d.id))}>Brug standardsæt</button>}
       </Section>
     );
@@ -180,32 +185,14 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
   const ownKit = !!useKits.getState().kits[d.symbolId];
   const stdItem = standardFor(d.symbolId).item;
   const positions = Math.max(1, lead.assembly?.parts.find((p) => p.role === 'ramme')?.positions ?? 1);
-  /** Sæt et symbol mere i samme ramme (under det valgte) og saml dem. */
-  const addToFrame = (symbolId: string) => {
-    const id = newId('dev');
-    useProject.getState().mutate((dr) => {
-      const s = draftSheet(dr, useEditor.getState().activeSheetId);
-      if (!s) return;
-      const cur = s.devices.find((x) => x.id === d.id);
-      if (!cur) return;
-      const dir = alongWall(cur as Device);
-      const size = dr.settings.symbolSizeMm;
-      s.devices.push({
-        id,
-        symbolId,
-        x: Math.round(cur.x + dir.x * size * 0.9),
-        y: Math.round(cur.y + dir.y * size * 0.9),
-        rotationDeg: cur.rotationDeg,
-        mirrored: false,
-        groupId: cur.groupId,
-        label: '',
-        props: { mountingHeightMm: deviceHeight(cur as Device, dr.settings) - 70 },
-        assembly: { ...standardKit(symbolId)!, series: a.series },
-      });
-      const ids = [...(combo ? comboMembers(s as Sheet, combo.id).map((m) => m.id) : [cur.id]), id];
-      combine(s as Sheet, ids);
-    });
-    useEditor.getState().setSelection([{ kind: 'device', id }]);
+  const groups = useProject.getState().project.groups;
+  const groupOptions = [{ value: '', label: 'Gruppe: som symbolet' }, ...groups.map((g) => ({ value: g.id, label: `Gr. ${g.number}${g.name ? ` – ${g.name}` : ''}` }))];
+  /** Tag indsatsen ud som eget symbol ved siden af. */
+  const split = (uid: string) => {
+    let id: string | null = null;
+    const st = useProject.getState().project.settings;
+    upSheet((s) => void (id = splitUnit(s as Sheet, d.id, uid, { sizeMm: st.symbolSizeMm, heightMm: deviceHeight(d, st) })));
+    if (id) useEditor.getState().setSelection([{ kind: 'device', id }]);
   };
 
   return (
@@ -294,6 +281,26 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
                       ))}
                     </select>
                   )}
+                  {p.role === 'indsats' && p.fn && p.uid && !combo && (
+                    <select
+                      value={p.groupId ?? ''}
+                      title="Indsatsens gruppe – fx stikkontakten på stikgruppen og afbryderen på lysgruppen"
+                      onChange={(e) => setPart(i, { groupId: e.target.value || undefined })}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      data-testid={`asm-group-${i}`}
+                    >
+                      {groupOptions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {p.role === 'indsats' && p.fn && p.uid && !combo && (
+                    <button className="link small" onClick={() => split(p.uid!)} title={`Tag ${FN_SHORT[p.fn].toLowerCase()}en ud af rammen som eget symbol ved siden af`} data-testid={`asm-split-${i}`}>
+                      Gør til eget symbol
+                    </button>
+                  )}
                   {p.role === 'indsats' && i === mainInsert && !p.fn && extraUnits(d).length > 0 && <span className="muted small">⚡ {sym.name}</span>}
                   {(p.role === 'indsats' || p.role === 'blind') && positions > 1 && (
                     <Select
@@ -347,28 +354,14 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
           ))}
         </select>
         <select value="" onChange={(e) => e.target.value && addFnInsert(e.target.value as InsertFn)} onKeyDown={(e) => e.stopPropagation()} data-testid="asm-add-fn" title="En indsats med egne klemmer i samme symbol – fx en afbryder i stikkontakten">
-          <option value="">+ Indsats med funktion …</option>
+          <option value="">+ Indsats med funktion (afbryder, stik …)</option>
           {FNS.map((f) => (
             <option key={f} value={f}>
               {FN_LABEL[f]}
             </option>
           ))}
         </select>
-        <select
-          value=""
-          onChange={(e) => e.target.value && addToFrame(e.target.value)}
-          onKeyDown={(e) => e.stopPropagation()}
-          title="Fx en afbryder under korrespondanceafbryderen – den bliver sit eget symbol (kan styre lamper eller en Shelly) i samme ramme og dåse"
-          data-testid="asm-add-symbol"
-        >
-          <option value="">+ Symbol i samme ramme …</option>
-          {Object.keys(DEFAULT_KITS).map((id) => (
-            <option key={id} value={id}>
-              {getSymbol(id).name}
-            </option>
-          ))}
-        </select>
-        {combo && <button onClick={() => upSheet((s) => splitCombo(s as Sheet, combo.id))}>Del rammen op</button>}
+        <AutoHelp k="knap:Indsats med funktion" />
         {combo && (
           <button
             onClick={() => {
@@ -382,7 +375,6 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
             Saml til ét symbol
           </button>
         )}
-        {combo?.leader && <button onClick={() => upSheet((s) => void combine(s as Sheet, members.map((m) => m.id)))}>Tilpas rammen</button>}
       </div>
       <div className="asm-buttons">
         {!combo && (
@@ -401,9 +393,9 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
           </button>
         )}
       </div>
-      {!combo && a.parts.filter((p) => p.role === 'indsats').length > 1 && (
+      {!combo && a.parts.some((p, i) => p.role === 'indsats' && !p.fn && i !== mainInsert) && (
         <p className="note small" data-testid="asm-extra-insert-hint">
-          Ekstra indsatser her er kun materialer. Skal en af dem styre noget (fx en lampe eller en Shelly-indgang), så slet den her og brug «+ Symbol i samme ramme» – så bliver den sit eget symbol i samme dåse.
+          Indsatser med «Kun materiel» kommer kun med i materialelisten. Vælg en funktion (⚡), hvis indsatsen skal forbindes, styre lamper, bruges af en Shelly eller have sin egen gruppe.
         </p>
       )}
       <p className="muted small">

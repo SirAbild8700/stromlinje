@@ -12,6 +12,7 @@ import { cableSpecLabel } from '../model/catalog';
 import type { Cable, Device, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import type { DrawingFilter } from './types';
+import { deviceGroupIds } from '../assembly/units';
 
 export { EMPTY_FILTER, type DrawingFilter } from './types';
 
@@ -58,8 +59,10 @@ export function filterMatch(project: Project, sheet: Sheet, f: DrawingFilter | n
   const kindActive = f.cableTypes.length > 0 || f.symbolIds.length > 0 || f.materialKeys.length > 0;
   const groups = new Set(f.groupIds);
   const groupOk = (g: string | undefined) => !groups.size || groups.has(g ?? '');
+  // Et symbol passer også, hvis en af dets indsatser har gruppen (v0.26).
+  const devGroupOk = (d: Device) => groupOk(d.groupId) || (groups.size > 0 && deviceGroupIds(d).some((g) => groups.has(g)));
   const devOk = (d: Device) =>
-    (!kindActive || f.symbolIds.includes(d.symbolId) || matDev.has(d.id)) && (groupOk(d.groupId) || (groups.size > 0 && d.symbolId.startsWith('tavle')));
+    (!kindActive || f.symbolIds.includes(d.symbolId) || matDev.has(d.id)) && (devGroupOk(d) || (groups.size > 0 && d.symbolId.startsWith('tavle')));
   const cabOk = (c: Cable) => (!kindActive || f.cableTypes.includes(cableTypeKey(c)) || matCab.has(c.id)) && groupOk(cableGroup(sheet, c));
   return {
     devices: new Set(sheet.devices.filter(devOk).map((d) => d.id)),

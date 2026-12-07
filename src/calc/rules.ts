@@ -2,7 +2,7 @@
  * Automatisk regeltjek efter BEK 1082 og DS/HD 60364 (DS-håndbog 183:2019).
  * Reglerne er beskrevet med egne ord og henviser til paragraf/afsnit – standardteksten er ikke gengivet.
  */
-import { unitDevice } from '../assembly/units';
+import { sheetUnits, unitDevice } from '../assembly/units';
 import { ZONE_ROOM_TYPES } from '../model/catalog';
 import { cableLength } from '../model/cable';
 import { cableSpecLabel } from '../model/catalog';
@@ -392,7 +392,16 @@ const ZONE1_ALLOWED = new Set(['lampe', 'lampe-vaeg', 'spot', 'armatur-led', 'no
 const DWELLING_EXCLUDED_ROOMS = new Set(['garage', 'udhus', 'udendørs', 'loft', 'badekar', 'brusebassin']);
 const AREA_EXCLUDED_ROOMS = new Set(['garage', 'udhus', 'udendørs', 'kælder', 'loft', 'badekar', 'brusebassin']);
 
-const dev = (sheet: Sheet, d: Device): FindingItem => ({ sheetId: sheet.id, ref: { kind: 'device', id: d.id } });
+// En indsats med funktion (id '<symbol>/<uid>') vises som sit symbol.
+const dev = (sheet: Sheet, d: Device): FindingItem => ({ sheetId: sheet.id, ref: { kind: 'device', id: unitDevice(d.id) } });
+/** Samme symbol kun én gang (symbolet og dets indsatser). */
+const uniqItems = (items: FindingItem[]): FindingItem[] => {
+  const seen = new Set<string>();
+  return items.filter((i) => {
+    const k = `${i.sheetId}|${i.ref.kind}|${i.ref.id}`;
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+};
 const fmt = (n: number, dec = 0) => n.toLocaleString('da-DK', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
 /** Kapslingsklassens anden ciffer (vandbeskyttelse). */
@@ -434,6 +443,8 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
   const overrides = project.ruleOverrides ?? {};
   const zonesBySheet = new Map<string, BathZone[]>(project.sheets.map((s) => [s.id, bathZones(project, s, T)]));
   const allDevices = project.sheets.flatMap((s) => s.devices.map((d) => ({ s, d })));
+  // Symbolerne + indsatser med funktion som egne "symboler" (stikkontakt i en afbryder-komponent osv., v0.26)
+  const allUnits = project.sheets.flatMap((s) => sheetUnits(s).map((d) => ({ s, d })));
   const allCables = project.sheets.flatMap((s) => s.cables.map((c) => ({ s, c })));
 
   const runs: RuleRun[] = [];
@@ -463,8 +474,8 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     for (const g of project.groups) {
       if (g.protection.ratingA > 32 || g.protection.type === 'ingen') continue;
       const r = hasRcd30(project, g);
-      const items = allDevices.filter(({ d }) => d.groupId === g.id).map(({ s, d }) => dev(s, d));
-      const devs = allDevices.filter(({ d }) => d.groupId === g.id).map(({ d }) => d);
+      const items = uniqItems(allUnits.filter(({ d }) => d.groupId === g.id).map(({ s, d }) => dev(s, d)));
+      const devs = allUnits.filter(({ d }) => d.groupId === g.id).map(({ d }) => d);
       const sockets = devs.some((d) => isSocket(d) && (d.props.ratedCurrentA ?? 13) <= 20);
       const lighting = devs.some((d) => ZONE1_ALLOWED.has(d.symbolId) && getSymbol(d.symbolId).category === 'Belysning');
       if (r.ok) continue;
@@ -579,7 +590,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     let n = 0;
     for (const s of project.sheets) {
       if (!s.furniture?.length) continue;
-      for (const d of s.devices) {
+      for (const d of sheetUnits(s)) {
         if (!isSocket(d) && d.symbolId !== 'komfur') continue;
         const here = runsAtDevice(s, d, project.settings);
         if (!here.length) continue;
@@ -640,7 +651,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
 
   // Sikring foran stikkontakter
   run('socket-fuse', () => {
-    const sockets = allDevices.filter(({ d }) => isSocket(d));
+    const sockets = allUnits.filter(({ d }) => isSocket(d));
     if (sockets.length === 0) return { na: 'Ingen stikkontakter.' };
     const f: Finding[] = [];
     for (const { s, d } of sockets) {
@@ -667,8 +678,8 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
 
   // Stikkontakter med jord
   run('socket-earth', () => {
-    const bad = allDevices.filter(({ d }) => d.symbolId === 'stik-1' && !d.props.selv);
-    if (!allDevices.some(({ d }) => isSocket(d))) return { na: 'Ingen stikkontakter.' };
+    const bad = allUnits.filter(({ d }) => d.symbolId === 'stik-1' && !d.props.selv);
+    if (!allUnits.some(({ d }) => isSocket(d))) return { na: 'Ingen stikkontakter.' };
     if (bad.length === 0) return [{ level: 'ok', items: [], message: 'Alle stikkontakter har jord (eller er SELV).' }];
     return [
       {
@@ -710,7 +721,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
     const f: Finding[] = [];
     for (const { s, r } of rooms) {
       if (DWELLING_EXCLUDED_ROOMS.has(r.type)) continue;
-      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id);
+      const sockets = sheetUnits(s).filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id);
       const count = sockets.reduce((n, d) => n + (dbl > 1 ? (getSymbol(d.symbolId).defaults?.quantity ?? 1) : 1), 0);
       const roomItem = { sheetId: s.id, ref: { kind: 'room' as const, id: r.id } };
       if (r.type === 'baderum' || r.type === 'vådrum') {
@@ -747,11 +758,11 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
         const here = runsAtDevice(s, d, project.settings).map((x) => x.run);
         return here.some((f) => worktops.includes(f)) && (d.props.mountingHeightMm ?? 0) >= Math.min(...worktops.map((f) => f.topMm));
       };
-      const sockets = s.devices.filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id && (!worktops.length || atWorktop(d)));
+      const sockets = sheetUnits(s).filter((d) => isSocket(d) && roomOf(s, d)?.id === r.id && (!worktops.length || atWorktop(d)));
       const dbl = T.rule(RP.doubleSocketCount);
       const count = sockets.reduce((n, d) => n + (dbl > 1 ? (getSymbol(d.symbolId).defaults?.quantity ?? 1) : 1), 0);
       const grp = new Set(sockets.map((d) => d.groupId).filter(Boolean));
-      const items = [{ sheetId: s.id, ref: { kind: 'room' as const, id: r.id } }, ...sockets.map((d) => dev(s, d))];
+      const items = uniqItems([{ sheetId: s.id, ref: { kind: 'room' as const, id: r.id } }, ...sockets.map((d) => dev(s, d))]);
       if (count < need)
         f.push({ level: 'fejl', items, message: `${r.name}: ${count} stikkontakter${worktops.length ? ' ved bordpladen' : ''} – mindst ${need} i køkkenregionen.` });
       if (grp.size < needGroups)
@@ -781,7 +792,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
           : {
               level: 'advarsel',
               items: [{ sheetId: s.id, ref: { kind: 'room', id: r.id } }],
-              message: `${r.name}: tegn badekar/brusebassin (værktøjet Rum, type badekar/brusebassin) eller placér symbolet Bruser for at kunne tjekke områderne.`,
+              message: `${r.name}: tegn badekar/brusebassin (Hus → Rum ved klik → Hjørner, type badekar/brusebassin) eller placér symbolet Bruser for at kunne tjekke områderne.`,
             },
       );
     }
@@ -832,7 +843,8 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
   run('bath-equipment', () => {
     if (!anyZones) return { na: 'Ingen områder tegnet.' };
     const f: Finding[] = [];
-    for (const { s, d } of allDevices) {
+    // Pr. funktion: en stikkontakt i en afbryder-komponent vurderes som stikkontakt.
+    for (const { s, d } of allUnits) {
       const z = zoneOfDevice(s, d);
       if (!z) continue;
       const name = getSymbol(d.symbolId).name;

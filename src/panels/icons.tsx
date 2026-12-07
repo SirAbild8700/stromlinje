@@ -36,5 +36,11 @@ export const ICONS: Record<string, ReactNode> = {
       {P('M3 4h8v7H3zM13 4h8v10h-8zM3 13h8v7H3zM15 18h4M17 16v4')}
     </>
   ),
+  house: (
+    <>
+      <path d="M4 11l8-7 8 7v9H4z" fill="currentColor" opacity={0.15} />
+      {P('M3 12l9-8 9 8M5 10.5V20h14v-9.5M10 20v-5h4v5')}
+    </>
+  ),
   calibrate: P('M4 20L20 4M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2'),
 };

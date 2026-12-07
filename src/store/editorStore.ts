@@ -17,6 +17,29 @@ export type ToolId =
   | 'plan'
   | 'furniture';
 
+/**
+ * Værktøjet "Hus" (v0.26): fire tegneværktøjer (rumplan, rum, væg, kalibrér) samlet under én knap. Måden vælges
+ * øverst; genvejstasterne P, U, W og L virker stadig.
+ */
+export type HouseMode = 'plan' | 'fri' | 'vaegge' | 'underlag' | 'rum';
+export const HOUSE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['plan', 'room', 'wall', 'calibrate']);
+
+/** Hvilken måde under "Hus" der er i brug (null = et andet værktøj). */
+export function houseModeOf(s: { tool: ToolId; roomMode: 'klik' | 'hjørner'; roomWalls: boolean }): HouseMode | null {
+  switch (s.tool) {
+    case 'plan':
+      return 'plan';
+    case 'wall':
+      return 'vaegge';
+    case 'calibrate':
+      return 'underlag';
+    case 'room':
+      return s.roomMode === 'hjørner' && s.roomWalls ? 'fri' : 'rum';
+    default:
+      return null;
+  }
+}
+
 export interface Viewport {
   /** Verdens-koordinat i øverste venstre hjørne af lærredet. */
   x: number;
@@ -74,6 +97,8 @@ interface EditorState {
   roomWalls: boolean;
   /** Væg-værktøjet: længder til væggens midte eller inderside (v0.21). */
   wallMeasure: 'midte' | 'inderside';
+  /** Sidst brugte måde under "Hus" (knappen vælger den igen). */
+  houseMode: HouseMode;
   doorWidthMm: number;
   windowWidthMm: number;
   hingeRight: boolean;
@@ -129,6 +154,8 @@ interface EditorState {
   furnitureModuleMm: number;
 
   setTool: (tool: ToolId) => void;
+  /** Vælg en måde under "Hus" (sætter værktøjet og rum-indstillingerne). */
+  setHouseMode: (mode: HouseMode) => void;
   setSelection: (sel: ItemRef[]) => void;
   addToSelection: (refs: ItemRef[]) => void;
   toggleSelection: (ref: ItemRef) => void;
@@ -193,6 +220,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   roomMode: 'klik',
   roomWalls: false,
   wallMeasure: 'midte',
+  houseMode: 'plan',
   doorWidthMm: 900,
   windowWidthMm: 1200,
   hingeRight: false,
@@ -231,7 +259,16 @@ export const useEditor = create<EditorState>((set, get) => ({
   setTool: (tool) => {
     // Tegneværktøjer virker i 2D; skift til delt visning, hvis kun 3D vises.
     const viewMode = get().viewMode === '3d' && tool !== 'select' && tool !== 'pan' ? 'split' : get().viewMode;
-    set({ tool, statusMessage: null, viewMode, ...(tool === 'plan' ? { rightTab: 'rumplan' as const } : {}) });
+    const houseMode = houseModeOf({ ...get(), tool }) ?? get().houseMode;
+    set({ tool, statusMessage: null, viewMode, houseMode, ...(tool === 'plan' ? { rightTab: 'rumplan' as const } : {}) });
+  },
+  setHouseMode: (mode) => {
+    // Rum ved klik: start med "Klik i rummet" (har man valgt "Hjørner" til et badekar, beholdes det)
+    if (mode === 'rum' && houseModeOf(get()) !== 'rum') set({ roomMode: 'klik' });
+    if (mode === 'rum') set({ roomWalls: false });
+    if (mode === 'fri') set({ roomMode: 'hjørner', roomWalls: true });
+    const tool: ToolId = mode === 'plan' ? 'plan' : mode === 'vaegge' ? 'wall' : mode === 'underlag' ? 'calibrate' : 'room';
+    get().setTool(tool);
   },
   setSelection: (selection) => set({ selection }),
   addToSelection: (refs) => {

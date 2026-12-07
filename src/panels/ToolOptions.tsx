@@ -1,7 +1,7 @@
 import { CABLE_PRESETS, WALL_KINDS } from '../model/catalog';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useEditor, type ViewMode } from '../store/editorStore';
+import { houseModeOf, useEditor, type HouseMode, type ViewMode } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { FURNITURE_KINDS } from '../furniture/catalog';
 import type { FurnitureKind } from '../model/types';
@@ -10,6 +10,8 @@ import { NumberInput } from './fields';
 import { cableChoices } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
 import { AutoHelp } from '../help/HelpTip';
+import { HOUSE_LABEL, HOUSE_MODES } from './Toolbar';
+import { importUnderlayCmd } from '../app/commands';
 
 export function ToolOptions() {
   const tool = useEditor((s) => s.tool);
@@ -37,9 +39,14 @@ export function ToolOptions() {
   const roofPlace = useEditor((s) => s.roofPlace);
   const furn = useEditor(useShallow((s) => ({ kind: s.furnitureKind, mode: s.furnitureMode, moduleMm: s.furnitureModuleMm })));
   const hasRoof = useProject((s) => !!s.project.sheets.find((x) => x.id === useEditor.getState().activeSheetId)?.roof);
+  const activeSheetId = useEditor((s) => s.activeSheetId);
+  const underlay = useProject((s) => {
+    const u = s.project.sheets.find((x) => x.id === activeSheetId)?.underlay;
+    return u ? (u.calibrated ? 'kalibreret' : 'ukalibreret') : null;
+  });
+  const houseMode = useEditor((s) => houseModeOf(s));
   const set = ed.set;
   const wallMeasure = useEditor((s) => s.wallMeasure);
-  const roomWalls = useEditor((s) => s.roomWalls);
   const catalog = useCatalog((s) => s.catalog);
   const cables = cableChoices(catalog, CABLE_PRESETS);
   const dcSelect = (
@@ -68,32 +75,37 @@ export function ToolOptions() {
       </select>
     </label>
   );
+  const wallKindSelect = (
+    <>
+      <label className="opt">
+        Vægtype
+        <select
+          value={ed.activeWallKind}
+          onChange={(e) => {
+            const k = WALL_KINDS.find((x) => x.id === e.target.value)!;
+            set({ activeWallKind: k.id, wallThicknessMm: k.thicknessMm });
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {WALL_KINDS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="opt">
+        Tykkelse
+        <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
+      </label>
+    </>
+  );
   let content = null;
   switch (tool) {
     case 'wall':
       content = (
         <>
-          <label className="opt">
-            Vægtype
-            <select
-              value={ed.activeWallKind}
-              onChange={(e) => {
-                const k = WALL_KINDS.find((x) => x.id === e.target.value)!;
-                set({ activeWallKind: k.id, wallThicknessMm: k.thicknessMm });
-              }}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              {WALL_KINDS.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="opt">
-            Tykkelse
-            <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
-          </label>
+          {wallKindSelect}
           <span className="seg" role="group" aria-label="Tegnemåde">
             <button className={ed.wallMode === 'linje' ? 'on' : ''} onClick={() => set({ wallMode: 'linje' })}>
               Linje
@@ -125,53 +137,47 @@ export function ToolOptions() {
       );
       break;
     case 'room':
+      content =
+        houseMode === 'fri' ? (
+          <>
+            {wallKindSelect}
+            <span className="opt-hint">{'Klik/tast de indvendige hjørner (fx 3,6m<30) – luk med Enter eller første punkt. Rettes rumplanen, følger rummet med.'}</span>
+          </>
+        ) : (
+          <>
+            <span className="seg" role="group" aria-label="Tegnemåde for rum">
+              <button className={ed.roomMode === 'klik' ? 'on' : ''} onClick={() => set({ roomMode: 'klik' })} data-testid="room-mode-klik">
+                Klik i rummet
+              </button>
+              <button
+                className={ed.roomMode === 'hjørner' ? 'on' : ''}
+                onClick={() => set({ roomMode: 'hjørner' })}
+                title="Tegn et område hjørne for hjørne uden at lave vægge – fx badekar eller brusebassin"
+                data-testid="room-mode-hjoerner"
+              >
+                Hjørner (uden vægge)
+              </button>
+            </span>
+            <span className="opt-hint">
+              {ed.roomMode === 'klik'
+                ? 'Klik inde mellem væggene og giv rummet et navn; typen (bad, køkken …) vælges under Egenskaber. Tip: dobbeltklik i et rum med Vælg.'
+                : 'Klik på hjørnerne; luk med Enter eller første punkt. Badekar/brusebassin: giv det typen badekar/brusebassin.'}
+            </span>
+          </>
+        );
+      break;
+    case 'calibrate':
       content = (
         <>
-          <span className="seg" role="group" aria-label="Tegnemåde for rum">
-            <button className={ed.roomMode === 'klik' ? 'on' : ''} onClick={() => set({ roomMode: 'klik' })}>
-              Klik i rummet
-            </button>
-            <button className={ed.roomMode === 'hjørner' ? 'on' : ''} onClick={() => set({ roomMode: 'hjørner' })}>
-              Hjørner
-            </button>
-          </span>
-          {ed.roomMode === 'hjørner' && (
-            <label className="opt" title="Hjørnerne er rummets indvendige mål; væggene lægges udenom. Vægge, der allerede står langs en side (fx fra rumplanen), genbruges.">
-              <input type="checkbox" checked={roomWalls} onChange={(e) => set({ roomWalls: e.target.checked })} data-testid="room-walls" /> Lav vægge udenom
-              <AutoHelp k="værktøj:Lav vægge udenom" />
-            </label>
-          )}
-          {ed.roomMode === 'hjørner' && roomWalls && (
-            <>
-              <label className="opt">
-                Vægtype
-                <select
-                  value={ed.activeWallKind}
-                  onChange={(e) => {
-                    const k = WALL_KINDS.find((x) => x.id === e.target.value)!;
-                    set({ activeWallKind: k.id, wallThicknessMm: k.thicknessMm });
-                  }}
-                  onKeyDown={(e) => e.stopPropagation()}
-                >
-                  {WALL_KINDS.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="opt">
-                Tykkelse
-                <NumberInput value={ed.wallThicknessMm} unit="mm" min={10} width={90} onChange={(v) => set({ wallThicknessMm: v ?? 100 })} />
-              </label>
-            </>
-          )}
+          <button onClick={() => void importUnderlayCmd()} data-testid="house-import-underlay">
+            {underlay ? 'Indlæs en anden plantegning …' : 'Indlæs plantegning (PDF eller billede) …'}
+          </button>
           <span className="opt-hint">
-            {ed.roomMode === 'klik'
-              ? 'Klik inde mellem væggene. Badekar/brusebassin tegnes med "Hjørner" og typen badekar/brusebassin.'
-              : roomWalls
-                ? 'Klik/tast de indvendige hjørner (fx 3,6m<30) – luk med Enter eller første punkt. Rettes rumplanen, følger rummet med.'
-                : 'Klik på hjørnerne; luk med Enter eller ved at klikke på første punkt.'}
+            {!underlay
+              ? 'Indlæs først plantegningen. Så kalibrerer du målestokken og tegner væggene ovenpå.'
+              : underlay === 'ukalibreret'
+                ? 'Kalibrér: klik på to punkter med et kendt mål (fx en ydervæg), og tast det rigtige mål.'
+                : 'Målestokken er kalibreret. Klik to punkter med et kendt mål for at rette den – eller vælg Vægge og tegn ovenpå.'}
           </span>
         </>
       );
@@ -315,7 +321,7 @@ export function ToolOptions() {
     case 'select':
       content = (
         <span className="opt-hint">
-          Klik for at vælge · Shift+klik tilføjer · træk for at markere (højre→venstre tager alt, der røres) · R drejer · Delete sletter
+          Klik for at vælge · Shift+klik tilføjer · træk for at markere (højre→venstre tager alt, der røres) · R drejer · Delete sletter · dobbeltklik i et rum: navn
         </span>
       );
       break;
@@ -323,9 +329,32 @@ export function ToolOptions() {
       content = null;
   }
   return (
-    <div className="tool-options">
-      {content}
-      <ViewSwitch />
+    <>
+      {houseMode && <HouseBar mode={houseMode} />}
+      <div className="tool-options">
+        <div className="tool-options-main">{content}</div>
+        <ViewSwitch />
+      </div>
+    </>
+  );
+}
+
+/** Værktøjet "Hus": vælg måden at tegne huset på (v0.26). */
+function HouseBar({ mode }: { mode: HouseMode }) {
+  const setHouseMode = useEditor((s) => s.setHouseMode);
+  const m = HOUSE_MODES.find((x) => x.id === mode)!;
+  return (
+    <div className="house-bar" data-testid="house-bar">
+      <b className="house-title">{HOUSE_LABEL}</b>
+      <span className="seg" role="group" aria-label="Tegn huset">
+        {HOUSE_MODES.map((x) => (
+          <button key={x.id} className={x.id === mode ? 'on' : ''} title={`${x.help} (${x.key})`} onClick={() => setHouseMode(x.id)} data-testid={`house-mode-${x.id}`}>
+            {x.label}
+          </button>
+        ))}
+      </span>
+      <span className="house-help">{m.help}</span>
+      <AutoHelp k="værktøj:Hus" />
     </div>
   );
 }
