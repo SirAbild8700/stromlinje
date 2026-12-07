@@ -1,11 +1,13 @@
 /**
  * Mine data (v0.22): samlet eksportfil og fletning ved indlæsning. Det nyeste vinder: priser efter prisdato,
- * varer efter "rettet", tabeller/standardsæt/smarthome-produkter efter tidspunktet for rettelsen. Det, der kun findes
- * i filen, kommer med; det, der kun findes på computeren, bliver.
+ * varer efter "rettet", tabeller/smarthome-produkter efter tidspunktet for rettelsen. Det, der kun findes
+ * i filen, kommer med; det, der kun findes på computeren, bliver. Standardsæt (v0.22) i en fil eller backup lægges
+ * ind i kataloget som varer (v0.23).
  */
 import { parseTableState, type TableState } from '../calc/tables';
-import { parseCatalog, type Catalog } from '../catalog/catalog';
-import { parseKits, type KitState } from '../assembly/catalog';
+import { emptyCatalog, parseCatalog, type Catalog } from '../catalog/catalog';
+import { parseKits } from '../assembly/catalog';
+import { kitsIntoCatalog } from '../catalog/unify';
 import { parseSmart, type SmartState } from '../smart/catalog';
 import { DEFAULT_SUPPLIERS, parsePriceBook, type PriceBook, type SupplierId } from '../prices/pricebook';
 import type { DataName } from './io';
@@ -14,7 +16,6 @@ export interface DataSet {
   prisbog: PriceBook;
   katalog: Catalog;
   tabelvaerdier: TableState;
-  standardsaet: KitState;
   smarthome: SmartState;
 }
 
@@ -47,9 +48,19 @@ export const PARSERS: { [K in DataName]: (text: string | null) => DataSet[K] } =
   prisbog: parsePriceBook,
   katalog: parseCatalog,
   tabelvaerdier: parseTableState,
-  standardsaet: parseKits,
   smarthome: parseSmart,
 };
+
+/** Standardsæt fra v0.22 (tekst eller indhold) lagt ind i katalogdelen af et datasæt. Giver antal sæt. */
+export function addOldKits(set: Partial<DataSet>, kits: unknown): number {
+  if (kits == null) return 0;
+  const ks = parseKits(typeof kits === 'string' ? kits : JSON.stringify(kits));
+  if (!Object.keys(ks.kits).length) return 0;
+  const cat = set.katalog ? clone(set.katalog) : emptyCatalog();
+  kitsIntoCatalog(cat, ks);
+  set.katalog = cat;
+  return Object.keys(ks.kits).length;
+}
 
 /**
  * Læs en fil med data: en samlet eksport fra "Mine data" eller en enkelt datafil (fx prisbog.json fra en backup).
@@ -66,12 +77,17 @@ export function parseDataFile(text: string): Partial<DataSet> | null {
   const part = <K extends DataName>(k: K, v: unknown): Partial<DataSet> => ({ [k]: PARSERS[k](JSON.stringify(v)) }) as Partial<DataSet>;
   if (d.format === 'stromlinje-data' && d.data && typeof d.data === 'object') {
     const out: Partial<DataSet> = {};
-    for (const [k, v] of Object.entries(d.data as Record<string, unknown>)) if (k in PARSERS && v) Object.assign(out, part(k as DataName, v));
+    const data = d.data as Record<string, unknown>;
+    for (const [k, v] of Object.entries(data)) if (k in PARSERS && v) Object.assign(out, part(k as DataName, v));
+    addOldKits(out, data.standardsaet);
     return out;
   }
   if (d.format === 'stromlinje-katalog') return part('katalog', d);
   if (d.format === 'stromlinje-tabeller') return part('tabelvaerdier', d);
-  if (d.format === 'stromlinje-standardsaet') return part('standardsaet', d);
+  if (d.format === 'stromlinje-standardsaet') {
+    const out: Partial<DataSet> = {};
+    return addOldKits(out, d) ? out : null;
+  }
   if (d.format === 'stromlinje-smarthome') return part('smarthome', d);
   if (d.items && typeof d.items === 'object' && !Array.isArray(d.items) && Array.isArray(d.suppliers)) return part('prisbog', d);
   return null;
@@ -156,7 +172,7 @@ export function mergeCatalogs(cur: Catalog, inc: Catalog): { result: Catalog; st
   return { result: out, stats: st };
 }
 
-// --- Rettelser med tidsstempel (tabeller, standardsæt, smarthome) ------------------------------------
+// --- Rettelser med tidsstempel (tabeller, smarthome) -------------------------------------------------
 
 /** Fælles regel: filens udgave vinder, hvis den er rettet senere (eller kun findes i filen). */
 function stampedWinners(
@@ -201,23 +217,6 @@ export function mergeTables(cur: TableState, inc: TableState): { result: TableSt
   return { result: out, stats };
 }
 
-export function mergeKits(cur: KitState, inc: KitState): { result: KitState; stats: MergeStats } {
-  const S = { cur, inc };
-  const ids = [cur, inc].flatMap((s) => [...Object.keys(s.kits), ...Object.keys(s.changed)]);
-  const { take, stats } = stampedWinners(
-    ids,
-    (k, id) => id in S[k].kits,
-    (k, id) => S[k].changed[id] ?? '',
-  );
-  const out: KitState = { kits: { ...cur.kits }, changed: { ...cur.changed } };
-  for (const id of take) {
-    if (inc.kits[id]) out.kits[id] = clone(inc.kits[id]);
-    else delete out.kits[id];
-    if (inc.changed[id]) out.changed[id] = inc.changed[id];
-  }
-  return { result: out, stats };
-}
-
 export function mergeSmart(cur: SmartState, inc: SmartState): { result: SmartState; stats: MergeStats } {
   const S = { cur, inc };
   const ids = [cur, inc].flatMap((s) => [...Object.keys(s.overrides), ...Object.keys(s.verified), ...Object.keys(s.changed)]);
@@ -246,7 +245,6 @@ export function mergeDataSets(cur: DataSet, inc: Partial<DataSet>): { result: Da
   if (inc.prisbog) ({ result: result.prisbog, stats: stats.prisbog } = mergePriceBooks(cur.prisbog, inc.prisbog));
   if (inc.katalog) ({ result: result.katalog, stats: stats.katalog } = mergeCatalogs(cur.katalog, inc.katalog));
   if (inc.tabelvaerdier) ({ result: result.tabelvaerdier, stats: stats.tabelvaerdier } = mergeTables(cur.tabelvaerdier, inc.tabelvaerdier));
-  if (inc.standardsaet) ({ result: result.standardsaet, stats: stats.standardsaet } = mergeKits(cur.standardsaet, inc.standardsaet));
   if (inc.smarthome) ({ result: result.smarthome, stats: stats.smarthome } = mergeSmart(cur.smarthome, inc.smarthome));
   return { result, stats };
 }
@@ -271,11 +269,6 @@ export function describeData(name: DataName, set: Partial<DataSet>): string {
       const t = set.tabelvaerdier;
       if (!t) return '';
       return `${n(Object.keys(t.values).length, 'rettet tabel', 'rettede tabeller')}, ${n(Object.keys(t.verified).length, 'verificeret', 'verificerede')}`;
-    }
-    case 'standardsaet': {
-      const k = set.standardsaet;
-      if (!k) return '';
-      return n(Object.keys(k.kits).length, 'eget standardsæt', 'egne standardsæt');
     }
     case 'smarthome': {
       const s = set.smarthome;

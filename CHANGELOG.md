@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.23.0 – ét varekatalog: Varer med Mine varer og Alle priser
+
+- **Én fane "Varer"** i stedet for Priser og Katalog. Øverst vælger du **Mine varer** (dit katalog) eller **Alle priser** (prisbogen). "Importér prisfil…" og **Grossister …** (søgelinks, advarsel om gamle priser og moms) er fælles for begge.
+  - Under Alle priser gør ☆ en pris til en vare under Mine varer; ★ viser, at varen findes, og åbner den.
+- **Standardsæt er varer i kataloget.** "Gem som standardsæt" (Egenskaber → Komponenter) gemmer delene som en vare, der er standard for symbolet – den ses og rettes under Varer → Mine varer. "Brug programmets sæt" går tilbage til programmets standardsæt; varen bliver i kataloget.
+  - Dine egne standardsæt fra før flyttes automatisk ind i kataloget første gang (efter en backup), og du får en oversigt. Har et symbol allerede en standardvare, bliver den standard.
+- **Rettelser i materialelisten gemmes i kataloget,** så de gælder alle projekter: navn, EL-nr., EAN, varelinks og pris (på linjer uden EL-nr.). Linjer fra symboler bliver en vare på symbolet, og symbolerne kobles til den.
+  - Under **⋯** pr. linje kan du vælge **"Rettelser kun i dette projekt"** – så bliver rettelserne i projektet ("kun dette projekt" står under navnet). Skjul og låst grossist hører altid til projektet.
+  - Når et projekt fra før åbnes, flyttes dets rettelser ind i kataloget (efter en backup), og du får en oversigt. Har kataloget allerede en anden værdi, bliver rettelsen i projektet som "kun dette projekt".
+- **Mine data:** standardsættene ligger nu i `katalog.json`. Den gamle `standardsaet.json` omdøbes til `standardsaet.flyttet.json`, og eksportfiler og backups med standardsæt kan stadig indlæses og gendannes (sættene lægges ind i kataloget).
+- Materialelisten: "Find…", "Skjul" og "kun dette projekt" er samlet i en lille menu (⋯) pr. linje, så tabellen er smallere.
+
 ## 0.22.0 – Mine data: alt i én mappe med daglig backup, eksport og indlæsning
 
 - **Alle fælles data i én synlig mappe:** prisbog, varekatalog, tabelværdier (med verificering), standardsæt og smarthome-produkter gemmes nu som filer i **Dokumenter\Strømlinje**. Mappen kan skiftes (fx til en mappe i OneDrive), og en "LÆS MIG.txt" forklarer, hvad filerne er.

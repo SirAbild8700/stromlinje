@@ -11,7 +11,7 @@ import { printDocument } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { showOnDrawing } from '../app/commands';
-import { openCatalogItem, saveLineToCatalog } from '../catalog/actions';
+import { openCatalogItem, saveLineData, saveLineToCatalog, setLineLocal } from '../catalog/actions';
 import { useCatalog } from '../catalog/store';
 
 function setOverride(key: string, patch: Partial<MaterialLineOverride>) {
@@ -36,7 +36,10 @@ function updateExtra(
   });
 }
 
-/** Ret en linje – egne linjer direkte, automatiske linjer via rettelser. */
+/**
+ * Ret en linje – egne linjer direkte. På automatiske linjer gemmes navn, EL-nr., EAN, links og pris i kataloget
+ * (gælder alle projekter), eller i projektet, når linjen er sat til "kun her". Låst grossist hører altid til projektet.
+ */
 function patchLine(l: MaterialLine, patch: { elNumber?: string; name?: string; supplier?: SupplierKey | null; price?: number | null; links?: Links | null; ean?: string | null }) {
   if (l.extraId) {
     const p: Parameters<typeof updateExtra>[1] = {};
@@ -48,14 +51,9 @@ function patchLine(l: MaterialLine, patch: { elNumber?: string; name?: string; s
     if (patch.ean !== undefined) p.ean = patch.ean || undefined;
     updateExtra(l.extraId, p);
   } else {
-    const p: Partial<MaterialLineOverride> = {};
-    if (patch.elNumber !== undefined) p.elNumber = patch.elNumber || undefined;
-    if (patch.name !== undefined) p.name = patch.name || undefined;
-    if (patch.supplier !== undefined) p.supplier = patch.supplier ?? undefined;
-    if (patch.price !== undefined) p.price = patch.price ?? undefined;
-    if (patch.links !== undefined) p.links = patch.links && Object.keys(patch.links).length ? patch.links : undefined;
-    if (patch.ean !== undefined) p.ean = patch.ean || undefined;
-    setOverride(l.key, p);
+    const { supplier, ...data } = patch;
+    if (supplier !== undefined) setOverride(l.key, { supplier: supplier ?? undefined });
+    if (Object.values(data).some((v) => v !== undefined)) saveLineData(l, data);
   }
 }
 
@@ -234,7 +232,8 @@ export function MaterialsPage() {
         </div>
       </div>
       <p className="muted small">
-        Listen laves automatisk ud fra tegningen og tavlen. Skriv EL-nummer og ret betegnelsen direkte i listen – rettelserne huskes i projektet. Knapperne
+        Listen laves automatisk ud fra tegningen og tavlen. Skriv EL-nummer og ret betegnelsen direkte i listen – rettelserne gemmes i kataloget (Varer) og
+        bruges i alle projekter. Vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. Knapperne
         LM / Solar / Dahl åbner varen hos grossisten (🔗 gemmer et direkte link). Priser fra prisbogen bruges automatisk (billigste grossist, kan låses), og du
         kan skrive priser ind i listen.
         {scope ? ' Tavlemateriel og egne linjer vises kun for hele projektet.' : ''}
@@ -392,11 +391,16 @@ function MaterialRow({
         <TextInput
           value={l.elNumber}
           placeholder="EL-nr."
-          onChange={(v) => (isExtra ? updateExtra(l.extraId!, { elNumber: v.trim() }) : setOverride(l.key, { elNumber: v.trim() || undefined }))}
+          onChange={(v) => patchLine(l, { elNumber: v.trim() })}
         />
       </td>
       <td>
-        <TextInput value={l.name} onChange={(v) => (isExtra ? updateExtra(l.extraId!, { name: v }) : setOverride(l.key, { name: v || undefined }))} />
+        <TextInput value={l.name} onChange={(v) => patchLine(l, { name: v })} />
+        {l.local && (
+          <div className="price-date" title="Rettelser på linjen gælder kun dette projekt">
+            kun dette projekt
+          </div>
+        )}
       </td>
       <td className="num">
         {isExtra ? (
@@ -476,7 +480,7 @@ function MaterialRow({
               width={110}
               onChange={(v) => patchLine(l, { price: v ?? null })}
             />
-            {l.manualPrice !== undefined && <div className="price-date">kun i projektet</div>}
+            {l.manualPrice !== undefined && (isExtra || l.local) && <div className="price-date">kun i projektet</div>}
           </>
         )}
       </td>
@@ -519,26 +523,43 @@ function MaterialRow({
             ⌖ Vis
           </button>
         )}{' '}
-        {Object.keys(book.items).length > 0 && (
-          <button className="small" onClick={() => onFind(l)} title="Find varen i prisbogen">
-            Find…
-          </button>
-        )}{' '}
         {isExtra ? (
-          <button
-            className="danger small"
-            onClick={() =>
-              useProject.getState().mutate((d) => {
-                if (d.materials) d.materials.extra = d.materials.extra.filter((x) => x.id !== l.extraId);
-              })
-            }
-          >
-            Slet
-          </button>
+          <>
+            {Object.keys(book.items).length > 0 && (
+              <button className="small" onClick={() => onFind(l)} title="Find varen i prisbogen">
+                Find…
+              </button>
+            )}{' '}
+            <button
+              className="danger small"
+              onClick={() =>
+                useProject.getState().mutate((d) => {
+                  if (d.materials) d.materials.extra = d.materials.extra.filter((x) => x.id !== l.extraId);
+                })
+              }
+            >
+              Slet
+            </button>
+          </>
         ) : (
-          <button className="small" onClick={() => setOverride(l.key, { hidden: l.hidden ? undefined : true })} title="Skjul linjen fra listen og udskriften">
-            {l.hidden ? 'Tag med' : 'Skjul'}
-          </button>
+          <select
+            className="small line-menu"
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === 'find') onFind(l);
+              else if (v === 'hide') setOverride(l.key, { hidden: l.hidden ? undefined : true });
+              else if (v === 'local') setLineLocal(l, !l.local);
+            }}
+            title="Flere handlinger"
+            aria-label="Flere handlinger"
+            data-testid={`mat-menu-${l.key}`}
+          >
+            <option value="">⋯</option>
+            {Object.keys(book.items).length > 0 && <option value="find">Find varen i prisbogen…</option>}
+            <option value="hide">{l.hidden ? 'Tag linjen med igen' : 'Skjul linjen (også på udskriften)'}</option>
+            <option value="local">{l.local ? '✓ Rettelser kun i dette projekt (klik: gem i kataloget)' : 'Rettelser kun i dette projekt'}</option>
+          </select>
         )}
       </td>
     </tr>
@@ -563,7 +584,7 @@ function FindItemDialog({ line, book, onClose }: { line: MaterialLine; book: Pri
           <p className="muted">
             Prisbogen er tom. Importér en prisfil under{' '}
             <button className="link-btn" onClick={() => (onClose(), useEditor.getState().set({ section: 'priser' }))}>
-              Priser
+              Varer → Alle priser
             </button>
             , eller skriv EL-nummeret direkte i listen.
           </p>

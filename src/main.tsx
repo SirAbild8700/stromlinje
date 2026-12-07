@@ -14,4 +14,7 @@ import { useProject } from './store/projectStore';
 import { useEditor } from './store/editorStore';
 import { useTables } from './calc/tables';
 import * as userdata from './userdata/actions';
-(window as any).__strl = { useProject, useEditor, useTables, userdata };
+import { useCatalog } from './catalog/store';
+import { useKits } from './assembly/catalog';
+import { loadProjectIntoEditor } from './app/commands';
+(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, useKits, loadProjectIntoEditor };

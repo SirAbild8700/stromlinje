@@ -1,31 +1,43 @@
 /** Handlinger med kataloget fra brugerfladen (materialeliste, egenskaber, palette). */
 import type { MaterialLine } from '../calc/materials';
 import { getSymbol } from '../symbols/library';
-import type { CatalogItem, CatalogProtection, Device, Project } from '../model/types';
-import { useProject } from '../store/projectStore';
+import { DEFAULT_KITS } from '../assembly/catalog';
+import { newId } from '../model/ids';
+import type { CatalogItem, Device, DeviceAssembly, Project } from '../model/types';
+import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
-import { cableKey, groupProtectionKey, itemFromDevice, kindForKey, linkDevice, unlinkDevice } from './catalog';
+import { itemFromDevice, linkDevice, resolveItem, unlinkDevice, type Catalog } from './catalog';
 import { useCatalog } from './store';
+import { LINE_DATA_FIELDS, overrideData, seriesName, writeLineData, type LineData } from './unify';
 
-/** Tavledata ud fra en materialelinjes nøgle (fra en gruppe eller RCD i projektet). */
-function protectionForKey(project: Project, key: string): CatalogProtection | undefined {
-  for (const g of project.groups) {
-    if (groupProtectionKey(g) === key) {
-      const p = g.protection;
-      if (p.type === 'ingen') continue;
-      return {
-        type: p.type,
-        curve: p.curve,
-        ratingA: p.ratingA,
-        poles: p.poles,
-        ...(p.type === 'RCBO' ? { ratingMa: g.rcd.ratingMa, rcdType: g.rcd.type } : {}),
-      };
-    }
-    if (`rcd-egen:${g.rcd.ratingMa}:${g.rcd.type}` === key) return { type: 'RCD', ratingMa: g.rcd.ratingMa, rcdType: g.rcd.type };
+const now = () => new Date().toISOString();
+
+/**
+ * Gem varedata fra en materialelinje (navn, EL-nr., EAN, links, pris uden EL-nr.). Normalt i kataloget – så gælder de
+ * alle projekter; er linjen sat til "kun dette projekt", i projektet. Giver varens id (null, når det gemmes i projektet).
+ */
+export function saveLineData(l: MaterialLine, patch: LineData): string | null {
+  if (l.local) {
+    useProject.getState().mutate((d) => {
+      d.materials ??= { overrides: {}, extra: [] };
+      const o = (d.materials.overrides[l.key] ??= {});
+      for (const k of LINE_DATA_FIELDS) {
+        const v = patch[k];
+        if (v === undefined) continue;
+        if (v === null || v === '' || (k === 'links' && !Object.keys(v as object).length)) delete o[k];
+        else (o as Record<string, unknown>)[k] = v;
+      }
+      o.local = true;
+    });
+    return null;
   }
-  for (const r of project.rcdUnits ?? [])
-    if (`rcd:${r.ratingA}:${r.ratingMa}:${r.type}:${r.poles}` === key) return { type: 'RCD', ratingA: r.ratingA, ratingMa: r.ratingMa, rcdType: r.type, poles: r.poles };
-  return undefined;
+  const project = useProject.getState().project;
+  let res: ReturnType<typeof writeLineData> | null = null;
+  useCatalog.getState().update((c) => void (res = writeLineData(project, c as Catalog, l, patch, now(), () => newId('vare'))));
+  const r = res as ReturnType<typeof writeLineData> | null;
+  if (!r) return null;
+  useProject.getState().mutate((d) => r.fixProject(d as Project));
+  return r.itemId;
 }
 
 /**
@@ -33,56 +45,36 @@ function protectionForKey(project: Project, key: string): CatalogProtection | un
  * øvrige linjer kobles via nøglen, så de får varens navn, EL-nr. og pris i alle projekter.
  */
 export function saveLineToCatalog(l: MaterialLine): string {
-  const project = useProject.getState().project;
-  const base: Omit<CatalogItem, 'id'> = {
-    kind: kindForKey(l.key),
-    name: l.name,
-    unit: l.unit,
-    ...(l.elNumber ? { elNumber: l.elNumber } : {}),
-    ...(l.manualPrice !== undefined ? { price: l.manualPrice } : {}),
-    ...(l.supplier ? { supplier: l.supplier } : {}),
-    ...(l.links ? { links: l.links } : {}),
-    ...(l.ean ? { ean: l.ean } : {}),
-  };
-  // Linjen kommer fra symboler af én slags uden dele: en vare på symbolet
-  const devs = (l.refs ?? [])
-    .filter((r) => r.kind === 'device')
-    .map((r) => project.sheets.find((s) => s.id === r.sheetId)?.devices.find((d) => d.id === r.id))
-    .filter((d): d is Device => !!d);
-  const symbols = [...new Set(devs.map((d) => d.symbolId))];
-  const fromSymbol = (l.key.startsWith('sym:') || l.key.startsWith('el:')) && symbols.length === 1 && devs.every((d) => !d.assembly?.parts.length && !d.smart?.length);
-  let item: Omit<CatalogItem, 'id'>;
-  if (fromSymbol) {
-    item = { ...itemFromDevice(devs[0], l.name), ...base, kind: 'materiel', symbolId: symbols[0] };
-  } else {
-    item = { ...base, matchKeys: [l.key], matchLabel: l.name };
-    if (item.kind === 'kabel') {
-      const c = project.sheets.flatMap((s) => s.cables).find((x) => cableKey(x.spec) === l.key);
-      if (c) item.cable = JSON.parse(JSON.stringify(c.spec));
-    }
-    if (item.kind === 'tavle') {
-      const p = protectionForKey(project, l.key);
-      if (p) item.protection = p;
-    }
-    if (item.kind === 'smart') item.smartProductId = l.key.slice('smart:'.length);
+  return saveLineData({ ...l, local: false }, {})!;
+}
+
+/**
+ * "Kun dette projekt" til/fra. Til: linjens nuværende værdier kopieres ind i projektet, så de kan rettes uden at
+ * røre kataloget. Fra: projektets rettelser flyttes til kataloget.
+ */
+export function setLineLocal(l: MaterialLine, local: boolean) {
+  const o = useProject.getState().project.materials?.overrides[l.key];
+  if (local) {
+    useProject.getState().mutate((d) => {
+      d.materials ??= { overrides: {}, extra: [] };
+      const x = (d.materials.overrides[l.key] ??= {});
+      x.local = true;
+      x.name ??= l.name;
+      if (l.elNumber) x.elNumber ??= l.elNumber;
+      if (l.manualPrice !== undefined) x.price ??= l.manualPrice;
+      if (l.links && Object.keys(l.links).length) x.links ??= JSON.parse(JSON.stringify(l.links));
+      if (l.ean) x.ean ??= l.ean;
+    });
+    return;
   }
-  const cat = useCatalog.getState();
-  const id = cat.add(item);
-  if (fromSymbol && !cat.catalog.standard[symbols[0]]) cat.update((c) => void (c.standard[symbols[0]] = id));
-  const it = useCatalog.getState().catalog.items.find((x) => x.id === id)!;
-  // Projektets rettelser af linjen er nu i kataloget
+  const data = overrideData(o);
+  saveLineData({ ...l, local: false }, data);
   useProject.getState().mutate((d) => {
-    const o = d.materials?.overrides[l.key];
-    if (o) {
-      for (const k of ['elNumber', 'name', 'price', 'supplier', 'links', 'ean'] as const) delete o[k];
-      if (!Object.keys(o).length) delete d.materials!.overrides[l.key];
-    }
-    if (fromSymbol) {
-      const ids = new Set(devs.map((x) => x.id));
-      for (const s of d.sheets) for (const x of s.devices) if (ids.has(x.id) && !x.catalogId) linkDevice(x as Device, it);
-    }
+    const x = d.materials?.overrides[l.key];
+    if (!x) return;
+    delete x.local;
+    if (!Object.keys(x).length) delete d.materials!.overrides[l.key];
   });
-  return id;
 }
 
 /** Gem et symbol som ny vare (data og dele) og kobl symbolet til den. */
@@ -142,5 +134,69 @@ export function deleteCatalogItem(id: string) {
   useProject.getState().mutate((d) => {
     for (const s of d.sheets) for (const x of s.devices) if (x.catalogId === id) unlinkDevice(x as Device);
     if (d.catalogCopy) d.catalogCopy = d.catalogCopy.filter((x) => x.id !== id);
+  });
+}
+
+// --- Standardsæt (v0.23: standardvaren i kataloget) -------------------------------------------
+
+/**
+ * "Gem som standardsæt": symbolets dele gemmes som vare i kataloget og bliver standard for symbolet. Er symbolet
+ * allerede koblet til en vare, der er et sæt, rettes den vare; ellers oprettes en ny. Symbolet kobles til varen.
+ */
+export function saveDeviceAsStandard(d: Device): string {
+  const cat = useCatalog.getState();
+  const sym = getSymbol(d.symbolId);
+  const linked = d.catalogId ? cat.catalog.items.find((x) => x.id === d.catalogId && x.parts?.length && x.symbolId === d.symbolId) : undefined;
+  const data = itemFromDevice(d, linked?.name ?? `${sym.name} – ${seriesName(d.assembly?.series)}`);
+  let id: string;
+  if (linked) {
+    id = linked.id;
+    cat.update((c) => {
+      const it = c.items.find((x) => x.id === id)!;
+      it.series = data.series;
+      it.parts = data.parts;
+      it.updatedAt = now();
+      c.standard[d.symbolId] = id;
+    });
+  } else {
+    id = cat.add({ ...data, favorite: false });
+    useCatalog.getState().update((c) => void (c.standard[d.symbolId] = id));
+  }
+  const it = useCatalog.getState().catalog.items.find((x) => x.id === id)!;
+  const sheetId = useEditor.getState().activeSheetId;
+  useProject.getState().mutate((p) => {
+    const dev = p.sheets.find((s) => s.id === sheetId)?.devices.find((x) => x.id === d.id);
+    if (dev) linkDevice(dev as Device, it);
+  });
+  return id;
+}
+
+/** Symbolet har ikke længere en standardvare – programmets standardsæt bruges igen (varen bliver i kataloget). */
+export function useProgramKit(symbolId: string) {
+  useCatalog.getState().update((c) => void delete c.standard[symbolId]);
+}
+
+/** Symbolets standard: standardvaren i kataloget, ellers programmets standardsæt. */
+export function standardFor(symbolId: string): { item?: CatalogItem; kit?: DeviceAssembly } {
+  const c = useCatalog.getState().catalog;
+  const item = resolveItem(c, useProject.getState().project, c.standard[symbolId]);
+  if (item && (!item.symbolId || item.symbolId === symbolId)) return { item };
+  const k = DEFAULT_KITS[symbolId];
+  return k ? { kit: JSON.parse(JSON.stringify(k)) } : {};
+}
+
+/** Giv symbolerne (på det aktive ark) deres standard: standardvaren (koblet) eller programmets sæt. */
+export function applyStandard(ids: string[]) {
+  useProject.getState().mutate((p) => {
+    const s = draftSheet(p, useEditor.getState().activeSheetId);
+    for (const d of s?.devices ?? []) {
+      if (!ids.includes(d.id)) continue;
+      const st = standardFor(d.symbolId);
+      if (st.item) linkDevice(d as Device, st.item);
+      else if (st.kit) {
+        unlinkDevice(d as Device);
+        d.assembly = { ...st.kit, ...(d.assembly?.combo ? { combo: d.assembly.combo } : {}) };
+      }
+    }
   });
 }

@@ -2544,3 +2544,16 @@ button.link.basis-link:hover {
   flex: none;
   margin: 0;
 }
+
+/* v0.23: menu pr. materialelinje og Varer-siden */
+.grid-table select.line-menu {
+  width: 46px;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.items-intro select {
+  flex: none;
+  width: auto;
+  align-self: flex-start;
+}

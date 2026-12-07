@@ -3,13 +3,12 @@ import { create } from 'zustand';
 import type { DataInfo } from '../platform/bridge';
 import { platform } from '../platform/platform';
 import { useTables } from '../calc/tables';
-import { useKits } from '../assembly/catalog';
 import { useSmartProducts } from '../smart/catalog';
 import { flushPrices, usePrices } from '../prices/store';
 import { flushCatalog, useCatalog } from '../catalog/store';
 import { choose, alertDialog } from '../ui/dialogs';
 import { DATA_LABEL, DATA_NAMES, dataInfo, flushWrites, hasDataFolder, readData, type DataName } from './io';
-import { describeData, makeBundle, mergeDataSets, parseDataFile, PARSERS, statsText, type DataSet } from './merge';
+import { addOldKits, describeData, makeBundle, mergeDataSets, parseDataFile, PARSERS, statsText, type DataSet } from './merge';
 
 /** Oplysninger om datamappen til siden "Mine data". */
 export const useDataInfo = create<{ info: DataInfo | null; busy: string; refresh: () => Promise<void> }>((set) => ({
@@ -24,13 +23,11 @@ const busy = (busy: string) => useDataInfo.setState({ busy });
 export async function currentDataSet(): Promise<DataSet> {
   await Promise.all([usePrices.getState().load(), useCatalog.getState().load()]);
   const t = useTables.getState();
-  const k = useKits.getState();
   const s = useSmartProducts.getState();
   return {
     prisbog: usePrices.getState().book,
     katalog: useCatalog.getState().catalog,
     tabelvaerdier: { values: t.values, verified: t.verified, changed: t.changed ?? {} },
-    standardsaet: { kits: k.kits, changed: k.changed },
     smarthome: { overrides: s.overrides, verified: s.verified, changed: s.changed },
   };
 }
@@ -40,7 +37,6 @@ export async function applyDataSet(set: Partial<DataSet>) {
   if (set.prisbog) usePrices.getState().replace(set.prisbog);
   if (set.katalog) useCatalog.getState().replace(set.katalog);
   if (set.tabelvaerdier) useTables.getState().replace(set.tabelvaerdier);
-  if (set.standardsaet) useKits.getState().replace(set.standardsaet);
   if (set.smarthome) useSmartProducts.getState().replace(set.smarthome);
   await flushAllData();
 }
@@ -114,6 +110,7 @@ export async function readBackupSet(name: string): Promise<Partial<DataSet>> {
   const files = (await window.stromlinje?.readBackup(name)) ?? {};
   const out: Partial<DataSet> = {};
   for (const n of DATA_NAMES) if (files[n] != null) Object.assign(out, { [n]: PARSERS[n](files[n]) });
+  if (files.standardsaet != null) addOldKits(out, files.standardsaet);
   return out;
 }
 
@@ -181,12 +178,13 @@ export async function changeDataFolder(dir: string | null): Promise<boolean> {
       usePrices.setState({ book: there.prisbog, loaded: true });
       useCatalog.setState({ catalog: there.katalog, loaded: true });
       useTables.setState({ ...there.tabelvaerdier });
-      useKits.setState({ ...there.standardsaet });
       useSmartProducts.setState({ ...there.smarthome });
     } else {
       if (after.files.length) await backupNow('før flet');
       await applyDataSet(mergeDataSets(there, cur).result);
     }
+    // Standardsæt fra v0.22 i den nye mappe bliver til varer i kataloget
+    void import('../catalog/migrate').then((m) => m.unifyItems({ kits: 'again' }));
     return true;
   } finally {
     busy('');

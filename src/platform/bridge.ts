@@ -44,6 +44,8 @@ export interface StromlinjeBridge {
   setDataFolder(dir: string | null): Promise<DataInfo>;
   backupData(label: string): Promise<string | null>;
   readBackup(name: string): Promise<Record<string, string> | null>;
+  /** Læg en datafil, der ikke bruges længere, til side (`<navn>.flyttet.json`). */
+  retireData(name: string): Promise<void>;
   openDataBundle(): Promise<{ name: string; content: string } | null>;
   openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
 }

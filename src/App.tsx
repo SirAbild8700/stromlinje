@@ -4,7 +4,8 @@ import { usePrices } from './prices/store';
 import { useCatalog } from './catalog/store';
 import { flushAllData } from './userdata/actions';
 import { installCatalogSync, syncProjectToCatalog } from './catalog/wire';
-import { CatalogPage } from './pages/CatalogPage';
+import { unifyItems } from './catalog/migrate';
+import { ItemsPage } from './pages/ItemsPage';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
@@ -12,7 +13,6 @@ import { parseProject, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { BoardDesignPage } from './pages/BoardDesignPage';
-import { PricesPage } from './pages/PricesPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
 import { DataPage } from './pages/DataPage';
@@ -53,7 +53,13 @@ export function App() {
     const off = installKeyboard();
     void usePrices.getState().load();
     installCatalogSync();
-    void useCatalog.getState().load().then(() => syncProjectToCatalog(false));
+    void useCatalog
+      .getState()
+      .load()
+      .then(() => {
+        syncProjectToCatalog(false);
+        void unifyItems();
+      });
 
     (async () => {
       const initial = await platform.getInitialFile();
@@ -136,14 +142,9 @@ export function App() {
           <MaterialsPage />
         </div>
       )}
-      {section === 'priser' && (
+      {(section === 'priser' || section === 'katalog') && (
         <div className="main page-wrap">
-          <PricesPage />
-        </div>
-      )}
-      {section === 'katalog' && (
-        <div className="main page-wrap">
-          <CatalogPage />
+          <ItemsPage />
         </div>
       )}
       {section === 'regler' && (

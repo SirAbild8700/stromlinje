@@ -15,8 +15,8 @@ import { describeData, type DataSet } from '../userdata/merge';
 import { backupNow, changeDataFolder, chooseDataFolder, dataSummary, exportData, importData, readBackupSet, restoreBackup, useDataInfo } from '../userdata/actions';
 
 const GOTO: Partial<Record<DataName, { section: Section; label: string }>> = {
-  prisbog: { section: 'priser', label: 'Priser' },
-  katalog: { section: 'katalog', label: 'Katalog' },
+  prisbog: { section: 'priser', label: 'Varer → Alle priser' },
+  katalog: { section: 'katalog', label: 'Varer → Mine varer' },
   tabelvaerdier: { section: 'tabeller', label: 'Tabelværdier' },
   smarthome: { section: 'tabeller', label: 'Tabelværdier' },
 };
@@ -303,7 +303,7 @@ function BackupRow(p: {
   );
 }
 
-/** Lille link til "Mine data" (bruges på Priser, Katalog og Tabelværdier). */
+/** Lille link til "Mine data" (bruges på Varer og Tabelværdier). */
 export function DataLink({ children = 'Mine data' }: { children?: string }) {
   return (
     <button className="link" onClick={() => useEditor.getState().set({ section: 'data' })} title={useDataInfo.getState().info?.dir}>

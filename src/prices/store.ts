@@ -28,14 +28,18 @@ function scheduleSave(get: () => PriceStore, set: (p: Partial<PriceStore>) => vo
   }, 400);
 }
 
+let loading: Promise<void> | null = null;
+
 export const usePrices = create<PriceStore>((set, get) => ({
   book: emptyPriceBook(),
   loaded: false,
   saving: false,
-  load: async () => {
-    if (get().loaded) return;
-    const text = await readData('prisbog');
-    set({ book: parsePriceBook(text), loaded: true });
+  load: () => {
+    if (get().loaded) return Promise.resolve();
+    loading ??= readData('prisbog').then((text) => {
+      if (!get().loaded) set({ book: parsePriceBook(text), loaded: true });
+    });
+    return loading;
   },
   replace: (book) => {
     set({ book, loaded: true });

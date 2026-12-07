@@ -30,7 +30,7 @@ export function CatalogSection({ items }: { items: Device[] }) {
       title="Vare fra kataloget"
       actions={
         item && !onlyCopy ? (
-          <button className="link small" onClick={() => openCatalogItem(item.id)} title="Åbn varen på siden Katalog">
+          <button className="link small" onClick={() => openCatalogItem(item.id)} title="Åbn varen under Varer → Mine varer">
             Åbn varen
           </button>
         ) : undefined

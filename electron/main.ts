@@ -259,9 +259,10 @@ ipcMain.handle('recovery:clear', async () => {
 });
 
 // --- Mine data (v0.22) ------------------------------------------------------------------------------
-// Fælles data (prisbog, katalog, tabelværdier, standardsæt, smarthome-produkter) ligger som filer i én synlig
+// Fælles data (prisbog, katalog, tabelværdier, smarthome-produkter) ligger som filer i én synlig
 // mappe – standard Dokumenter\Strømlinje, kan ændres. Den første ændring hver dag gemmer en kopi af alle filerne
 // i Backup\ÅÅÅÅ-MM-DD (de seneste 30 beholdes). Før indlæsning/gendannelse tages en ekstra kopi.
+// standardsaet.json (v0.22) læses kun for at flytte sættene ind i kataloget (v0.23); derefter lægges filen til side.
 const DATA_NAMES = ['prisbog', 'katalog', 'tabelvaerdier', 'standardsaet', 'smarthome'];
 const isDataName = (n: unknown): n is string => typeof n === 'string' && DATA_NAMES.includes(n);
 const KEEP_DAILY = 30;
@@ -295,9 +296,8 @@ const README = [
   '',
   'Mappen rummer de data, der bruges i alle dine projekter:',
   '  prisbog.json        priser pr. EL-nr. og grossist',
-  '  katalog.json        dine varer (katalog)',
+  '  katalog.json        dine varer (katalog), også dine standardsæt',
   '  tabelvaerdier.json  rettede tabelværdier og verificering',
-  '  standardsaet.json   dine standardsæt (dele pr. symbol)',
   '  smarthome.json      rettede smarthome-produkter',
   '',
   'Backup\\ har en kopi for hver dag, du har ændret noget (de seneste 30 dage),',
@@ -311,7 +311,13 @@ const README = [
 function prepareDir(dir: string) {
   fsSync.mkdirSync(dir, { recursive: true });
   const readme = path.join(dir, 'LÆS MIG.txt');
-  if (!fsSync.existsSync(readme)) fsSync.writeFileSync(readme, '﻿' + README, 'utf8');
+  let cur = '';
+  try {
+    cur = fsSync.readFileSync(readme, 'utf8');
+  } catch {
+    /* findes ikke */
+  }
+  if (cur !== '﻿' + README) fsSync.writeFileSync(readme, '﻿' + README, 'utf8');
 }
 
 /** Find datamappen ved start og flyt prisbog/katalog fra programmets interne mappe første gang. */
@@ -493,6 +499,15 @@ ipcMain.handle('userdata:set-folder', async (_e, dir: string | null) => {
   return dataInfo();
 });
 ipcMain.handle('userdata:backup', (_e, label: string) => extraBackup(label));
+ipcMain.handle('userdata:retire', async (_e, name: string) => {
+  if (name !== 'standardsaet') throw new Error('Ukendt datafil');
+  await (writeChains.get(name) ?? Promise.resolve()).catch(() => {});
+  const src = dataFile(name);
+  if (!fsSync.existsSync(src)) return;
+  let target = path.join(dataDir, name + '.flyttet.json');
+  if (fsSync.existsSync(target)) target = path.join(dataDir, `${name}.flyttet ${Date.now()}.json`);
+  await fs.rename(src, target);
+});
 ipcMain.handle('userdata:read-backup', async (_e, name: string) => {
   if (typeof name !== 'string' || !(DAILY.test(name) || EXTRA.test(name))) return null;
   const out: Record<string, string> = {};

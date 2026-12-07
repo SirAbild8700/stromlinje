@@ -1,5 +1,7 @@
 import type { Draft } from 'immer';
 import { DEFAULT_KITS, FACE_LABEL, fmtMod, hasAssembly, MOUNT_LABEL, ROLE_LABEL, SERIES, seriesLabel, standardKit, useKits } from '../assembly/catalog';
+import { applyStandard, openCatalogItem, saveDeviceAsStandard, standardFor, useProgramKit } from '../catalog/actions';
+import { useCatalog } from '../catalog/store';
 import { alongWall, assemblyIssues, combine, comboMembers, splitCombo } from '../assembly/check';
 import { extraUnits, faceFromFn, FN_LABEL, FNS, isSwitchFn, newUid } from '../assembly/units';
 import { mergeCombo } from '../assembly/merge';
@@ -92,6 +94,7 @@ function FrontPreview({ f, problem, mount }: { f: FrontLayout; problem: boolean;
 /** Komponentens dele: indsats, tangent, ramme og underlag – og fælles ramme med andre. */
 export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Sheet }) {
   useKits((s) => s.kits);
+  useCatalog((s) => s.catalog.standard);
   const relevant = items.filter((d) => hasAssembly(d.symbolId));
   if (!relevant.length) return null;
   const without = sheet.devices.filter((d) => hasAssembly(d.symbolId) && !d.assembly).length;
@@ -111,17 +114,7 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
           </button>
         )}
         {combos.size > 0 && <button onClick={() => upSheet((s) => combos.forEach((id) => splitCombo(s as Sheet, id!)))}>Del rammerne op</button>}
-        {relevant.some((d) => !d.assembly) && (
-          <button
-            onClick={() =>
-              upSheet((s) => {
-                for (const d of s.devices) if (relevant.some((r) => r.id === d.id) && !d.assembly) d.assembly = standardKit(d.symbolId);
-              })
-            }
-          >
-            Brug standardsæt
-          </button>
-        )}
+        {relevant.some((d) => !d.assembly) && <button onClick={() => applyStandard(relevant.filter((d) => !d.assembly).map((d) => d.id))}>Brug standardsæt</button>}
       </Section>
     );
   }
@@ -133,17 +126,11 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
     return (
       <Section title="Komponenter">
         <p className="note">Ingen dele angivet (indsats, ramme, underlag).</p>
-        <button className="primary" onClick={() => upSheet((s) => void (s.devices.find((x) => x.id === d.id)!.assembly = standardKit(d.symbolId)))} data-testid="asm-use-kit">
+        <button className="primary" onClick={() => applyStandard([d.id])} data-testid="asm-use-kit">
           Brug standardsæt
         </button>
         {without > 1 && (
-          <button
-            onClick={() =>
-              upSheet((s) => {
-                for (const x of s.devices) if (hasAssembly(x.symbolId) && !x.assembly) x.assembly = standardKit(x.symbolId);
-              })
-            }
-          >
+          <button onClick={() => applyStandard(sheet.devices.filter((x) => hasAssembly(x.symbolId) && !x.assembly).map((x) => x.id))}>
             Brug standardsæt på alle {without} uden dele
           </button>
         )}
@@ -191,6 +178,7 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
       }
     });
   const ownKit = !!useKits.getState().kits[d.symbolId];
+  const stdItem = standardFor(d.symbolId).item;
   const positions = Math.max(1, lead.assembly?.parts.find((p) => p.role === 'ramme')?.positions ?? 1);
   /** Sæt et symbol mere i samme ramme (under det valgte) og saml dem. */
   const addToFrame = (symbolId: string) => {
@@ -397,13 +385,19 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
         {combo?.leader && <button onClick={() => upSheet((s) => void combine(s as Sheet, members.map((m) => m.id)))}>Tilpas rammen</button>}
       </div>
       <div className="asm-buttons">
-        <button onClick={() => useKits.getState().save(d.symbolId, { series: a.series, parts: lead === d || !combo ? a.parts : a.parts })} title={`Brug disse dele, når du sætter ${sym.name.toLowerCase()} ind`} data-testid="asm-save-kit">
-          Gem som standardsæt
-        </button>
-        <button onClick={() => upSheet((s) => void (s.devices.find((x) => x.id === d.id)!.assembly = standardKit(d.symbolId)))}>Brug standardsæt</button>
-        {ownKit && (
-          <button className="small" onClick={() => useKits.getState().reset(d.symbolId)} title="Gå tilbage til programmets standardsæt">
-            Nulstil standardsæt
+        {!combo && (
+          <button
+            onClick={() => saveDeviceAsStandard(d)}
+            title={`Gem delene som vare i kataloget og brug den, når du sætter ${sym.name.toLowerCase()} ind`}
+            data-testid="asm-save-kit"
+          >
+            Gem som standardsæt
+          </button>
+        )}
+        {!combo && <button onClick={() => applyStandard([d.id])}>Brug standardsæt</button>}
+        {ownKit && stdItem && (
+          <button className="small" onClick={() => useProgramKit(d.symbolId)} title="Brug programmets standardsæt igen (varen bliver i kataloget)">
+            Brug programmets sæt
           </button>
         )}
       </div>
@@ -413,7 +407,19 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
         </p>
       )}
       <p className="muted small">
-        {seriesLabel(a.series)}. Standardsættet bruges, når du sætter {sym.name.toLowerCase()} ind{DEFAULT_KITS[d.symbolId] ? '' : ''}. Navne og mål er vejledende – skriv EL-nr. fra grossisten.
+        {seriesLabel(a.series)}. Standardsættet bruges, når du sætter {sym.name.toLowerCase()} ind
+        {stdItem ? (
+          <>
+            {' '}– det er varen{' '}
+            <button className="link-btn" onClick={() => openCatalogItem(stdItem.id)} data-testid="asm-std-item">
+              {stdItem.name}
+            </button>{' '}
+            i kataloget
+          </>
+        ) : (
+          ' (programmets sæt)'
+        )}
+        . Navne og mål er vejledende – skriv EL-nr. fra grossisten.
       </p>
     </Section>
   );

@@ -29,6 +29,8 @@ export interface MaterialLine {
   extraId?: string;
   /** Linjen er rettet i hånden (EL-nr eller navn). */
   edited: boolean;
+  /** Rettelserne gælder kun dette projekt (ellers ligger de i kataloget). */
+  local?: boolean;
   /** Låst grossist (fase 4). */
   supplier?: SupplierKey;
   /** Pris i hånden, når linjen ikke har EL-nr. (kun i projektet). */
@@ -239,6 +241,7 @@ export function buildMaterials(
       basis,
       hidden: !!o.hidden,
       edited: o.elNumber !== undefined || o.name !== undefined,
+      ...(o.local ? { local: true } : {}),
       supplier: o.supplier ?? ci.supplier,
       manualPrice: o.price ?? ci.price,
       links: o.links ?? ci.links,

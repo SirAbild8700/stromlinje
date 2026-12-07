@@ -92,7 +92,7 @@ export function HelpDialog() {
               <li>
                 Grossister: knapperne LM / Solar / Dahl i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗
                 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres
-                under Priser; materialelisten viser beløb og total ekskl. og inkl. moms.
+                under Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms.
               </li>
               <li>
                 Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring
@@ -123,12 +123,14 @@ export function HelpDialog() {
                 eller skjult, også i 3D og ved udskrift, hvis du vil). "Find alle" i Egenskaber markerer alle af samme slags.
               </li>
               <li>
-                Katalog: gem dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data under Katalog – eller tryk ☆ ud for
-                en linje i materialelisten. En vare kan være standard for sit symbol og vises under "★ Mine varer" i symbolpaletten. Når du retter
-                en vare, følger symbolerne med; felter rettet på det enkelte symbol bliver, som de er.
+                Varer: dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data ligger under Varer → Mine varer, og alle
+                priser under Varer → Alle priser. Det, du retter i materialelisten (navn, EL-nr., pris …), gemmes som vare og gælder alle projekter
+                – vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. En vare kan være standard for sit symbol; er den et sæt
+                af dele, er den symbolets standardsæt ("Gem som standardsæt" under Komponenter). Når du retter en vare, følger symbolerne med; felter
+                rettet på det enkelte symbol bliver, som de er.
               </li>
               <li>
-                Mine data (Fil → Mine data): prisbog, katalog, tabelværdier, standardsæt og smarthome-produkter ligger i én mappe (standard
+                Mine data (Fil → Mine data): prisbog, katalog (med standardsæt), tabelværdier og smarthome-produkter ligger i én mappe (standard
                 Dokumenter\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én
                 fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder.
               </li>

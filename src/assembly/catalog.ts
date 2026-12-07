@@ -2,7 +2,6 @@
  * Komponenters opbygning: indsats, tangent, ramme og underlag – og standardsæt pr. symbol.
  * Navne og mål er vejledende; ejerens standardsæt gemmes på computeren (gælder alle projekter).
  */
-import { readDataSync, writeData } from '../userdata/io';
 import { create } from 'zustand';
 import type { AssemblyPart, AssemblyRole, DeviceAssembly, InsertFace, MountKind, SeriesId } from '../model/types';
 
@@ -116,38 +115,15 @@ export function parseKits(text: string | null): KitState {
 
 export const serializeKits = (s: KitState) => JSON.stringify({ format: 'stromlinje-standardsaet', version: 1, kits: s.kits, changed: s.changed });
 
-interface KitStore extends KitState {
-  save: (symbolId: string, a: DeviceAssembly) => void;
-  reset: (symbolId: string) => void;
-  replace: (s: KitState) => void;
-}
+/**
+ * Dine standardsæt (v0.23): standardvaren for symbolet i kataloget, når den er et sæt af dele. Sættes af
+ * catalog/store, hver gang kataloget ændres (filen standardsaet.json bruges kun til at flytte gamle sæt ind i kataloget).
+ */
+export const useKits = create<{ kits: Record<string, DeviceAssembly> }>(() => ({ kits: {} }));
 
-function persist(s: KitState) {
-  void writeData('standardsaet', serializeKits(s));
+export function setOwnKits(kits: Record<string, DeviceAssembly>) {
+  useKits.setState({ kits });
 }
-
-export const useKits = create<KitStore>((set, get) => ({
-  ...(typeof window !== 'undefined' ? parseKits(readDataSync('standardsaet')) : { kits: {}, changed: {} }),
-  save: (symbolId, a) => {
-    const next = {
-      kits: { ...get().kits, [symbolId]: { series: a.series, parts: a.parts.map((p) => ({ ...p })) } },
-      changed: { ...get().changed, [symbolId]: new Date().toISOString() },
-    };
-    persist(next);
-    set(next);
-  },
-  reset: (symbolId) => {
-    const kits = { ...get().kits };
-    delete kits[symbolId];
-    const next = { kits, changed: { ...get().changed, [symbolId]: new Date().toISOString() } };
-    persist(next);
-    set(next);
-  },
-  replace: (s) => {
-    persist(s);
-    set({ kits: s.kits, changed: s.changed });
-  },
-}));
 
 /** Standardsættet for et symbol (ejerens, ellers programmets) – en kopi. */
 export function standardKit(symbolId: string): DeviceAssembly | undefined {

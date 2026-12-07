@@ -241,6 +241,11 @@ export interface MaterialLineOverride {
   links?: Partial<Record<SupplierKey, string>>;
   /** EAN-nummer (samme hos alle grossister). */
   ean?: string;
+  /**
+   * Rettelserne (navn, EL-nr., EAN, links, pris) gælder kun dette projekt (v0.23). Ellers ligger de i varekataloget
+   * og gælder alle projekter; projektfiler fra før v0.23 flyttes ind i kataloget, når de åbnes.
+   */
+  local?: boolean;
 }
 
 export interface ExtraMaterial {

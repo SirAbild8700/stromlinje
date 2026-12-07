@@ -1,9 +1,9 @@
 /**
- * Siden Katalog (v0.18): dine egne varer med EL-nr., priser og data. Materiel hører til et symbol (og kan være et sæt
- * af dele); tavle, kabler, smarthome og føringsveje bruges via materialelisten. Kataloget gemmes i Mine data.
+ * Varer → Mine varer (v0.18, samlet under Varer i v0.23): dine egne varer med EL-nr., priser og data. Materiel hører
+ * til et symbol (og kan være et sæt af dele – standardvaren er symbolets standardsæt); tavle, kabler, smarthome og
+ * føringsveje bruges via materialelisten. Kataloget gemmes i Mine data.
  */
 import { useMemo, useState } from 'react';
-import { DataLink } from './DataPage';
 import { DEFAULT_KITS, FACE_LABEL, MOUNT_LABEL, ROLE_LABEL, SERIES, standardKit } from '../assembly/catalog';
 import { buildMaterials } from '../calc/materials';
 import { allItems, itemKeys, KIND_LABEL, KIND_SHORT, KINDS, PROP_KEYS, PROP_LABEL, protectionLabelOf, type Catalog } from '../catalog/catalog';
@@ -66,9 +66,8 @@ function newItem(kind: CatalogKind): Omit<CatalogItem, 'id'> {
   return base;
 }
 
-export function CatalogPage() {
+export function CatalogView() {
   const catalog = useCatalog((s) => s.catalog);
-  const saving = useCatalog((s) => s.saving);
   const book = usePrices((s) => s.book);
   const project = useProject((s) => s.project);
   const selId = useEditor((s) => s.catalogItemId);
@@ -90,29 +89,22 @@ export function CatalogPage() {
   const add = (k: CatalogKind) => select(useCatalog.getState().add(newItem(k)));
 
   return (
-    <div className="page catalog-page" data-testid="catalog-page">
-      <div className="page-head">
-        <h2>Katalog – mine varer</h2>
-        <div className="row-gap">
-          <span className="muted small">
-            {saving ? 'Gemmer …' : `${catalog.items.length} varer · gemt i `}
-            {!saving && <DataLink />}
-          </span>
-          <select value="" onChange={(e) => e.target.value && add(e.target.value as CatalogKind)} data-testid="catalog-new">
-            <option value="">+ Ny vare …</option>
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div className="catalog-page" data-testid="catalog-page">
+      <div className="row-gap items-intro">
+        <p className="muted small grow">
+          Dine faste varer med EL-nr., priser og data – de bruges i alle projekter. Materiel hører til et symbol: når du sætter symbolet ind, får det
+          varens data, og retter du varen her, følger symbolerne med. En vare, der er "standard" og er et sæt af dele, er symbolets standardsæt.
+          Tavle, kabler, smarthome og føringsveje bruges automatisk i materialelisten, og det, du retter i materialelisten, gemmes også her.
+        </p>
+        <select value="" onChange={(e) => e.target.value && add(e.target.value as CatalogKind)} data-testid="catalog-new">
+          <option value="">+ Ny vare …</option>
+          {KINDS.map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </select>
       </div>
-      <p className="muted small">
-        Dine faste varer med EL-nr., priser og data. Materiel hører til et symbol: når du sætter symbolet ind, får det varens data, og
-        retter du varen her, følger symbolerne med. Tavle, kabler, smarthome og føringsveje bruges automatisk i materialelisten. Tip: tryk ☆
-        ud for en linje i materialelisten for at gemme den her.
-      </p>
       {missing.length > 0 && (
         <div className="note" data-testid="catalog-missing">
           Projektet bruger {missing.length} {missing.length === 1 ? 'vare' : 'varer'}, som ikke er i dit katalog (fx fra en anden computer).{' '}
@@ -525,8 +517,8 @@ function MaterielEditor({
                 + Del
               </button>
               {it.symbolId && DEFAULT_KITS[it.symbolId] && (
-                <button className="small" onClick={() => setParts(standardKit(it.symbolId!)?.parts ?? [])} title="Erstat delene med symbolets standardsæt">
-                  Hent standardsæt
+                <button className="small" onClick={() => setParts(JSON.parse(JSON.stringify(DEFAULT_KITS[it.symbolId!].parts)))} title="Erstat delene med programmets standardsæt for symbolet">
+                  Hent programmets sæt
                 </button>
               )}
             </div>

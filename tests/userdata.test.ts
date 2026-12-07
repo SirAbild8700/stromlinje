@@ -10,7 +10,6 @@ import {
   makeBundle,
   mergeCatalogs,
   mergeDataSets,
-  mergeKits,
   mergePriceBooks,
   mergeSmart,
   mergeTables,
@@ -30,7 +29,6 @@ function emptySet(): DataSet {
     prisbog: emptyPriceBook(),
     katalog: emptyCatalog(),
     tabelvaerdier: { values: {}, verified: {}, changed: {} },
-    standardsaet: { kits: {}, changed: {} },
     smarthome: { overrides: {}, verified: {}, changed: {} },
   };
 }
@@ -88,12 +86,7 @@ describe('Mine data: fletning', () => {
     expect(result.values).toEqual({ a: [[1]], b: [[3]] });
   });
 
-  it('standardsæt og smarthome: nyeste vinder', () => {
-    const kitA = { series: 'fuga' as const, parts: [] };
-    const kitB = { series: 'opus' as const, parts: [] };
-    const k = mergeKits({ kits: { stik: kitA }, changed: { stik: '2026-11-01' } }, { kits: { stik: kitB, afb: kitA }, changed: { stik: '2026-11-02', afb: '2026-01-01' } });
-    expect(k.result.kits.stik.series).toBe('opus');
-    expect(k.result.kits.afb).toBeDefined();
+  it('smarthome: nyeste vinder', () => {
     const s = mergeSmart(
       { overrides: { p1: { maxW: 100 } }, verified: {}, changed: { p1: '2026-12-01' } },
       { overrides: { p1: { maxW: 50 } }, verified: { p2: '2026-11-01' }, changed: { p1: '2026-11-01' } },
@@ -108,14 +101,23 @@ describe('Mine data: fletning', () => {
     set.katalog.items.push(item('k1', 'Spot', '2026-12-01'));
     set.tabelvaerdier = { values: { t: [[1]] }, verified: {}, changed: { t: '2026-12-01' } };
     const back = parseDataFile(JSON.stringify(makeBundle(set, '0.22.0')))!;
-    expect(Object.keys(back).sort()).toEqual(['katalog', 'prisbog', 'smarthome', 'standardsaet', 'tabelvaerdier']);
+    expect(Object.keys(back).sort()).toEqual(['katalog', 'prisbog', 'smarthome', 'tabelvaerdier']);
     expect(back.prisbog!.items['9'].quotes.lm!.price).toBe(3);
     expect(back.katalog!.items[0].name).toBe('Spot');
     // Enkelte filer
     expect(Object.keys(parseDataFile(JSON.stringify(set.prisbog))!)).toEqual(['prisbog']);
     expect(Object.keys(parseDataFile(JSON.stringify(set.katalog))!)).toEqual(['katalog']);
     expect(Object.keys(parseDataFile(serializeTableState(set.tabelvaerdier))!)).toEqual(['tabelvaerdier']);
-    expect(Object.keys(parseDataFile(serializeKits(set.standardsaet))!)).toEqual(['standardsaet']);
+    // Standardsæt fra v0.22 bliver til varer i kataloget
+    const kits = { kits: { 'stik-2j': { series: 'opus' as const, parts: [{ role: 'indsats' as const, name: 'Opus stik', qty: 1 }] } }, changed: { 'stik-2j': '2026-11-20T10:00:00Z' } };
+    const fromKits = parseDataFile(serializeKits(kits))!;
+    expect(Object.keys(fromKits)).toEqual(['katalog']);
+    expect(fromKits.katalog!.items[0]).toMatchObject({ id: 'saet-stik-2j', symbolId: 'stik-2j', series: 'opus', updatedAt: '2026-11-20T10:00:00Z' });
+    expect(fromKits.katalog!.standard['stik-2j']).toBe('saet-stik-2j');
+    expect(parseDataFile(serializeKits({ kits: {}, changed: {} }))).toBeNull();
+    // Gammel eksport med standardsæt: sættene lægges i katalogdelen ved siden af filens varer
+    const oldBundle = JSON.stringify({ format: 'stromlinje-data', version: 1, exportedAt: '', data: { katalog: set.katalog, standardsaet: kits } });
+    expect(parseDataFile(oldBundle)!.katalog!.items.map((x) => x.id)).toEqual(['k1', 'saet-stik-2j']);
     expect(Object.keys(parseDataFile(serializeSmart(set.smarthome))!)).toEqual(['smarthome']);
     expect(parseDataFile('{"format":"stromlinje-project"}')).toBeNull();
     expect(parseDataFile('ikke json')).toBeNull();

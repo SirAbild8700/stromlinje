@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('stromlinje', {
   setDataFolder: (dir: string | null) => ipcRenderer.invoke('userdata:set-folder', dir),
   backupData: (label: string) => ipcRenderer.invoke('userdata:backup', label),
   readBackup: (name: string) => ipcRenderer.invoke('userdata:read-backup', name),
+  retireData: (name: string) => ipcRenderer.invoke('userdata:retire', name),
   openDataBundle: () => ipcRenderer.invoke('userdata:open-bundle'),
   openDataFile: () => ipcRenderer.invoke('data:open'),
 });

@@ -25,6 +25,7 @@ import { cableTypeKey, EMPTY_FILTER, filterMatch, sheetsForRefs, type DrawingFil
 import { usedItems } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
 import { syncProjectToCatalog } from '../catalog/wire';
+import { unifyItems } from '../catalog/migrate';
 import { buildMaterials } from '../calc/materials';
 
 const ed = () => useEditor.getState();
@@ -96,6 +97,8 @@ export function forgetRecent(path: string) {
 export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
   ps().load(project, path, name);
   syncProjectToCatalog(false);
+  // v0.23: projektets rettelser i materialelisten flyttes til kataloget (med oversigt)
+  void unifyItems({ project: true });
   rememberRecent(path, name);
   const first = project.sheets[0];
   const f = ed().filter;

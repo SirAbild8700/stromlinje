@@ -4,7 +4,9 @@ import { produce, type Draft } from 'immer';
 import { newId } from '../model/ids';
 import type { CatalogItem } from '../model/types';
 import { readData, writeData } from '../userdata/io';
+import { setOwnKits } from '../assembly/catalog';
 import { emptyCatalog, parseCatalog, type Catalog } from './catalog';
+import { kitsFromCatalog } from './unify';
 
 interface CatalogStore {
   catalog: Catalog;
@@ -22,6 +24,7 @@ interface CatalogStore {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let loading: Promise<void> | null = null;
 
 function scheduleSave(get: () => CatalogStore, set: (p: Partial<CatalogStore>) => void) {
   if (saveTimer) clearTimeout(saveTimer);
@@ -37,10 +40,12 @@ export const useCatalog = create<CatalogStore>((set, get) => ({
   catalog: emptyCatalog(),
   loaded: false,
   saving: false,
-  load: async () => {
-    if (get().loaded) return;
-    const text = await readData('katalog');
-    set({ catalog: parseCatalog(text), loaded: true });
+  load: () => {
+    if (get().loaded) return Promise.resolve();
+    loading ??= readData('katalog').then((text) => {
+      if (!get().loaded) set({ catalog: parseCatalog(text), loaded: true });
+    });
+    return loading;
   },
   replace: (catalog) => {
     set({ catalog, loaded: true });
@@ -73,6 +78,11 @@ export const useCatalog = create<CatalogStore>((set, get) => ({
 }));
 
 export const currentCatalog = () => useCatalog.getState().catalog;
+
+// Dine standardsæt = standardvarerne i kataloget, der er sæt af dele (bruges, når et symbol sættes ind)
+useCatalog.subscribe((s, p) => {
+  if (s.catalog !== p.catalog) setOwnKits(kitsFromCatalog(s.catalog));
+});
 
 /** Gem med det samme (fx før programmet lukker). */
 export async function flushCatalog() {

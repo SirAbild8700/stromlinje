@@ -190,14 +190,13 @@ export function MenuBar() {
   );
 }
 
-const SECTIONS: { id: Section; label: string }[] = [
+const SECTIONS: { id: Section; label: string; also?: Section[] }[] = [
   { id: 'tegning', label: 'Tegning' },
   { id: 'tavle', label: 'Tavle' },
   { id: 'tavledesign', label: 'Tavledesign' },
   { id: 'stroemveje', label: 'Strømveje' },
   { id: 'materialer', label: 'Materialeliste' },
-  { id: 'priser', label: 'Priser' },
-  { id: 'katalog', label: 'Katalog' },
+  { id: 'katalog', label: 'Varer', also: ['priser'] },
   { id: 'regler', label: 'Regeltjek' },
   { id: 'tabeller', label: 'Tabelværdier' },
 ];
@@ -206,17 +205,20 @@ function SectionSwitch() {
   const section = useEditor((s) => s.section);
   return (
     <nav className="section-switch" aria-label="Sider">
-      {SECTIONS.map((s) => (
-        <button
-          key={s.id}
-          className={section === s.id ? 'on' : ''}
-          aria-current={section === s.id ? 'page' : undefined}
-          onClick={() => useEditor.getState().set({ section: s.id })}
-          data-section={s.id}
-        >
-          {s.label}
-        </button>
-      ))}
+      {SECTIONS.map((s) => {
+        const on = section === s.id || !!s.also?.includes(section);
+        return (
+          <button
+            key={s.id}
+            className={on ? 'on' : ''}
+            aria-current={on ? 'page' : undefined}
+            onClick={() => !on && useEditor.getState().set({ section: s.id })}
+            data-section={s.id}
+          >
+            {s.label}
+          </button>
+        );
+      })}
     </nav>
   );
 }

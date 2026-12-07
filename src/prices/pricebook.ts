@@ -13,7 +13,7 @@ export interface Supplier {
   urlTemplate: string;
 }
 
-/** Søgeadresserne er et bedste bud – de kan rettes under Priser, hvis en grossist ændrer sin hjemmeside. */
+/** Søgeadresserne er et bedste bud – de kan rettes under Varer → Grossister, hvis en grossist ændrer sin hjemmeside. */
 export const DEFAULT_SUPPLIERS: Supplier[] = [
   { id: 'lm', name: 'Lemvigh-Müller', short: 'LM', urlTemplate: 'https://www.lemu.dk/da/search?q={elnr}' },
   { id: 'solar', name: 'Solar', short: 'Solar', urlTemplate: 'https://www.solar.dk/search/?text={elnr}' },

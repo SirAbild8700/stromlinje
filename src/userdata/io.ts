@@ -5,19 +5,21 @@
  */
 import type { DataInfo } from '../platform/bridge';
 
-export type DataName = 'prisbog' | 'katalog' | 'tabelvaerdier' | 'standardsaet' | 'smarthome';
-export const DATA_NAMES: DataName[] = ['prisbog', 'katalog', 'tabelvaerdier', 'standardsaet', 'smarthome'];
+export type DataName = 'prisbog' | 'katalog' | 'tabelvaerdier' | 'smarthome';
+export const DATA_NAMES: DataName[] = ['prisbog', 'katalog', 'tabelvaerdier', 'smarthome'];
+/** Datafiler, inkl. standardsaet.json fra v0.22 (læses kun for at flytte sættene ind i kataloget). */
+export type FileName = DataName | 'standardsaet';
 
-export const DATA_LABEL: Record<DataName, string> = {
+export const DATA_LABEL: Record<FileName, string> = {
   prisbog: 'Prisbog',
-  katalog: 'Varekatalog',
+  katalog: 'Varekatalog (også standardsæt)',
   tabelvaerdier: 'Tabelværdier og verificering',
-  standardsaet: 'Standardsæt (dele pr. symbol)',
+  standardsaet: 'Standardsæt (v0.22)',
   smarthome: 'Smarthome-produkter',
 };
 
-/** Nøglerne i browserlageret (før v0.22 også i Electron for de tre sidste). */
-export const LEGACY_KEY: Record<DataName, string> = {
+/** Nøglerne i browserlageret (før v0.22 også i Electron for tabeller, standardsæt og smarthome). */
+export const LEGACY_KEY: Record<FileName, string> = {
   prisbog: 'stromlinje.prisbog.v1',
   katalog: 'stromlinje.katalog.v1',
   tabelvaerdier: 'stromlinje.tabeller.v1',
@@ -45,7 +47,7 @@ function lsSet(key: string, v: string) {
 }
 
 /** Data fra browserlageret flyttes til en fil; den gamle nøgle omdøbes (gemmes som sikkerhed, læses ikke igen). */
-function migrateFromStorage(name: DataName): string | null {
+function migrateFromStorage(name: FileName): string | null {
   const legacy = lsGet(LEGACY_KEY[name]);
   if (!legacy) return null;
   void writeData(name, legacy).then(() => {
@@ -60,7 +62,7 @@ function migrateFromStorage(name: DataName): string | null {
 }
 
 /** Læs en datafil med det samme (bruges ved start til små filer, så beregningerne har dem fra begyndelsen). */
-export function readDataSync(name: DataName): string | null {
+export function readDataSync(name: FileName): string | null {
   const b = bridge();
   if (b?.readDataSync) {
     let text: string | null = null;
@@ -74,7 +76,7 @@ export function readDataSync(name: DataName): string | null {
   return lsGet(LEGACY_KEY[name]);
 }
 
-export async function readData(name: DataName): Promise<string | null> {
+export async function readData(name: FileName): Promise<string | null> {
   const b = bridge();
   if (b?.readData) {
     const text = await b.readData(name).catch(() => null);
@@ -88,7 +90,7 @@ let lastError = '';
 const errorListeners = new Set<(msg: string) => void>();
 
 /** Gem en datafil. Fejl meldes til lytterne (vises i brugerfladen). */
-export function writeData(name: DataName, content: string): Promise<void> {
+export function writeData(name: FileName, content: string): Promise<void> {
   const b = bridge();
   const p = (b?.writeData ? b.writeData(name, content) : Promise.resolve(lsSet(LEGACY_KEY[name], content)))
     .then(() => {
@@ -115,6 +117,21 @@ export function onWriteError(f: (msg: string) => void): () => void {
 /** Vent på, at alle skrivninger er færdige (fx før programmet lukker). */
 export async function flushWrites() {
   while (pending.size) await Promise.all([...pending]);
+}
+
+/** Læg en datafil, der ikke bruges længere, til side (filen omdøbes; i browseren omdøbes nøglen). */
+export async function retireData(name: 'standardsaet'): Promise<void> {
+  await flushWrites();
+  const b = bridge();
+  if (b?.retireData) return b.retireData(name).catch(() => {});
+  const v = lsGet(LEGACY_KEY[name]);
+  if (v == null) return;
+  lsSet(LEGACY_KEY[name] + '.flyttet', v);
+  try {
+    localStorage.removeItem(LEGACY_KEY[name]);
+  } catch {
+    /* ignorer */
+  }
 }
 
 export async function dataInfo(): Promise<DataInfo | null> {
