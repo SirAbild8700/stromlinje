@@ -44,8 +44,13 @@ export const platform = {
     return null;
   },
 
-  async saveProject(path: string | null, content: string, suggestedName: string): Promise<{ path: string; name: string } | null> {
-    if (window.stromlinje) return window.stromlinje.saveProject({ path, content, suggestedName });
+  async saveProject(
+    path: string | null,
+    content: string,
+    suggestedName: string,
+    backup?: { of: string; label: string },
+  ): Promise<{ path: string; name: string; backup?: string | null } | null> {
+    if (window.stromlinje) return window.stromlinje.saveProject({ path, content, suggestedName, ...(backup ? { backupOf: backup.of, backupLabel: backup.label } : {}) });
     const name = suggestedName.endsWith('.strl') ? suggestedName : suggestedName + '.strl';
     download(name, content);
     return { path: name, name };

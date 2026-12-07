@@ -14,8 +14,11 @@ import {
   type Clipboard,
 } from '../model/ops';
 import type { Draft } from 'immer';
-import type { Project, Sheet } from '../model/types';
-import { parseProject, ProjectFileError, serializeProject } from '../io/projectFile';
+import { PROJECT_FORMAT_VERSION, type Project, type Sheet } from '../model/types';
+import { parseProjectFile, ProjectFileError, serializeProject, type ParsedProject } from '../io/projectFile';
+import { migrateProject, type MigrationNote } from '../io/migrate';
+import { CURRENT_VERSION } from '../help/whatsNew';
+import { shortVersion } from '../help/changelog';
 import { loadImage, makeUnderlay, pdfPageCount, renderPdfPage } from '../io/underlay';
 import { platform } from '../platform/platform';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
@@ -28,7 +31,7 @@ import { syncProjectToCatalog } from '../catalog/wire';
 import { unifyItems } from '../catalog/migrate';
 import { buildMaterials } from '../calc/materials';
 import { inGroup } from '../assembly/units';
-import { countOldCombos, mergeAllCombos } from '../assembly/convert';
+import { countOldCombos } from '../assembly/convert';
 
 const ed = () => useEditor.getState();
 const ps = () => useProject.getState();
@@ -96,9 +99,18 @@ export function forgetRecent(path: string) {
   }
 }
 
-export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null) {
+/**
+ * Vis projektet i editoren. `opened` = læst fra en fil (`parseProjectFile`): var filen i et ældre format, vises en
+ * oversigt over, hvad der er lavet om, og første gem lægger en kopi af den gamle fil i Mine data\Backup\Projekter.
+ */
+export function loadProjectIntoEditor(project: Project, path: string | null, name: string | null, opened?: Pick<ParsedProject, 'from' | 'savedWith' | 'notes'>) {
   ps().load(project, path, name);
-  convertOldCombos();
+  let notes: MigrationNote[] = opened?.notes ?? [];
+  // Ikke læst fra en fil, men med fælles rammer (fx gendannelse fra en ældre udgave): lav om her
+  if (!opened && countOldCombos(project)) ps().syncExternal((d) => void (notes = migrateProject(d as Project, 1)), true);
+  const old = !!opened && opened.from < PROJECT_FORMAT_VERSION;
+  if (old) useProject.setState({ oldFormat: { from: opened!.from, savedWith: opened!.savedWith }, ...(notes.length ? { dirty: true } : {}) });
+  if (notes.length) showMigrationNotes(notes, old && !!path && !!window.stromlinje);
   syncProjectToCatalog(false);
   // v0.23: projektets rettelser i materialelisten flyttes til kataloget (med oversigt)
   void unifyItems({ project: true });
@@ -120,18 +132,19 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
   });
 }
 
-/** v0.26: fælles rammer fra ældre projekter bliver til ét symbol (uden fortryd; filen ændres først, når der gemmes). */
-function convertOldCombos() {
-  if (!countOldCombos(ps().project)) return;
-  let lines: string[] = [];
-  ps().syncExternal((d) => void (lines = mergeAllCombos(d as Project)), true);
-  if (!lines.length) return;
+/** Oversigt over, hvad der er lavet om i et projekt fra en ældre udgave. */
+function showMigrationNotes(notes: MigrationNote[], copyOnSave: boolean) {
   const max = 15;
-  const list = lines.slice(0, max).map((x) => `• ${x}`).join('\n') + (lines.length > max ? `\n• … og ${lines.length - max} mere` : '');
-  void alertDialog(
-    lines.length === 1 ? 'En fælles ramme er nu ét symbol' : `${lines.length} fælles rammer er nu ét symbol`,
-    `Flere funktioner i samme ramme er nu altid ét symbol med en indsats pr. funktion. Kabler, styring, Shelly-indgange og grupper er flyttet med:\n${list}\n\nFilen ændres først, når du gemmer. En indsats kan deles ud igen med "Gør til eget symbol" under Egenskaber → Komponenter.`,
-  );
+  const body = notes
+    .map((n) => {
+      const list = n.lines.slice(0, max).map((x) => `• ${x}`).join('\n') + (n.lines.length > max ? `\n• … og ${n.lines.length - max} mere` : '');
+      return `${notes.length > 1 ? n.title + ':\n' : ''}${list}${n.after ? '\n\n' + n.after : ''}`;
+    })
+    .join('\n\n');
+  const tail = copyOnSave
+    ? 'Filen ændres først, når du gemmer. Første gang gemmes en kopi af den gamle fil i Mine data\\Backup\\Projekter.'
+    : 'Filen ændres først, når du gemmer.';
+  void alertDialog(notes.length === 1 ? notes[0].title : 'Projektet er opdateret', `${body}\n\n${tail}`);
 }
 
 export async function newProjectCmd() {
@@ -162,8 +175,8 @@ export async function openProjectPath(path: string) {
 
 function openProjectContent(content: string, path: string, name: string) {
   try {
-    const p = parseProject(content);
-    loadProjectIntoEditor(p, path, name);
+    const r = parseProjectFile(content);
+    loadProjectIntoEditor(r.project, path, name, r);
   } catch (e) {
     void alertDialog('Kunne ikke åbne projektet', e instanceof ProjectFileError ? e.message : String(e));
   }
@@ -184,18 +197,21 @@ function storeViews() {
 
 export async function saveProject(saveAs: boolean): Promise<boolean> {
   storeViews();
-  const { project, filePath } = ps();
+  const { project, filePath, oldFormat } = ps();
   // Kopi af de katalogvarer, projektet bruger (så filen kan åbnes på en anden computer)
   const copy = usedItems(project, currentCatalog(), buildMaterials(project).map((l) => l.key));
-  const content = serializeProject(copy.length || project.catalogCopy ? { ...project, catalogCopy: copy.length ? copy : undefined } : project);
+  const content = serializeProject({ ...project, savedWith: CURRENT_VERSION, catalogCopy: copy.length ? copy : undefined });
   const target = saveAs || !filePath || !window.stromlinje ? null : filePath;
+  // Første gem af en fil i et ældre format: kopi af den gamle fil, hvis den overskrives (v0.27)
+  const backup = oldFormat && filePath && window.stromlinje ? { of: filePath, label: `før ${shortVersion(CURRENT_VERSION)}` } : undefined;
   try {
-    const r = await platform.saveProject(target, content, project.name);
+    const r = await platform.saveProject(target, content, project.name, backup);
     if (!r) return false;
     ps().markSaved(r.path, r.name);
+    useProject.setState({ oldFormat: null });
     rememberRecent(r.path, r.name);
     await platform.clearRecovery();
-    ed().set({ statusMessage: `Gemt: ${r.name}` });
+    ed().set({ statusMessage: r.backup ? `Gemt: ${r.name} · den gamle fil er kopieret til Mine data\\Backup\\Projekter\\${r.backup}` : `Gemt: ${r.name}` });
     return true;
   } catch (e) {
     await alertDialog('Kunne ikke gemme', String(e));

@@ -12,11 +12,17 @@ export interface Point {
   y: number;
 }
 
-export const PROJECT_FORMAT_VERSION = 1;
+/**
+ * Projektfilens format. Tælles op, når ældre filer skal laves om ved åbning (trin i `io/migrate.ts`).
+ * 2 (v0.27): fælles rammer er lavet om til ét symbol.
+ */
+export const PROJECT_FORMAT_VERSION = 2;
 
 export interface Project {
   format: 'stromlinje-project';
   formatVersion: number;
+  /** Programversionen, filen sidst blev gemt med (v0.27). */
+  savedWith?: string;
   id: Id;
   name: string;
   createdAt: string;

@@ -188,7 +188,7 @@ export function DataPage() {
             <h3>Backup</h3>
             <p className="muted small">
               Den første ændring hver dag gemmer en kopi af alle filerne. De seneste 30 dage beholdes. Der tages også en kopi før hver indlæsning,
-              gendannelse og fletning.
+              gendannelse og fletning. Projekter fra en ældre udgave kopieres til Backup\Projekter, første gang de gemmes i det nye format.
             </p>
           </div>
           {electron && (
@@ -197,6 +197,9 @@ export function DataPage() {
                 Tag backup nu
               </button>
               <button onClick={() => void window.stromlinje?.openDataFolder('backup')}>Åbn backupmappen</button>
+              <button onClick={() => void window.stromlinje?.openDataFolder('projekter')} title="Kopier af projektfiler fra ældre udgaver">
+                Gamle projekter
+              </button>
             </div>
           )}
         </div>

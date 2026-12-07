@@ -9,7 +9,7 @@ import { ItemsPage } from './pages/ItemsPage';
 import { confirmDiscard, loadProjectIntoEditor, openProjectPath } from './app/commands';
 import { installKeyboard } from './app/keyboard';
 import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
-import { parseProject, serializeProject } from './io/projectFile';
+import { parseProjectFile, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { BoardDesignPage } from './pages/BoardDesignPage';
@@ -75,7 +75,8 @@ export function App() {
       const rec = await platform.readRecovery();
       if (rec?.content) {
         try {
-          const proj = parseProject(rec.content);
+          const parsed = parseProjectFile(rec.content);
+          const proj = parsed.project;
           const when = new Date(rec.savedAt).toLocaleString('da-DK');
           const r = await choose(
             'Gendan arbejde?',
@@ -86,7 +87,7 @@ export function App() {
             ],
           );
           if (r === 'yes') {
-            loadProjectIntoEditor(proj, null, null);
+            loadProjectIntoEditor(proj, null, null, parsed);
             useProject.setState({ dirty: true });
           } else if (r === 'no') await platform.clearRecovery();
         } catch {

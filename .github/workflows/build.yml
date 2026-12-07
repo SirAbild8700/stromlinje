@@ -25,6 +25,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:web
+      # Kliktest: klikker rundt i programmet som en bruger. Fejler en, bygges der ingen installationsfil.
+      - name: Installér Chromium til kliktest
+        run: npx playwright install --with-deps chromium
+      - name: Kliktest
+        run: npm run e2e
+      - name: Gem kliktest-rapport ved fejl
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kliktest-rapport
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
   windows:
     needs: test

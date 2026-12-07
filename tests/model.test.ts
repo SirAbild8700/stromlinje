@@ -7,7 +7,9 @@ import { defaultSettings, newCable, newGroup, newProject, newSheet } from '../sr
 import { copyItems, deleteItems, moveItems, pasteItems, rotateItems } from '../src/model/ops';
 import type { Sheet } from '../src/model/types';
 import { attachToWall, clampOpeningOffset, nearestWall } from '../src/model/walls';
-import { parseProject, serializeProject } from '../src/io/projectFile';
+import { parseProject, parseProjectFile, serializeProject } from '../src/io/projectFile';
+import { PROJECT_FORMAT_VERSION } from '../src/model/types';
+import { MIGRATIONS } from '../src/io/migrate';
 import { SYMBOLS, getSymbol } from '../src/symbols/library';
 
 function demoSheet(): Sheet {
@@ -127,6 +129,58 @@ describe('projektfil', () => {
     const p = parseProject(JSON.stringify({ format: 'stromlinje-project', formatVersion: 1, id: 'x', name: 'a', sheets: [{ id: 's', name: 'A' }] }));
     expect(p.sheets[0].walls).toEqual([]);
     expect(p.settings.gridMm).toBe(100);
+  });
+
+  it('laver ældre formater om trin for trin og fortæller hvad der er ændret', () => {
+    // Trinnene skal række helt op til den nuværende version, i rækkefølge
+    expect(MIGRATIONS.map((m) => m.to)).toEqual(Array.from({ length: PROJECT_FORMAT_VERSION - 1 }, (_, i) => i + 2));
+    const frame = { role: 'ramme', name: 'Ramme 3 modul', modules: 3 };
+    const dev = (id: string, symbolId: string, index: number, parts: unknown[], extra = {}) => ({
+      id,
+      symbolId,
+      x: 1000,
+      y: 0,
+      rotationDeg: 0,
+      mirrored: false,
+      label: '',
+      props: {},
+      assembly: { series: 'fuga', parts, combo: { id: 'c1', index, leader: index === 0, orientation: 'lodret', count: 2 } },
+      ...extra,
+    });
+    const old = {
+      format: 'stromlinje-project',
+      formatVersion: 1,
+      id: 'x',
+      name: 'Gammelt hus',
+      sheets: [
+        {
+          id: 's',
+          name: 'Stue',
+          devices: [
+            dev('a', 'afb-1', 0, [{ role: 'indsats', name: 'Afbryder' }, frame, { role: 'underlag', name: 'Dåse', mount: 'indmuring' }], { groupId: 'g1' }),
+            dev('k', 'stik-2j', 1, [{ role: 'indsats', name: 'Stikkontakt' }], { groupId: 'g3', label: 'S12' }),
+          ],
+        },
+      ],
+    };
+    const r = parseProjectFile(JSON.stringify(old));
+    expect(r.from).toBe(1);
+    expect(r.savedWith).toBeNull();
+    expect(r.project.formatVersion).toBe(PROJECT_FORMAT_VERSION);
+    expect(r.project.sheets[0].devices.length).toBe(1);
+    expect(r.project.sheets[0].devices[0].assembly?.combo).toBeUndefined();
+    expect(r.notes.length).toBe(1);
+    expect(r.notes[0].lines[0]).toContain('(S12)');
+    // Nyeste format: intet at lave om
+    const again = parseProjectFile(serializeProject({ ...r.project, savedWith: '0.27.0' }));
+    expect(again.from).toBe(PROJECT_FORMAT_VERSION);
+    expect(again.savedWith).toBe('0.27.0');
+    expect(again.notes).toEqual([]);
+  });
+
+  it('afviser filer fra en nyere udgave med versionen i beskeden', () => {
+    const text = JSON.stringify({ format: 'stromlinje-project', formatVersion: PROJECT_FORMAT_VERSION + 1, savedWith: '9.9.0', id: 'x', name: 'a', sheets: [{ id: 's', name: 'A' }] });
+    expect(() => parseProject(text)).toThrow(/nyere version af Strømlinje \(9\.9\.0\)/);
   });
 });
 

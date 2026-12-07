@@ -20,7 +20,8 @@ export interface DataInfo {
 export interface StromlinjeBridge {
   openProject(): Promise<FileResult | null>;
   readProject(path: string): Promise<FileResult | null>;
-  saveProject(args: { path: string | null; content: string; suggestedName: string }): Promise<{ path: string; name: string } | null>;
+  /** `backupOf`: overskrives netop den fil, kopieres den først til Mine data\\Backup\\Projekter med `backupLabel` i navnet (v0.27). */
+  saveProject(args: { path: string | null; content: string; suggestedName: string; backupOf?: string; backupLabel?: string }): Promise<{ path: string; name: string; backup?: string | null } | null>;
   openUnderlay(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
   saveText(args: { content: string; suggestedName: string; ext: string }): Promise<string | null>;
   saveImage(args: { dataUrl: string; suggestedName: string }): Promise<string | null>;
@@ -39,7 +40,7 @@ export interface StromlinjeBridge {
   readDataSync(name: string): string | null;
   writeData(name: string, content: string): Promise<void>;
   dataInfo(): Promise<DataInfo>;
-  openDataFolder(sub?: 'backup'): Promise<void>;
+  openDataFolder(sub?: 'backup' | 'projekter'): Promise<void>;
   chooseDataFolder(): Promise<string | null>;
   setDataFolder(dir: string | null): Promise<DataInfo>;
   backupData(label: string): Promise<string | null>;

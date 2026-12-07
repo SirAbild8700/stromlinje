@@ -159,7 +159,7 @@ ipcMain.handle('project:open', async () => {
 
 ipcMain.handle('project:read', async (_e, p: string) => readProjectFile(p));
 
-ipcMain.handle('project:save', async (_e, args: { path: string | null; content: string; suggestedName: string }) => {
+ipcMain.handle('project:save', async (_e, args: { path: string | null; content: string; suggestedName: string; backupOf?: string; backupLabel?: string }) => {
   let target = args.path;
   if (!target) {
     const r = await dialog.showSaveDialog(mainWindow!, {
@@ -170,11 +170,14 @@ ipcMain.handle('project:save', async (_e, args: { path: string | null; content: 
     if (r.canceled || !r.filePath) return null;
     target = r.filePath.toLowerCase().endsWith('.strl') ? r.filePath : r.filePath + '.strl';
   }
+  // Første gem af en fil fra en ældre udgave: kopi af den gamle fil, før den overskrives (v0.27)
+  let backup: string | null = null;
+  if (args.backupOf && path.resolve(args.backupOf) === path.resolve(target) && fsSync.existsSync(target)) backup = await backupProjectFile(target, args.backupLabel ?? 'gammel');
   // Skriv først til en midlertidig fil, så en fejl ikke ødelægger det gemte projekt.
   const tmp = target + '.tmp';
   await fs.writeFile(tmp, args.content, 'utf8');
   await fs.rename(tmp, target);
-  return { path: target, name: path.basename(target) };
+  return { path: target, name: path.basename(target), backup };
 });
 
 ipcMain.handle('underlay:open', async () => {
@@ -302,6 +305,7 @@ const README = [
   '',
   'Backup\\ har en kopi for hver dag, du har ændret noget (de seneste 30 dage),',
   'og en kopi før hver indlæsning og gendannelse.',
+  'Backup\\Projekter\\ har en kopi af projekter fra ældre udgaver, taget første gang de gemmes i det nye format.',
   '',
   'Projekterne (.strl) gemmes der, hvor du vælger.',
   'Ret ikke filerne i hånden – brug Fil → Mine data i Strømlinje til at eksportere, indlæse og gendanne.',
@@ -414,6 +418,28 @@ async function extraBackup(label: string): Promise<string | null> {
   return name;
 }
 
+/** Kopier af projektfiler fra ældre udgaver (beholdes – de er små). */
+const projectBackupDir = () => path.join(backupRoot(), 'Projekter');
+
+/** Kopiér en projektfil til Backup\Projekter, fx "Hus (før 0.27).strl". Giver filnavnet. */
+async function backupProjectFile(file: string, label: string): Promise<string> {
+  const dir = projectBackupDir();
+  const base = path.basename(file, path.extname(file));
+  const clean = sanitize(label).slice(0, 40);
+  let name = `${base} (${clean}).strl`;
+  if (fsSync.existsSync(path.join(dir, name))) {
+    const d = new Date();
+    name = `${base} (${clean}) ${localDay(d)} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.strl`;
+  }
+  try {
+    await fs.mkdir(dir, { recursive: true });
+    await fs.copyFile(file, path.join(dir, name));
+  } catch (e) {
+    throw new Error(`Kunne ikke lægge en kopi af den gamle projektfil i Mine data (${(e as Error).message}). Projektet er ikke gemt – prøv "Gem som" med et nyt navn.`);
+  }
+  return name;
+}
+
 // Én skrivning ad gangen pr. fil
 const writeChains = new Map<string, Promise<void>>();
 function queueWrite(name: string, content: string): Promise<void> {
@@ -476,7 +502,7 @@ ipcMain.handle('userdata:write', async (_e, name: string, content: string) => {
 });
 ipcMain.handle('userdata:info', () => dataInfo());
 ipcMain.handle('userdata:open-folder', async (_e, sub?: string) => {
-  const target = sub === 'backup' ? backupRoot() : dataDir;
+  const target = sub === 'backup' ? backupRoot() : sub === 'projekter' ? projectBackupDir() : dataDir;
   await fs.mkdir(target, { recursive: true }).catch(() => {});
   await shell.openPath(target);
 });

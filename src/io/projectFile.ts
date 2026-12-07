@@ -2,6 +2,7 @@ import { defaultSettings } from '../model/defaults';
 import { ROOF_DEFAULTS } from '../roof/geometry';
 import type { Project } from '../model/types';
 import { PROJECT_FORMAT_VERSION } from '../model/types';
+import { migrateProject, type MigrationNote } from './migrate';
 
 export function serializeProject(p: Project): string {
   return JSON.stringify(p);
@@ -9,8 +10,24 @@ export function serializeProject(p: Project): string {
 
 export class ProjectFileError extends Error {}
 
+/** Et åbnet projekt og hvad der er lavet om (fra en ældre fil). */
+export interface ParsedProject {
+  project: Project;
+  /** Filens formatversion før åbning. */
+  from: number;
+  /** Programversionen, filen blev gemt med (mangler i filer fra før v0.27). */
+  savedWith: string | null;
+  /** Oversigt over, hvad der er lavet om. */
+  notes: MigrationNote[];
+}
+
 /** Læs og valider et projekt; udfyld manglende felter fra ældre versioner. */
 export function parseProject(text: string): Project {
+  return parseProjectFile(text).project;
+}
+
+/** Som `parseProject`, men fortæller også, om filen var i et ældre format, og hvad der er lavet om. */
+export function parseProjectFile(text: string): ParsedProject {
   let data: any;
   try {
     data = JSON.parse(text);
@@ -21,8 +38,11 @@ export function parseProject(text: string): Project {
     throw new ProjectFileError('Filen er ikke et Strømlinje-projekt.');
   }
   if (typeof data.formatVersion !== 'number' || data.formatVersion > PROJECT_FORMAT_VERSION) {
-    throw new ProjectFileError('Projektet er gemt med en nyere version af Strømlinje. Opdater programmet for at åbne det.');
+    const by = typeof data.savedWith === 'string' ? ` (${data.savedWith})` : '';
+    throw new ProjectFileError(`Projektet er gemt med en nyere version af Strømlinje${by}. Opdater programmet for at åbne det.`);
   }
+  const from: number = data.formatVersion;
+  const savedWith: string | null = typeof data.savedWith === 'string' ? data.savedWith : null;
   const def = defaultSettings();
   const p: Project = {
     ...data,
@@ -99,6 +119,7 @@ export function parseProject(text: string): Project {
     }),
   };
   if (p.sheets.length === 0) throw new ProjectFileError('Projektet indeholder ingen ark.');
+  const notes = from < PROJECT_FORMAT_VERSION ? migrateProject(p, from) : [];
   p.formatVersion = PROJECT_FORMAT_VERSION;
-  return p;
+  return { project: p, from, savedWith, notes };
 }

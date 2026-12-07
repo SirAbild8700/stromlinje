@@ -29,6 +29,8 @@ interface ProjectState {
   filePath: string | null;
   fileName: string | null;
   gestureBase: Project | null;
+  /** Projektet er åbnet fra en fil i et ældre format: første gem lægger en kopi af den gamle fil i Mine data\Backup\Projekter (v0.27). */
+  oldFormat: { from: number; savedWith: string | null } | null;
 
   /** Ændr projektet og læg det i fortryd-historikken. */
   mutate: (fn: (draft: Draft<Project>) => void) => void;
@@ -59,6 +61,7 @@ export const useProject = create<ProjectState>((set, get) => ({
   filePath: null,
   fileName: null,
   gestureBase: null,
+  oldFormat: null,
 
   mutate: (fn) => {
     const { project, past } = get();
@@ -141,7 +144,7 @@ export const useProject = create<ProjectState>((set, get) => ({
   },
 
   load: (project, filePath, fileName) => {
-    set({ project, past: [], future: [], dirty: false, filePath, fileName, gestureBase: null });
+    set({ project, past: [], future: [], dirty: false, filePath, fileName, gestureBase: null, oldFormat: null });
   },
 
   markSaved: (filePath, fileName) => set({ dirty: false, filePath, fileName }),
