@@ -8,7 +8,7 @@ import type { Catalog } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
 import type { Project } from '../model/types';
 import { useSmartProducts } from '../smart/catalog';
-import { memo } from './cache';
+import { memo, stageProject } from './cache';
 import { buildMaterials, type MaterialLine } from './materials';
 import { runRules, type RuleRun } from './rules';
 import { currentTables, type Tables } from './tables';
@@ -20,7 +20,13 @@ export function rulesFor(project: Project, T: Tables = currentTables(), C: Catal
   return memo(project, 'rules', [T, C, ...shared()], () => runRules(project, T));
 }
 
-/** Materialelisten for hele projektet (`sheetId` = null) eller ét ark. */
-export function materialsFor(project: Project, sheetId: string | null = null, T: Tables = currentTables(), C: Catalog = currentCatalog()): MaterialLine[] {
-  return memo(project, 'materials:' + (sheetId ?? ''), [T, C, ...shared()], () => buildMaterials(project, sheetId, T, C));
+/** Materialelistens udsnit: '' / null = hele projektet, et ark-id, eller `stageScope(etape)` for én etape (v0.28). */
+export function materialsFor(project: Project, scope: string | null = null, T: Tables = currentTables(), C: Catalog = currentCatalog()): MaterialLine[] {
+  return memo(project, 'materials:' + (scope ?? ''), [T, C, ...shared()], () =>
+    scope?.startsWith(STAGE_SCOPE) ? buildMaterials(stageProject(project, scope.slice(STAGE_SCOPE.length)), null, T, C) : buildMaterials(project, scope || null, T, C),
+  );
 }
+
+/** Udsnit for én etape i `materialsFor` ('faelles' = det fælles). */
+export const STAGE_SCOPE = 'etape:';
+export const stageScope = (stageId: string) => STAGE_SCOPE + stageId;

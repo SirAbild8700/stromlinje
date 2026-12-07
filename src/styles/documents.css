@@ -1,0 +1,232 @@
+/* Etaper, budget og tilbud (v0.28) */
+.stage-row {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 6px 0;
+  background: var(--panel-2);
+}
+.stage-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stage-head input[type='color'] {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  flex: none;
+}
+.stage-head input:not([type='color']) {
+  flex: 1;
+  min-width: 0;
+}
+.stage-head .stage-name {
+  flex: 1;
+  font-weight: 600;
+}
+.stage-info {
+  margin-top: 2px;
+}
+.stage-rooms {
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px 0 0 6px;
+}
+
+/* Mine oplysninger */
+.sender-form h4 {
+  margin: 12px 0 4px;
+  font-size: 12.5px;
+}
+.sender-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 14px;
+  align-items: start;
+}
+.sender-texts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin-top: 8px;
+}
+.sender-texts textarea,
+.sender-grid textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+/* Budget og tilbud */
+.budget-table td .swatch.inline {
+  vertical-align: -1px;
+}
+.budget-table .row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.budget-table .row-actions button + button {
+  margin-left: 8px;
+}
+.budget-table tfoot th {
+  border-top: 2px solid var(--line);
+}
+.quote-editor h4 {
+  margin: 10px 0 4px;
+  font-size: 12.5px;
+}
+.quote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 6px 24px;
+}
+.quote-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.field-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.field-row > .field {
+  flex: 1;
+}
+.quote-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.quote-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.quote-line {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.quote-line > input {
+  flex: 1;
+  min-width: 0;
+}
+.quote-texts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin-top: 10px;
+}
+.quote-texts textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.quote-sum {
+  margin: 12px 0 6px auto;
+  min-width: 320px;
+  border-collapse: collapse;
+}
+.quote-sum td {
+  padding: 3px 8px;
+}
+.quote-sum .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.quote-sum .sum-net td {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.quote-sum .sum-gross td {
+  border-top: 2px solid var(--text, #222);
+  font-weight: 700;
+}
+
+/* Tilbud og budget på papir */
+.print-doc .quote-doc {
+  font-size: 9.5pt;
+}
+.print-doc .q-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10mm;
+  margin-bottom: 8mm;
+}
+.print-doc .q-from {
+  line-height: 1.4;
+}
+.print-doc .q-from-name {
+  font-size: 12pt;
+  font-weight: 700;
+}
+.print-doc .q-meta {
+  text-align: right;
+}
+.print-doc .q-kind {
+  font-size: 18pt;
+  font-weight: 700;
+  letter-spacing: 0.5pt;
+  margin-bottom: 2mm;
+}
+.print-doc .q-meta table {
+  margin-left: auto;
+  border-collapse: collapse;
+}
+.print-doc .q-meta td {
+  padding: 0.4mm 0 0.4mm 4mm;
+}
+.print-doc .q-meta td:first-child {
+  color: #555;
+}
+.print-doc .q-to {
+  margin-bottom: 8mm;
+  line-height: 1.4;
+}
+.print-doc .q-text {
+  margin: 0 0 3mm;
+  white-space: pre-line;
+}
+.print-doc .q-section {
+  break-inside: avoid-page;
+}
+.print-doc .q-section h3 {
+  font-size: 10pt;
+  margin: 4mm 0 1.5mm;
+}
+.print-doc .q-subtotal td {
+  font-weight: 600;
+  border-bottom: 0.5mm solid #000;
+}
+.print-doc .q-totals {
+  margin: 6mm 0 0 auto;
+  border-collapse: collapse;
+  min-width: 75mm;
+  break-inside: avoid;
+}
+.print-doc .q-totals td {
+  padding: 1mm 1.6mm;
+}
+.print-doc .q-totals td:last-child {
+  text-align: right;
+}
+.print-doc .q-totals .q-net td {
+  border-top: 0.3mm solid #999;
+  font-weight: 600;
+}
+.print-doc .q-totals .q-gross td {
+  border-top: 0.6mm solid #000;
+  font-weight: 700;
+  font-size: 11pt;
+}
+.print-doc .q-terms {
+  margin-top: 8mm;
+  break-inside: avoid;
+}
+.print-doc .q-terms p {
+  margin: 0 0 1.5mm;
+  color: #333;
+}

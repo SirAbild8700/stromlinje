@@ -57,7 +57,7 @@ export type PropsTab = 'generelt' | 'komponenter' | 'ledere' | 'smart' | 'vare';
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'regler' | 'tabeller' | 'data';
+export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'tilbud' | 'regler' | 'tabeller' | 'data';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */
@@ -148,6 +148,8 @@ interface EditorState {
   activeCatalogId: string | null;
   /** Varen, der er åben på katalogsiden. */
   catalogItemId: string | null;
+  /** Materialelistens udsnit: '' = hele projektet, et ark-id eller 'etape:<id>' (v0.28). */
+  materialsScope: string;
   /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
   furnitureKind: FurnitureKind;
   furnitureMode: 'række' | 'modul';
@@ -251,6 +253,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   showFilter: false,
   activeCatalogId: null,
   catalogItemId: null,
+  materialsScope: '',
   furnitureKind: 'underskab',
   furnitureMode: 'række',
   furnitureModuleMm: 600,

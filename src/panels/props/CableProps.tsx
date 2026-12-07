@@ -17,6 +17,7 @@ import { CableDiameterField, CableRouteSection, useDefaultSpacing } from '../Cab
 import { LowVoltageCableSection } from '../LowVoltageSection';
 import { HelpScope } from '../../help/HelpTip';
 import { updateItems, common, GroupSelect } from './shared';
+import { ItemStageField } from '../StagesSection';
 
 export function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
   const settings = useProject((s) => s.project.settings);
@@ -41,6 +42,7 @@ export function CableProps({ items, sheet }: { items: Cable[]; sheet: Sheet }) {
           <GroupSelect value={common(items, (c) => c.groupId) ?? undefined} onChange={(g) => up((c) => void (c.groupId = g))} />
         </Field>
       )}
+      <ItemStageField sheet={sheet} kind="cable" ids={items.map((c) => c.id)} />
       {lowVoltage && (
         <HelpScope place="lavvolt">
           <LowVoltageCableSection items={items} />

@@ -262,11 +262,11 @@ ipcMain.handle('recovery:clear', async () => {
 });
 
 // --- Mine data (v0.22) ------------------------------------------------------------------------------
-// Fælles data (prisbog, katalog, tabelværdier, smarthome-produkter) ligger som filer i én synlig
+// Fælles data (prisbog, katalog, tabelværdier, smarthome-produkter, mine oplysninger) ligger som filer i én synlig
 // mappe – standard Dokumenter\Strømlinje, kan ændres. Den første ændring hver dag gemmer en kopi af alle filerne
 // i Backup\ÅÅÅÅ-MM-DD (de seneste 30 beholdes). Før indlæsning/gendannelse tages en ekstra kopi.
 // standardsaet.json (v0.22) læses kun for at flytte sættene ind i kataloget (v0.23); derefter lægges filen til side.
-const DATA_NAMES = ['prisbog', 'katalog', 'tabelvaerdier', 'standardsaet', 'smarthome'];
+const DATA_NAMES = ['prisbog', 'katalog', 'tabelvaerdier', 'standardsaet', 'smarthome', 'oplysninger'];
 const isDataName = (n: unknown): n is string => typeof n === 'string' && DATA_NAMES.includes(n);
 const KEEP_DAILY = 30;
 const KEEP_EXTRA = 10;
@@ -302,6 +302,7 @@ const README = [
   '  katalog.json        dine varer (katalog), også dine standardsæt',
   '  tabelvaerdier.json  rettede tabelværdier og verificering',
   '  smarthome.json      rettede smarthome-produkter',
+  '  oplysninger.json    dine oplysninger (afsender på tilbud) og standardtekster',
   '',
   'Backup\\ har en kopi for hver dag, du har ændret noget (de seneste 30 dage),',
   'og en kopi før hver indlæsning og gendannelse.',

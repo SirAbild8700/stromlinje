@@ -281,6 +281,8 @@ button.link {
 .print-doc .doc-title {
   font-size: 15pt;
   margin: 0 0 2mm;
+  color: #000;
+  font-weight: 700;
 }
 .print-doc .doc-sub {
   margin: 0 0 5mm;

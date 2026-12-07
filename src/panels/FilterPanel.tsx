@@ -10,12 +10,12 @@ import { useEditor } from '../store/editorStore';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-type ListKey = 'cableTypes' | 'symbolIds' | 'groupIds' | 'materialKeys';
+type ListKey = 'cableTypes' | 'symbolIds' | 'groupIds' | 'materialKeys' | 'stageIds';
 
 const setFilter = (patch: Partial<DrawingFilter>) => useEditor.getState().set({ filter: { ...useEditor.getState().filter, ...patch } });
 
 function toggleValue(key: ListKey, value: string, on: boolean) {
-  const cur = useEditor.getState().filter[key];
+  const cur = useEditor.getState().filter[key] ?? [];
   setFilter({ [key]: on ? [...cur.filter((v) => v !== value), value] : cur.filter((v) => v !== value) });
 }
 
@@ -60,7 +60,7 @@ export function FilterBanner() {
 }
 
 function OptionList({ title, list, options, search, empty }: { title: string; list: ListKey; options: FilterOption[]; search: string; empty: string }) {
-  const sel = useEditor((s) => s.filter[list]);
+  const sel = useEditor((s) => s.filter[list]) ?? [];
   const q = search.trim().toLowerCase();
   // Valgte værdier vises altid (også hvis de ikke findes på arket)
   const shown = options.filter((o) => !q || o.label.toLowerCase().includes(q) || (o.category ?? '').toLowerCase().includes(q));
@@ -123,12 +123,13 @@ export function FilterPanel() {
         </button>
       </div>
       <p className="muted small">
-        Vælg, hvad du vil se. Kabeltype, symboltype og materialelinje lægges sammen (det ene eller det andet); gruppe begrænser til de valgte grupper.
+        Vælg, hvad du vil se. Kabeltype, symboltype og materialelinje lægges sammen (det ene eller det andet); gruppe og etape begrænser til de valgte.
       </p>
       <input className="filter-search" placeholder="Søg, fx 3G2,5 eller stikkontakt …" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus data-testid="filter-search" />
       <div className="filter-cols">
         <OptionList title="Kabeltype" list="cableTypes" options={opts.cableTypes} search={search} empty="Ingen kabler på arket." />
         <OptionList title="Gruppe" list="groupIds" options={opts.groups} search={search} empty="Ingen grupper." />
+        {opts.stages.length > 0 && <OptionList title="Etape" list="stageIds" options={opts.stages} search={search} empty="Ingen etaper." />}
         <OptionList title="Symboltype" list="symbolIds" options={opts.symbolTypes} search={search} empty="Ingen symboler på arket." />
         <div>
           <button className="link small" onClick={() => setShowMaterials(!showMaterials)} data-testid="filter-show-materials">

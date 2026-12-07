@@ -40,10 +40,11 @@ export const AREAS: Area[] = [
   {
     id: 'indkoeb',
     label: 'Indkøb',
-    title: 'Materialeliste, varer og priser',
+    title: 'Materialeliste, varer og priser, budget og tilbud',
     pages: [
       { id: 'materialer', label: 'Materialeliste' },
       { id: 'katalog', label: 'Varer', also: ['priser'], title: 'Mine varer og alle priser' },
+      { id: 'tilbud', label: 'Budget og tilbud', title: 'Pris pr. etape og tilbud med avance og faste linjer' },
     ],
   },
   {
@@ -52,7 +53,7 @@ export const AREAS: Area[] = [
     hidden: true,
     pages: [
       { id: 'tabeller', label: 'Tabelværdier', title: 'Tabelværdier til dimensionering og regeltjek' },
-      { id: 'data', label: 'Mine data', title: 'Prisbog, katalog, tabelværdier og backup' },
+      { id: 'data', label: 'Mine data', title: 'Prisbog, katalog, tabelværdier, mine oplysninger og backup' },
     ],
   },
 ];

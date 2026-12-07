@@ -12,6 +12,8 @@ import { useEditor, type Section } from '../store/editorStore';
 import { confirmDialog } from '../ui/dialogs';
 import { DATA_LABEL, DATA_NAMES, hasDataFolder, onWriteError, type DataName } from '../userdata/io';
 import { describeData, type DataSet } from '../userdata/merge';
+import { useSender } from '../quote/sender';
+import { SenderForm } from '../panels/SenderForm';
 import { backupNow, changeDataFolder, chooseDataFolder, dataSummary, exportData, importData, readBackupSet, restoreBackup, useDataInfo } from '../userdata/actions';
 
 const GOTO: Partial<Record<DataName, { section: Section; label: string }>> = {
@@ -49,6 +51,7 @@ export function DataPage() {
   const tables = useTables();
   const kits = useKits((s) => s.kits);
   const smart = useSmartProducts();
+  const sender = useSender((s) => s.sender);
 
   useEffect(() => {
     void refresh();
@@ -62,7 +65,7 @@ export function DataPage() {
       live = false;
       clearTimeout(t);
     };
-  }, [book, catalog, tables.values, tables.verified, kits, smart.overrides, smart.verified, refresh]);
+  }, [book, catalog, tables.values, tables.verified, kits, smart.overrides, smart.verified, sender, refresh]);
 
   const run = async (f: () => Promise<string | null | boolean | void>, ok: (r: string) => string) => {
     setMsg('');
@@ -107,7 +110,7 @@ export function DataPage() {
         {busy && <span className="muted small">{busy}</span>}
       </div>
       <p className="muted small">
-        Data, der bruges i alle dine projekter: prisbog, varekatalog, tabelværdier, standardsæt og smarthome-produkter. Projekterne (.strl) gemmes for
+        Data, der bruges i alle dine projekter: prisbog, varekatalog (med standardsæt), tabelværdier, smarthome-produkter og dine oplysninger til tilbud. Projekterne (.strl) gemmes for
         sig, der hvor du vælger.
       </p>
       {err && <div className="banner warn-banner">{err}</div>}
@@ -172,7 +175,9 @@ export function DataPage() {
                         {go.label} →
                       </button>
                     ) : (
-                      <span className="muted small">Egenskaber → Dele → "Gem som standardsæt"</span>
+                      <button className="link" onClick={() => document.getElementById('mine-oplysninger')?.scrollIntoView({ behavior: 'smooth' })}>
+                        Ret nedenfor ↓
+                      </button>
                     )}
                   </td>
                 </tr>
@@ -180,6 +185,14 @@ export function DataPage() {
             })}
           </tbody>
         </table>
+      </section>
+
+      <section className="card" id="mine-oplysninger">
+        <h3>Mine oplysninger</h3>
+        <p className="muted small">
+          Står som afsender på tilbud og dokumenter. Avance, gyldighed og teksterne bruges, når du laver et nyt tilbud (de kan rettes i hvert tilbud).
+        </p>
+        <SenderForm />
       </section>
 
       <section className="card">

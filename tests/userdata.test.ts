@@ -5,6 +5,7 @@ import { parseTableState, serializeTableState } from '../src/calc/tables';
 import { parseKits, serializeKits } from '../src/assembly/catalog';
 import { parseSmart, serializeSmart } from '../src/smart/catalog';
 import type { CatalogItem } from '../src/model/types';
+import { emptySender, mergeSender, parseSender, serializeSender } from '../src/quote/sender';
 import {
   describeData,
   makeBundle,
@@ -30,6 +31,7 @@ function emptySet(): DataSet {
     katalog: emptyCatalog(),
     tabelvaerdier: { values: {}, verified: {}, changed: {} },
     smarthome: { overrides: {}, verified: {}, changed: {} },
+    oplysninger: emptySender(),
   };
 }
 
@@ -101,7 +103,7 @@ describe('Mine data: fletning', () => {
     set.katalog.items.push(item('k1', 'Spot', '2026-12-01'));
     set.tabelvaerdier = { values: { t: [[1]] }, verified: {}, changed: { t: '2026-12-01' } };
     const back = parseDataFile(JSON.stringify(makeBundle(set, '0.22.0')))!;
-    expect(Object.keys(back).sort()).toEqual(['katalog', 'prisbog', 'smarthome', 'tabelvaerdier']);
+    expect(Object.keys(back).sort()).toEqual(['katalog', 'oplysninger', 'prisbog', 'smarthome', 'tabelvaerdier']);
     expect(back.prisbog!.items['9'].quotes.lm!.price).toBe(3);
     expect(back.katalog!.items[0].name).toBe('Spot');
     // Enkelte filer
@@ -134,5 +136,34 @@ describe('Mine data: fletning', () => {
     expect(k.kits.stik.parts[0].name).toBe('Stik');
     expect(k.changed).toEqual({});
     expect(parseSmart(JSON.stringify({ overrides: { a: {} }, verified: {} })).changed).toEqual({});
+  });
+});
+
+describe('Mine oplysninger (v0.28)', () => {
+  it('læses, gemmes og genkendes som datafil', () => {
+    const s = { ...emptySender(), name: 'Jensens El', cvr: '12345678', markupPct: 15, changed: '2026-12-01T10:00:00Z' };
+    const back = parseSender(serializeSender(s));
+    expect(back).toEqual(s);
+    expect(Object.keys(parseDataFile(serializeSender(s))!)).toEqual(['oplysninger']);
+    expect(parseSender('ødelagt').name).toBe('');
+    expect(parseSender(JSON.stringify({ sender: { validDays: -3, nextQuoteNo: 0 } }))).toMatchObject({ validDays: 30, nextQuoteNo: 1 });
+    expect(describeData('oplysninger', { oplysninger: s })).toBe('Jensens El, CVR 12345678');
+    expect(describeData('oplysninger', { oplysninger: emptySender() })).toBe('ikke udfyldt');
+  });
+
+  it('fletning: den senest rettede vinder, og tilbudsnummeret går aldrig baglæns', () => {
+    const cur = { ...emptySender(), name: 'Gammelt navn', nextQuoteNo: 7, changed: '2026-11-01T00:00:00Z' };
+    const inc = { ...emptySender(), name: 'Nyt navn', nextQuoteNo: 3, changed: '2026-12-01T00:00:00Z' };
+    const a = mergeSender(cur, inc);
+    expect(a.result).toMatchObject({ name: 'Nyt navn', nextQuoteNo: 7 });
+    expect(a.stats).toEqual({ added: 0, updated: 1, kept: 0 });
+    const b = mergeSender(inc, cur);
+    expect(b.result).toMatchObject({ name: 'Nyt navn', nextQuoteNo: 7 });
+    expect(b.stats).toEqual({ added: 0, updated: 0, kept: 1 });
+    // En tom fil ændrer intet
+    expect(mergeSender(cur, emptySender()).result).toBe(cur);
+    const all = mergeDataSets({ ...emptySet(), oplysninger: cur }, { oplysninger: inc });
+    expect(all.result.oplysninger.name).toBe('Nyt navn');
+    expect(all.stats.oplysninger).toEqual({ added: 0, updated: 1, kept: 0 });
   });
 });

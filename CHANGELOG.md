@@ -1,5 +1,19 @@
 # Ændringer
 
+## 0.28.0 – etaper, budget og tilbud
+
+- **Etaper:** del projektet op i omgange, fx "1: Køkken" og "2: Bad". Under Egenskaber for projektet → **Etaper** laver du en etape og vælger rummene (de rum, du har markeret, kommer med med det samme).
+  - Symbolerne i rummene følger med af sig selv. Et kabel følger symbolet i den ende, der er længst fra tavlen – så stikledningen fra tavlen ud til køkkenet hører til køkkenet.
+  - Tavlen og det, der ikke ligger i en etapes rum, er **Fælles**. En gruppe, hvor alt ligger i samme etape, følger med; ellers er sikringen fælles.
+  - Feltet **Etape** i Egenskaber for rum, symboler og kabler viser etapen ("Automatisk – 1: Køkken") og kan rettes i hånden.
+  - **⌖ Vis** viser etapen på tegningen og nedtoner resten. Filteret har også valget **Etape**.
+  - **Materialelisten** kan vise én etape ("Etape: 1: Køkken"), og egne linjer, du tilføjer der, kommer i etapen.
+- **Budget og tilbud** (ny underfane under Indkøb):
+  - **Budget:** materialernes indkøbspris pr. etape og for det fælles, ekskl. og inkl. moms, med antal linjer uden pris. "Materialeliste →" åbner listen for etapen. Budgettet kan udskrives som PDF.
+  - **Tilbud:** "Lav tilbud" giver et tilbud med nummer, dato, gyldighed og kunde. Vælg hvilke etaper der er med, læg én **avance** i procent på materialerne, og tilføj **faste linjer** med beløb (fx arbejdsløn, kørsel – et minus giver rabat). Vælg om kunden ser hver linje med pris, summen pr. kategori eller kun beløbet. Indledning og betingelser kan rettes.
+  - Tilbuddet udskrives som PDF med dig som afsender, kunden, materialerne pr. etape, de faste linjer, moms og total. Linjer uden pris kommer ikke med – siden siger, hvor mange der mangler.
+- **Mine oplysninger** under Fil → Mine data: navn/firma, adresse, telefon, mail, CVR, aut.-nr. og bank står som afsender på tilbud. Her sættes også avance, gyldighed, næste tilbudsnummer og standardtekster til nye tilbud. Oplysningerne gemmes som en fil i Mine data med backup, eksport og indlæsning som de andre data.
+
 ## 0.27.0 – kopi af gamle projekter, automatiske kliktest og hurtigere beregninger
 
 - **Kopi af gamle projekter:** første gang et projekt fra en ældre udgave af Strømlinje gemmes i det nye format, lægges en kopi af den gamle fil i **Dokumenter\Strømlinje\Backup\Projekter** (fx "Hus (før 0.27).strl"). Så kan du altid komme tilbage til den gamle fil. Knappen **"Gamle projekter"** under Fil → Mine data åbner mappen.

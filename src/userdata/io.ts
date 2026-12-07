@@ -5,8 +5,8 @@
  */
 import type { DataInfo } from '../platform/bridge';
 
-export type DataName = 'prisbog' | 'katalog' | 'tabelvaerdier' | 'smarthome';
-export const DATA_NAMES: DataName[] = ['prisbog', 'katalog', 'tabelvaerdier', 'smarthome'];
+export type DataName = 'prisbog' | 'katalog' | 'tabelvaerdier' | 'smarthome' | 'oplysninger';
+export const DATA_NAMES: DataName[] = ['prisbog', 'katalog', 'tabelvaerdier', 'smarthome', 'oplysninger'];
 /** Datafiler, inkl. standardsaet.json fra v0.22 (læses kun for at flytte sættene ind i kataloget). */
 export type FileName = DataName | 'standardsaet';
 
@@ -16,6 +16,7 @@ export const DATA_LABEL: Record<FileName, string> = {
   tabelvaerdier: 'Tabelværdier og verificering',
   standardsaet: 'Standardsæt (v0.22)',
   smarthome: 'Smarthome-produkter',
+  oplysninger: 'Mine oplysninger (afsender på tilbud)',
 };
 
 /** Nøglerne i browserlageret (før v0.22 også i Electron for tabeller, standardsæt og smarthome). */
@@ -25,6 +26,7 @@ export const LEGACY_KEY: Record<FileName, string> = {
   tabelvaerdier: 'stromlinje.tabeller.v1',
   standardsaet: 'stromlinje.standardsaet.v1',
   smarthome: 'stromlinje.smartprodukter.v1',
+  oplysninger: 'stromlinje.oplysninger.v1',
 };
 
 const bridge = () => (typeof window !== 'undefined' ? window.stromlinje : undefined);

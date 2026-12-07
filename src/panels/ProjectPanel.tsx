@@ -2,6 +2,7 @@ import type { Draft } from 'immer';
 import type { Project, ProjectSettings } from '../model/types';
 import { useProject } from '../store/projectStore';
 import { Field, NumberInput, Section, Select, TextInput } from './fields';
+import { StagesSection } from './StagesSection';
 
 function upSettings(fn: (s: Draft<ProjectSettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings));
@@ -18,6 +19,7 @@ export function ProjectPanel() {
       <Field label="Projektnavn">
         <TextInput value={project.name} onChange={(v) => useProject.getState().mutate((d: Draft<Project>) => void (d.name = v || d.name))} />
       </Field>
+      <StagesSection />
       <Section title="Tegning">
         <div className="row2">
           <Field label="Symbolstørrelse" hint="I virkelige mm">

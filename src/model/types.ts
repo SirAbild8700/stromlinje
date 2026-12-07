@@ -44,6 +44,48 @@ export interface Project {
   boards?: BoardDesign[];
   /** Kopi af de katalogvarer, projektet bruger – så filen kan åbnes på en anden computer (v0.18). */
   catalogCopy?: CatalogItem[];
+  /** Etaper (v0.28): projektet delt op i omgange, fx "1: Køkken" og "2: Bad". */
+  stages?: Stage[];
+  /** Budget og tilbud (v0.28). */
+  quote?: Quote;
+}
+
+/**
+ * En etape (v0.28). Rummene bestemmer, hvad der hører til: symboler i rummene følger med, og et kabel følger symbolet
+ * i den ende, der er længst fra tavlen. Symboler og kabler kan lægges i en anden etape med `stageId`.
+ */
+export interface Stage {
+  id: Id;
+  name: string;
+  roomIds: Id[];
+  color?: string;
+}
+
+/** En fast linje i et tilbud (fx arbejde, kørsel), beløb ekskl. moms. */
+export interface QuoteLine {
+  id: Id;
+  text: string;
+  amount: number;
+}
+
+/** Tilbud til andre (v0.28). Budgettet regnes altid; tilbuddet er det, der kommer på papir. */
+export interface Quote {
+  title: string;
+  number: string;
+  /** ÅÅÅÅ-MM-DD. */
+  date: string;
+  validDays: number;
+  customer: { name: string; address: string; phone?: string; email?: string };
+  /** Etaper med i tilbuddet (null = hele projektet). 'faelles' = det fælles (tavle m.m.). */
+  stageIds: Id[] | null;
+  /** Avance i procent på alle materialer. */
+  markupPct: number;
+  lines: QuoteLine[];
+  /** Hvor meget af materialelisten der vises: hver linje, sum pr. kategori eller kun det samlede beløb. */
+  detail: 'linjer' | 'kategorier' | 'total';
+  intro?: string;
+  /** Betingelser (tom = dine standardbetingelser fra Mine oplysninger). */
+  terms?: string;
 }
 
 // --- Varekatalog (v0.18) ----------------------------------------------------------
@@ -265,6 +307,8 @@ export interface ExtraMaterial {
   price?: number;
   links?: Partial<Record<SupplierKey, string>>;
   ean?: string;
+  /** Etape (v0.28); mangler = det fælles. */
+  stageId?: Id;
 }
 
 export interface MaterialSettings {
@@ -618,6 +662,8 @@ export interface Device {
   catalogId?: Id;
   /** Felter rettet i hånden på dette symbol (følger ikke varen): CatalogPropKey eller 'product' (EL-nr./dele). */
   catalogLocal?: string[];
+  /** Etape valgt i hånden (v0.28); mangler = rummets etape. 'faelles' = det fælles. */
+  stageId?: Id;
 }
 
 /** Hvor en lederende er forbundet i symbolet: 'T:<klemme>', 'J:<samleklemme>', 'M:<modul>:<klemme>' eller 'X' (isoleret/reserve). */
@@ -849,6 +895,8 @@ export interface Cable {
   bus?: BusType;
   label: string;
   notes?: string;
+  /** Etape valgt i hånden (v0.28); mangler = symbolets i den ende, der er længst fra tavlen. */
+  stageId?: Id;
 }
 
 export interface TextNote {

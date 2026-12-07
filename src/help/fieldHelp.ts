@@ -25,7 +25,9 @@ export type HelpPlace =
   | 'tavledesign'
   | 'tavle'
   | 'regler'
-  | 'smart';
+  | 'smart'
+  | 'oplysninger'
+  | 'tilbud';
 
 /** Stedets navn i søgningen. */
 export const PLACE_LABEL: Record<HelpPlace, string> = {
@@ -47,6 +49,8 @@ export const PLACE_LABEL: Record<HelpPlace, string> = {
   tavle: 'Gruppeskema',
   regler: 'Regeltjek',
   smart: 'Smarthome',
+  oplysninger: 'Mine oplysninger',
+  tilbud: 'Tilbud',
 };
 
 const IZ = 'Strømværdien Iz er det, kablet må belastes med uden at blive for varmt.';
@@ -270,6 +274,28 @@ export const FIELD_HELP: Record<string, string> = {
   'knap:Gør til eget symbol': 'Tager indsatsen ud af rammen og laver den til et selvstændigt symbol ved siden af, med sin egen ramme og dåse.',
   'knap:Find alle': 'Markerer alle symboler af samme slags og nedtoner resten af tegningen.',
   'knap:Verificér': 'Markér værdierne som tjekket af dig mod standarden eller databladet. Indtil da står de som "ikke verificeret".',
+
+  // --- Etaper, budget og tilbud (v0.28) ---------------------------------------
+  '§Etaper':
+    'Del projektet op i omgange, fx "1: Køkken" og "2: Bad". Vælg rummene for hver etape. Materialelisten, budgettet og tilbuddet kan så vises pr. etape, og filteret kan vise én etape på tegningen.',
+  Etape: 'Den etape, rummet hører til. Symbolerne i rummet følger med, og kablerne følger symbolet i den ende, der er længst fra tavlen. "Fælles" = ikke i nogen etape.',
+  'symbol:Etape':
+    'Automatisk: etapen for det rum, symbolet står i (tavler er altid fælles). Vælg en anden etape her, hvis symbolet skal med i en anden omgang.',
+  'kabel:Etape':
+    'Automatisk: kablet følger symbolet i den ende, der er længst fra tavlen (så stikledningen fra tavlen til køkkenet hører til køkkenet). Vælg en anden etape her, hvis det skal være anderledes.',
+  'tilbud:Etaper': 'De etaper, tilbuddet omfatter. "Fælles" er tavlen og det, der ikke ligger i en etapes rum. Med alle valgt kommer nye etaper med af sig selv.',
+  'tilbud:Avance':
+    'Lægges på alle materialer i tilbuddet: stykprisen ganges med (1 + avance/100). De faste linjer får ingen avance – skriv dem med det beløb, kunden skal betale.',
+  'tilbud:Materialer vises som':
+    'Hvor meget kunden ser: hver linje med antal og pris, summen pr. kategori (materiel, kabler …) eller kun det samlede beløb. Beløbene er de samme.',
+  'tilbud:Gyldighed': 'Antal dage, tilbuddet gælder fra datoen. Datoen "gyldigt til" står på tilbuddet.',
+  'tilbud:Tilbudsnr.': 'Nummeret på tilbuddet. Nye tilbud får det næste nummer fra Mine oplysninger; du kan rette det.',
+  'oplysninger:Aut.-nr.': 'Dit autorisationsnummer, hvis du har et. Står på tilbuddet under afsenderen.',
+  'oplysninger:Avance': 'Avance i procent, som nye tilbud starter med. Den kan rettes i hvert tilbud.',
+  'oplysninger:Gyldighed': 'Antal dage, nye tilbud gælder. Kan rettes i hvert tilbud.',
+  'oplysninger:Næste tilbudsnr.': 'Nummeret, det næste tilbud får. Tælles op, hver gang du laver et tilbud.',
+  'oplysninger:Betingelser': 'Standardbetingelser nederst i nye tilbud, én pr. linje. Kan rettes i hvert tilbud.',
+  'oplysninger:Indledning': 'Tekst øverst i nye tilbud. Kan rettes i hvert tilbud.',
 
   // --- Værktøjslinjen -----------------------------------------------------------
   'værktøj:Indvendige mål': 'Tegn rummets inderside; væggene lægges udenom, når figuren lukkes. Så passer målene med det, du måler op indvendigt.',

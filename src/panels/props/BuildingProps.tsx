@@ -1,4 +1,5 @@
 /** Egenskaber for vægge, døre/vinduer og rum. */
+import { RoomStageField } from '../StagesSection';
 import type { Draft } from 'immer';
 import { formatM, planWallLock, setPlanWall, usePlanDialog } from '../../plan/actions';
 import { ROOM_TYPES, ROOM_TYPE_LABEL, WALL_KINDS } from '../../model/catalog';
@@ -235,6 +236,7 @@ export function RoomProps({ items, sheet }: { items: Room[]; sheet: Sheet }) {
       <Field label="Rumtype" hint="Bruges til regeltjek. Tegn badekar/brusebassin som rum af den type inde i baderummet.">
         <Select value={common(items, (r) => r.type)} options={ROOM_TYPES.map((t) => ({ value: t, label: ROOM_TYPE_LABEL[t] ?? t }))} onChange={(v) => up((r) => void (r.type = v))} />
       </Field>
+      <RoomStageField ids={ids} />
       <Field label="Loftshøjde">
         <NumberInput
           value={common(items, (r) => r.ceilingHeightMm)}

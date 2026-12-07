@@ -12,11 +12,13 @@ import type { Cable, Device, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
 import type { DrawingFilter } from './types';
 import { deviceGroupIds } from '../assembly/units';
+import { stageIdx } from '../calc/cache';
+import { cableStageOf, deviceStageOf, stageChoices, stageColor, stageName } from '../stages/stages';
 
 export { EMPTY_FILTER, type DrawingFilter } from './types';
 
 export const isFilterActive = (f: DrawingFilter | null | undefined): f is DrawingFilter =>
-  !!f && (f.cableTypes.length > 0 || f.symbolIds.length > 0 || f.groupIds.length > 0 || f.materialKeys.length > 0);
+  !!f && (f.cableTypes.length > 0 || f.symbolIds.length > 0 || f.groupIds.length > 0 || f.materialKeys.length > 0 || (f.stageIds ?? []).length > 0);
 
 export const cableTypeKey = (c: Cable) => `${cableSpecLabel(c.spec)}|${c.spec.conductor}`;
 export const cableTypeLabel = (key: string) => {
@@ -54,9 +56,14 @@ export function filterMatch(project: Project, sheet: Sheet, f: DrawingFilter | n
   const groupOk = (g: string | undefined) => !groups.size || groups.has(g ?? '');
   // Et symbol passer også, hvis en af dets indsatser har gruppen (v0.26).
   const devGroupOk = (d: Device) => groupOk(d.groupId) || (groups.size > 0 && deviceGroupIds(d).some((g) => groups.has(g)));
+  // Etape er også OG (v0.28)
+  const stages = new Set(f.stageIds ?? []);
+  const idx = stages.size ? stageIdx(project) : null;
+  const devStageOk = (d: Device) => !idx || stages.has(deviceStageOf(idx, sheet, d.id));
+  const cabStageOk = (c: Cable) => !idx || stages.has(cableStageOf(idx, sheet, c.id));
   const devOk = (d: Device) =>
-    (!kindActive || f.symbolIds.includes(d.symbolId) || matDev.has(d.id)) && (devGroupOk(d) || (groups.size > 0 && d.symbolId.startsWith('tavle')));
-  const cabOk = (c: Cable) => (!kindActive || f.cableTypes.includes(cableTypeKey(c)) || matCab.has(c.id)) && groupOk(cableGroup(sheet, c));
+    (!kindActive || f.symbolIds.includes(d.symbolId) || matDev.has(d.id)) && (devGroupOk(d) || (groups.size > 0 && d.symbolId.startsWith('tavle'))) && devStageOk(d);
+  const cabOk = (c: Cable) => (!kindActive || f.cableTypes.includes(cableTypeKey(c)) || matCab.has(c.id)) && groupOk(cableGroup(sheet, c)) && cabStageOk(c);
   return {
     devices: new Set(sheet.devices.filter(devOk).map((d) => d.id)),
     cables: new Set(sheet.cables.filter(cabOk).map((c) => c.id)),
@@ -103,7 +110,20 @@ export function filterOptions(project: Project, sheet?: Sheet) {
   const materials: FilterOption[] = projectMaterials(project)
     .filter((l) => (l.refs ?? []).some((r) => !sheet || r.sheetId === sheet.id))
     .map((l) => ({ value: l.key, label: l.name, count: (l.refs ?? []).filter((r) => !sheet || r.sheetId === sheet.id).length, category: l.category }));
-  return { cableTypes, symbolTypes, groups: groupOpts, materials };
+  // Etaper: antal symboler og kabler pr. etape (v0.28)
+  const idx = stageIdx(project);
+  const stageCount = new Map<string, number>();
+  for (const s of sheets) {
+    for (const d of s.devices) stageCount.set(deviceStageOf(idx, s, d.id), (stageCount.get(deviceStageOf(idx, s, d.id)) ?? 0) + 1);
+    for (const c of s.cables) stageCount.set(cableStageOf(idx, s, c.id), (stageCount.get(cableStageOf(idx, s, c.id)) ?? 0) + 1);
+  }
+  const stages: FilterOption[] = (project.stages?.length ? stageChoices(project) : []).map((x) => ({
+    value: x.id,
+    label: x.name,
+    count: stageCount.get(x.id) ?? 0,
+    color: stageColor(project, x.id),
+  }));
+  return { cableTypes, symbolTypes, groups: groupOpts, materials, stages };
 }
 
 /** Kort tekst til banneret og udskriften, fx "PVIK 3G1,5 · Gr. 3". */
@@ -117,7 +137,8 @@ export function filterSummary(project: Project, f: DrawingFilter): string {
   }
   const what = parts.join(' eller ');
   const grp = f.groupIds.map((id) => (id ? `Gr. ${project.groups.find((g) => g.id === id)?.number ?? '?'}` : 'uden gruppe')).join(', ');
-  return [what, grp && (what ? `i ${grp}` : grp)].filter(Boolean).join(' ');
+  const stg = (f.stageIds ?? []).map((id) => `etape ${stageName(project, id)}`).join(', ');
+  return [what, grp && (what ? `i ${grp}` : grp), stg && (what || grp ? `· ${stg}` : stg)].filter(Boolean).join(' ');
 }
 
 /** Ark, hvor materialelinjen har elementer, flest først. */

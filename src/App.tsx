@@ -12,6 +12,7 @@ import { DrawingCanvas, zoomToFit } from './canvas/DrawingCanvas';
 import { parseProjectFile, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
+import { QuotePage } from './pages/QuotePage';
 import { BoardDesignPage } from './pages/BoardDesignPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
@@ -151,6 +152,13 @@ export function App() {
       {section === 'materialer' && (
         <div className="main page-wrap">
           <MaterialsPage />
+        </div>
+      )}
+      {section === 'tilbud' && (
+        <div className="main page-wrap">
+          <HelpScope place="tilbud">
+            <QuotePage />
+          </HelpScope>
         </div>
       )}
       {(section === 'priser' || section === 'katalog') && (

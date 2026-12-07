@@ -15,6 +15,7 @@ import { calcAllDc, type DcSupplyCalc } from './dc';
 import { calcGroup, type GroupCalc } from './dimension';
 import type { Tables } from './tables';
 import { bathZones, type BathZone } from './zones';
+import { projectForStage, stageIndex, type StageIndex } from '../stages/stages';
 
 interface Entry {
   owner: object;
@@ -82,4 +83,14 @@ export function wiringPlan(project: Project, sheet: Sheet): WiringPlan {
 /** Simulering af arket med alle afbrydere i grundstilling (bruges af regeltjekket). */
 export function baseSimulation(project: Project, sheet: Sheet): SimResult {
   return memo(project, 'sim:' + sheet.id, [sheet, smartOverrides()], () => simulate(project, sheet, wiringPlan(project, sheet), { switches: {}, mcbOff: [] }));
+}
+
+/** Hvilken etape hvert symbol, kabel og hver gruppe hører til (v0.28). */
+export function stageIdx(project: Project): StageIndex {
+  return memo(project, 'stages', [], () => stageIndex(project));
+}
+
+/** Projektet skåret til én etape ('faelles' = det fælles). */
+export function stageProject(project: Project, stageId: string): Project {
+  return memo(project, 'stage:' + stageId, [], () => projectForStage(project, stageId, stageIdx(project)));
 }

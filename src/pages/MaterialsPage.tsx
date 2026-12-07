@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { materialsFor } from '../calc/derived';
+import { materialsFor, STAGE_SCOPE, stageScope } from '../calc/derived';
+import { FAELLES, stageChoices, stageName } from '../stages/stages';
 import { useCurrentTables } from '../calc/tables';
 import { useSmartProducts } from '../smart/catalog';
 import { MATERIAL_CATEGORIES, materialsCsv, type MaterialLine } from '../calc/materials';
@@ -177,7 +178,12 @@ const dateDa = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('
 export function MaterialsPage() {
   const project = useProject((s) => s.project);
   const book = usePrices((s) => s.book);
-  const [scope, setScope] = useState<string>('');
+  const rawScope = useEditor((s) => s.materialsScope);
+  // Et slettet ark eller en slettet etape giver hele projektet
+  const scope =
+    !rawScope || project.sheets.some((s) => s.id === rawScope) || stageChoices(project).some((s) => stageScope(s.id) === rawScope) ? rawScope : '';
+  const setScope = (materialsScope: string) => useEditor.getState().set({ materialsScope });
+  const isStage = scope.startsWith(STAGE_SCOPE);
   const [showHidden, setShowHidden] = useState(false);
   const [bySupplier, setBySupplier] = useState(false);
   const [finding, setFinding] = useState<MaterialLine | null>(null);
@@ -196,7 +202,7 @@ export function MaterialsPage() {
   const addLine = () =>
     useProject.getState().mutate((d) => {
       d.materials = d.materials ?? { overrides: {}, extra: [] };
-      d.materials.extra.push({ id: newId('mat'), elNumber: '', name: 'Ny vare', quantity: 1, unit: 'stk' });
+      d.materials.extra.push({ id: newId('mat'), elNumber: '', name: 'Ny vare', quantity: 1, unit: 'stk', ...(isStage && scope !== stageScope(FAELLES) ? { stageId: scope.slice(STAGE_SCOPE.length) } : {}) });
     });
 
   const supName = (id: string | null | undefined) => book.suppliers.find((s) => s.id === id)?.name ?? '';
@@ -228,8 +234,17 @@ export function MaterialsPage() {
                 Kun {s.name}
               </option>
             ))}
+            {(project.stages?.length ?? 0) > 0 && (
+              <optgroup label="Etaper">
+                {stageChoices(project).map((s) => (
+                  <option key={s.id} value={stageScope(s.id)}>
+                    Etape: {s.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
-          <button onClick={addLine} disabled={!!scope}>
+          <button onClick={addLine} disabled={!!scope && !isStage}>
             + Tilføj linje
           </button>
           <button onClick={exportCsv}>Eksportér CSV…</button>
@@ -241,7 +256,10 @@ export function MaterialsPage() {
         bruges i alle projekter. Vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. Knapperne
         LM / Solar / Dahl åbner varen hos grossisten (🔗 gemmer et direkte link). Priser fra prisbogen bruges automatisk (billigste grossist, kan låses), og du
         kan skrive priser ind i listen.
-        {scope ? ' Tavlemateriel og egne linjer vises kun for hele projektet.' : ''}
+        {scope && !isStage ? ' Tavlemateriel og egne linjer vises kun for hele projektet.' : ''}
+        {isStage
+          ? ' Etapen: symbolerne i etapens rum og deres kabler. En gruppes sikring hører til etapen, når alle gruppens symboler er i den; tavlens kasse, RCD\'er og hovedafbryder hører til Fælles. En linje, du tilføjer her, kommer i etapen.'
+          : ''}
       </p>
 
       <TotalsCard totals={totals} book={book} bySupplier={bySupplier} setBySupplier={setBySupplier} />
@@ -621,6 +639,7 @@ function FindItemDialog({ line, book, onClose }: { line: MaterialLine; book: Pri
 }
 
 function scopeName(p: Project, scope: string) {
+  if (scope.startsWith(STAGE_SCOPE)) return `etape: ${stageName(p, scope.slice(STAGE_SCOPE.length))}`;
   return scope ? p.sheets.find((s) => s.id === scope)?.name ?? '' : 'hele projektet';
 }
 

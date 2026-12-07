@@ -22,4 +22,5 @@ import { useCatalog } from './catalog/store';
 import { useKits } from './assembly/catalog';
 import { loadProjectIntoEditor } from './app/commands';
 import { cacheStats } from './calc/cache';
-(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, useKits, loadProjectIntoEditor, useWhatsNew, initWhatsNew, cacheStats };
+import { useSender } from './quote/sender';
+(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, useKits, useSender, loadProjectIntoEditor, useWhatsNew, initWhatsNew, cacheStats };

@@ -10,6 +10,7 @@ import { parseKits } from '../assembly/catalog';
 import { kitsIntoCatalog } from '../catalog/unify';
 import { parseSmart, type SmartState } from '../smart/catalog';
 import { DEFAULT_SUPPLIERS, parsePriceBook, type PriceBook, type SupplierId } from '../prices/pricebook';
+import { mergeSender, parseSender, type SenderInfo } from '../quote/sender';
 import type { DataName } from './io';
 
 export interface DataSet {
@@ -17,6 +18,8 @@ export interface DataSet {
   katalog: Catalog;
   tabelvaerdier: TableState;
   smarthome: SmartState;
+  /** Mine oplysninger (v0.28). */
+  oplysninger: SenderInfo;
 }
 
 export interface DataBundle {
@@ -49,6 +52,7 @@ export const PARSERS: { [K in DataName]: (text: string | null) => DataSet[K] } =
   katalog: parseCatalog,
   tabelvaerdier: parseTableState,
   smarthome: parseSmart,
+  oplysninger: parseSender,
 };
 
 /** Standardsæt fra v0.22 (tekst eller indhold) lagt ind i katalogdelen af et datasæt. Giver antal sæt. */
@@ -89,6 +93,7 @@ export function parseDataFile(text: string): Partial<DataSet> | null {
     return addOldKits(out, d) ? out : null;
   }
   if (d.format === 'stromlinje-smarthome') return part('smarthome', d);
+  if (d.format === 'stromlinje-oplysninger') return part('oplysninger', d);
   if (d.items && typeof d.items === 'object' && !Array.isArray(d.items) && Array.isArray(d.suppliers)) return part('prisbog', d);
   return null;
 }
@@ -246,6 +251,7 @@ export function mergeDataSets(cur: DataSet, inc: Partial<DataSet>): { result: Da
   if (inc.katalog) ({ result: result.katalog, stats: stats.katalog } = mergeCatalogs(cur.katalog, inc.katalog));
   if (inc.tabelvaerdier) ({ result: result.tabelvaerdier, stats: stats.tabelvaerdier } = mergeTables(cur.tabelvaerdier, inc.tabelvaerdier));
   if (inc.smarthome) ({ result: result.smarthome, stats: stats.smarthome } = mergeSmart(cur.smarthome, inc.smarthome));
+  if (inc.oplysninger) ({ result: result.oplysninger, stats: stats.oplysninger } = mergeSender(cur.oplysninger, inc.oplysninger));
   return { result, stats };
 }
 
@@ -274,6 +280,11 @@ export function describeData(name: DataName, set: Partial<DataSet>): string {
       const s = set.smarthome;
       if (!s) return '';
       return `${n(Object.keys(s.overrides).length, 'rettet produkt', 'rettede produkter')}, ${n(Object.keys(s.verified).length, 'verificeret', 'verificerede')}`;
+    }
+    case 'oplysninger': {
+      const o = set.oplysninger;
+      if (!o) return '';
+      return o.name.trim() ? `${o.name.trim()}${o.cvr.trim() ? ', CVR ' + o.cvr.trim() : ''}` : 'ikke udfyldt';
     }
   }
 }

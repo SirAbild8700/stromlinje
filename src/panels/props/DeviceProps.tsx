@@ -25,6 +25,7 @@ import { assemblyIssues, combine, comboMembers, repairCombos } from '../../assem
 import { LowVoltageDeviceSection } from '../LowVoltageSection';
 import { AutoHelp, HelpScope } from '../../help/HelpTip';
 import { updateItems, common, GroupSelect, worstLevel } from './shared';
+import { ItemStageField } from '../StagesSection';
 
 export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
   const ids = items.map((i) => i.id);
@@ -133,6 +134,7 @@ export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet })
               <GroupSelect value={common(items, (d) => d.groupId) ?? undefined} onChange={(g) => up((d) => void (d.groupId = g))} />
             </Field>
           )}
+          <ItemStageField sheet={sheet} kind="device" ids={items.map((d) => d.id)} />
           <Field label="Betegnelse" hint="Vises ved symbolet, fx 'S1' eller 'Køkken'">
             <TextInput value={common(items, (d) => d.label) ?? ''} onChange={(v) => up((d) => void (d.label = v))} />
           </Field>

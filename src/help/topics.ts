@@ -151,7 +151,19 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Mine data',
     keywords: 'backup eksport import flet mappe dokumenter gamle projekter kopi',
     text:
-      'Fil → Mine data: prisbog, katalog (med standardsæt), tabelværdier og smarthome-produkter ligger i én mappe (standard Dokumenter\\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder. Første gang et projekt fra en ældre udgave gemmes, lægges en kopi af den gamle fil i Backup\\Projekter (knappen "Gamle projekter").',
+      'Fil → Mine data: prisbog, katalog (med standardsæt), tabelværdier, smarthome-produkter og dine oplysninger til tilbud ligger i én mappe (standard Dokumenter\\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder. Første gang et projekt fra en ældre udgave gemmes, lægges en kopi af den gamle fil i Backup\\Projekter (knappen "Gamle projekter").',
+  },
+  {
+    id: 'etaper',
+    title: 'Etaper',
+    keywords: 'omgang etape køkken bad opdeling fælles',
+    text: 'Del projektet op i omgange under Egenskaber for projektet → Etaper (fx "1: Køkken", "2: Bad") og vælg rummene. Symbolerne i rummene følger med, og et kabel følger symbolet i den ende, der er længst fra tavlen. Tavlen og resten er "Fælles". Ret etapen for et rum, symbol eller kabel i Egenskaber. Materialelisten, budgettet og filteret kan vise én etape.',
+  },
+  {
+    id: 'tilbud',
+    title: 'Budget og tilbud',
+    keywords: 'budget tilbud pris avance kunde arbejdsløn moms afsender mine oplysninger',
+    text: 'Indkøb → Budget og tilbud viser materialernes indkøbspris pr. etape (ekskl. og inkl. moms). "Lav tilbud" laver et tilbud med kunde, valgte etaper, én avance i procent på materialerne og faste linjer (fx arbejdsløn og kørsel). Vælg om kunden ser hver linje, sum pr. kategori eller kun beløbet, og udskriv som PDF. Afsender, standardavance og tekster udfyldes under Fil → Mine data → Mine oplysninger.',
   },
   { id: 'udskrift', title: 'Udskrift', keywords: 'pdf print', text: 'Udskriv eller gem som PDF med Ctrl+P.' },
   {

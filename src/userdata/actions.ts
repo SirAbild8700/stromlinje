@@ -6,6 +6,7 @@ import { useTables } from '../calc/tables';
 import { useSmartProducts } from '../smart/catalog';
 import { flushPrices, usePrices } from '../prices/store';
 import { flushCatalog, useCatalog } from '../catalog/store';
+import { flushSender, useSender } from '../quote/sender';
 import { choose, alertDialog } from '../ui/dialogs';
 import { DATA_LABEL, DATA_NAMES, dataInfo, flushWrites, hasDataFolder, readData, type DataName } from './io';
 import { addOldKits, describeData, makeBundle, mergeDataSets, parseDataFile, PARSERS, statsText, type DataSet } from './merge';
@@ -29,6 +30,7 @@ export async function currentDataSet(): Promise<DataSet> {
     katalog: useCatalog.getState().catalog,
     tabelvaerdier: { values: t.values, verified: t.verified, changed: t.changed ?? {} },
     smarthome: { overrides: s.overrides, verified: s.verified, changed: s.changed },
+    oplysninger: useSender.getState().sender,
   };
 }
 
@@ -38,6 +40,7 @@ export async function applyDataSet(set: Partial<DataSet>) {
   if (set.katalog) useCatalog.getState().replace(set.katalog);
   if (set.tabelvaerdier) useTables.getState().replace(set.tabelvaerdier);
   if (set.smarthome) useSmartProducts.getState().replace(set.smarthome);
+  if (set.oplysninger) useSender.getState().replace(set.oplysninger);
   await flushAllData();
 }
 
@@ -45,6 +48,7 @@ export async function applyDataSet(set: Partial<DataSet>) {
 export async function flushAllData() {
   await flushPrices();
   await flushCatalog();
+  flushSender();
   await flushWrites();
 }
 
@@ -179,6 +183,7 @@ export async function changeDataFolder(dir: string | null): Promise<boolean> {
       useCatalog.setState({ catalog: there.katalog, loaded: true });
       useTables.setState({ ...there.tabelvaerdier });
       useSmartProducts.setState({ ...there.smarthome });
+      useSender.setState({ sender: there.oplysninger });
     } else {
       if (after.files.length) await backupNow('før flet');
       await applyDataSet(mergeDataSets(there, cur).result);
