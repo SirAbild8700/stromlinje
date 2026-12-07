@@ -1,5 +1,21 @@
 # Ændringer
 
+## 0.24.0 – fire hovedfaner, Egenskaber i faner og et panel, der kan trækkes og skjules
+
+- **Fire hovedfaner efter arbejdsgangen:** **Tegning** · **Tavle** · **Kontrol** · **Indkøb**. Under hver ligger underfaner:
+  - Tavle: **Gruppeskema** (den tidligere side Tavle), **Tavledesign** og **Strømveje**.
+  - Kontrol: **Regeltjek** (med tjeklisten). Indkøb: **Materialeliste** og **Varer** (Mine varer og Alle priser).
+  - En hovedfane åbner den underfane, du sidst var på.
+  - **Små tal ved fanerne:** antal fejl (rødt) eller advarsler (gult) i regeltjekket og antal materialelinjer uden pris. Tallene opdateres kort efter hver ændring.
+  - **Tabelværdier** er flyttet til **Fil**-menuen ved siden af Mine data. Tekster, der henviste til "Tabelværdier", siger nu "Fil → Tabelværdier".
+- **Egenskaber for symboler i faner:** **Generelt** (symbol, gruppe, højde, effekt, tag, inventar, noter), **Komponenter** (dele og rammer), **Ledere** (hvad afbryderen styrer, ledere og forbindelser), **Smarthome** (moduler) og **Vare** (vare fra kataloget, EL-nr. og produkt).
+  - Kun de faner, der giver mening for symbolet, vises. Den valgte fane huskes, når du klikker på det næste symbol.
+  - En rød eller gul prik på Komponenter eller Ledere viser, at der er en fejl eller advarsel at se på.
+  - "Vis" i regeltjekket åbner den fane, fundet handler om (fx Komponenter eller Ledere).
+- **Højre panel kan gøres bredere og skjules:** træk i panelets venstre kant (fra smal op til halvdelen af vinduet) – bredden huskes, og dobbeltklik på kanten giver standardbredden igen.
+  - **›** øverst i panelet eller **F4** skjuler panelet, så tegningen får hele bredden; **‹** eller F4 viser det igen. Også under Vis → "Vis højre panel".
+  - Når du vælger "Vis" i regeltjekket eller materialelisten, kommer panelet frem igen.
+
 ## 0.23.0 – ét varekatalog: Varer med Mine varer og Alle priser
 
 - **Én fane "Varer"** i stedet for Priser og Katalog. Øverst vælger du **Mine varer** (dit katalog) eller **Alle priser** (prisbogen). "Importér prisfil…" og **Grossister …** (søgelinks, advarsel om gamle priser og moms) er fælles for begge.

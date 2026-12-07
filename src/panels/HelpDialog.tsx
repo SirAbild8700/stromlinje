@@ -22,6 +22,7 @@ const KEYS: [string, string][] = [
   ['Shift (mens du tegner)', 'Vinkel i trin af 15° (fx 30°, 45°, 60°)'],
   ['Tast 3,6m<30 + Enter', 'Præcis længde og vinkel (0° = øst, 90° = nord). Kun vinkel: <30. Kun længde: 3,6m'],
   ['F8 / F9 / F3', 'Fri vinkel ↔ vandret/lodret / gitter-snap / objekt-snap'],
+  ['F4', 'Skjul/vis panelet til højre (egenskaber m.m.)'],
   ['R / Shift+R', 'Drej valgte 90° / −90°'],
   ['Piletaster (Shift)', 'Flyt valgte et gitterspring (10×)'],
   ['Delete', 'Slet valgte'],
@@ -53,6 +54,12 @@ export function HelpDialog() {
           <div>
             <h4>Kom i gang</h4>
             <ol>
+              <li>
+                Fanerne øverst følger arbejdsgangen: Tegning, Tavle (gruppeskema, tavledesign og strømveje), Kontrol (regeltjek) og Indkøb
+                (materialeliste og varer). Tallene ved fanerne viser fejl og advarsler i regeltjekket og linjer uden pris. Egenskaber for et symbol er
+                delt i faner – Generelt, Komponenter, Ledere, Smarthome og Vare – og en prik betyder fejl eller advarsel. Træk i panelets venstre kant
+                for at gøre det bredere (dobbeltklik: standardbredde), og skjul det med › eller F4, så tegningen får hele bredden.
+              </li>
               <li>Indlæs plantegningen (Fil → Indlæs plantegning) og angiv målestok, eller tegn væggene selv med W.</li>
               <li>
                 Har du målt rummene op indvendigt, så brug Rumplan (P): skriv hvert rums mål (fx 4,1 x 2,3) og hvilken side af det forrige rum, det
@@ -92,10 +99,10 @@ export function HelpDialog() {
               <li>
                 Grossister: knapperne LM / Solar / Dahl i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗
                 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres
-                under Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms.
+                under Indkøb → Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms.
               </li>
               <li>
-                Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring
+                Tavle → Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring
                 (bundter, kabelkanaler, bag skinnen, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre. Med 3D
                 ser du tavlen i dybden – gør komponenterne gennemsigtige for at se lederne bag DIN-skinnen.
               </li>
@@ -113,8 +120,8 @@ export function HelpDialog() {
                 bordhøjden, og regeltjekket tæller stikkene ved bordpladen.
               </li>
               <li>
-                Ledere og strøm: programmet forbinder lederne automatisk. Vælg et symbol og tryk "Forbind ledere…" for at se ind i dåsen og rette
-                forbindelserne. Under Strømveje ses skemaet; tryk "Sæt strøm på" (eller "Strøm" nederst på tegningen), og klik på afbryderne for at se
+                Ledere og strøm: programmet forbinder lederne automatisk. Vælg et symbol, og tryk "Forbind ledere…" under Egenskaber → Ledere for at se ind i
+                dåsen og rette forbindelserne. Under Tavle → Strømveje ses skemaet; tryk "Sæt strøm på" (eller "Strøm" nederst på tegningen), og klik på afbryderne for at se
                 lamperne lyse. Kortslutninger, jordfejl og løse eller forkerte ledere vises med det samme.
               </li>
               <li>
@@ -123,8 +130,8 @@ export function HelpDialog() {
                 eller skjult, også i 3D og ved udskrift, hvis du vil). "Find alle" i Egenskaber markerer alle af samme slags.
               </li>
               <li>
-                Varer: dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data ligger under Varer → Mine varer, og alle
-                priser under Varer → Alle priser. Det, du retter i materialelisten (navn, EL-nr., pris …), gemmes som vare og gælder alle projekter
+                Varer: dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data ligger under Indkøb → Varer → Mine varer, og
+                alle priser under Varer → Alle priser. Det, du retter i materialelisten (navn, EL-nr., pris …), gemmes som vare og gælder alle projekter
                 – vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. En vare kan være standard for sit symbol; er den et sæt
                 af dele, er den symbolets standardsæt ("Gem som standardsæt" under Komponenter). Når du retter en vare, følger symbolerne med; felter
                 rettet på det enkelte symbol bliver, som de er.
@@ -135,8 +142,8 @@ export function HelpDialog() {
                 fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder.
               </li>
               <li>Udskriv eller gem som PDF med Ctrl+P.</li>
-              <li>Under Tavle ser du gruppefortegnelsen med beregninger, under Materialeliste hvad der skal købes. Tjek tabelværdierne under Tabelværdier.</li>
-              <li>Under Regeltjek ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>
+              <li>Under Tavle → Gruppeskema ser du gruppefortegnelsen med beregninger, under Indkøb → Materialeliste hvad der skal købes. Tjek tabelværdierne under Fil → Tabelværdier.</li>
+              <li>Under Kontrol ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.</li>
             </ol>
           </div>
           <div>

@@ -221,7 +221,7 @@ const RULES: RuleDef[] = [
     title: 'Kabler i kanal og rør',
     ref: 'DS/HD 60364-5-52, 522.8 (kablerne må ikke beskadiges ved trækning); 523 og tabel B.52.17 (samlet førte kredse); producentens anvisning',
     about:
-      'Der skal være plads nok i kabelkanaler og rør, så kablerne kan trækkes uden at blive beskadiget og ikke bliver for varme. Ligger flere kredse i samme kanal, skal strømværdien korrigeres for samlet føring. Grænserne er vejledende og kan rettes under Tabelværdier → Føringsveje.',
+      'Der skal være plads nok i kabelkanaler og rør, så kablerne kan trækkes uden at blive beskadiget og ikke bliver for varme. Ligger flere kredse i samme kanal, skal strømværdien korrigeres for samlet føring. Grænserne er vejledende og kan rettes under Fil → Tabelværdier → Føringsveje.',
   },
   {
     id: 'fastening',
@@ -229,7 +229,7 @@ const RULES: RuleDef[] = [
     title: 'Understøtning og fastgørelse af kabler',
     ref: 'DS/HD 60364-5-52, 522.8.4, 522.8.5 og 522.8.12; BEK 1082 § 18, stk. 2',
     about:
-      'Kabler, der ikke er understøttet i hele længden, skal fastgøres med passende mellemrum, så de ikke beskadiges af egen vægt eller træk. Standarden angiver ingen talværdi – brug producentens anvisning (afstandene kan sættes under Tabelværdier).',
+      'Kabler, der ikke er understøttet i hele længden, skal fastgøres med passende mellemrum, så de ikke beskadiges af egen vægt eller træk. Standarden angiver ingen talværdi – brug producentens anvisning (afstandene kan sættes under Fil → Tabelværdier).',
   },
   {
     id: 'ground-cable',
@@ -299,7 +299,7 @@ const RULES: RuleDef[] = [
     area: 'Lavvolt (SELV/PELV)',
     title: 'Belastning af lavvolt-forsyningerne',
     ref: 'Forsyningens datablad',
-    about: 'Summen af enhedernes strømforbrug må ikke overstige forsyningens mærkestrøm. Der bør være reserve til opstart og senere udvidelser (grænsen for advarsel kan sættes under Tabelværdier).',
+    about: 'Summen af enhedernes strømforbrug må ikke overstige forsyningens mærkestrøm. Der bør være reserve til opstart og senere udvidelser (grænsen for advarsel kan sættes under Fil → Tabelværdier).',
   },
   {
     id: 'lv-voltage',
@@ -974,7 +974,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
           f.push({ level: 'fejl', items: item, message: `${name}: ${fmt(fx.verticalSpacingMm)} mm mellem fastgørelser lodret – højst ${fmt(maxV)} mm.` });
       }
     }
-    f.push({ level: 'info', items: [], message: `Grænserne (${fmt(maxH)} mm vandret, ${fmt(maxV)} mm lodret) er vejledende – ret dem under Tabelværdier til producentens anvisning.` });
+    f.push({ level: 'info', items: [], message: `Grænserne (${fmt(maxH)} mm vandret, ${fmt(maxV)} mm lodret) er vejledende – ret dem under Fil → Tabelværdier til producentens anvisning.` });
     if (!f.some((x) => x.level === 'fejl' || x.level === 'advarsel')) f.unshift({ level: 'ok', items: [], message: 'Alle kabler, der kræver det, har fastgørelse inden for grænserne.' });
     return f;
   });

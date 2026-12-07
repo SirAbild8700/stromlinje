@@ -19,7 +19,8 @@ import { DataPage } from './pages/DataPage';
 import { CircuitsPage } from './pages/CircuitsPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { WiringDialog } from './panels/WiringDialog';
-import { MenuBar } from './panels/MenuBar';
+import { MenuBar, SubNav } from './panels/MenuBar';
+import { installBadges } from './app/badges';
 import { RightPanel } from './panels/RightPanel';
 import { PlanRoomDialog } from './panels/PlanRoomDialog';
 import { StatusBar } from './panels/StatusBar';
@@ -53,6 +54,7 @@ export function App() {
     const off = installKeyboard();
     void usePrices.getState().load();
     installCatalogSync();
+    installBadges();
     void useCatalog
       .getState()
       .load()
@@ -127,6 +129,7 @@ export function App() {
   return (
     <div className="app">
       <MenuBar />
+      <SubNav />
       {section === 'tavle' && (
         <div className="main page-wrap">
           <BoardPage />

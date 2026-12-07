@@ -10,7 +10,7 @@ import type { BuildingSettings, ChecklistStatus, Project } from '../model/types'
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { printDocument } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
-import { useEditor } from '../store/editorStore';
+import { setRightHidden, useEditor } from '../store/editorStore';
 import { promptText } from '../ui/dialogs';
 import { LEVEL_LABEL, StatusBadge, UnverifiedBanner } from './common';
 
@@ -21,7 +21,7 @@ function upBuilding(fn: (b: Draft<BuildingSettings>) => void) {
   });
 }
 
-export function showFinding(f: Finding) {
+export function showFinding(f: Finding, ruleId?: string) {
   if (f.items.length === 0) return;
   const sheetId = f.items[0].sheetId;
   useEditor.getState().set({ section: 'tegning' });
@@ -29,7 +29,10 @@ export function showFinding(f: Finding) {
   // Vent til tegnefladen er vist og har fået sin størrelse.
   setTimeout(() => {
     useEditor.getState().setSelection(f.items.filter((i) => i.sheetId === sheetId).map((i) => i.ref));
-    useEditor.getState().set({ rightTab: 'egenskaber' });
+    // Åbn den fane i Egenskaber, som fundet handler om.
+    const propsTab = ruleId === 'assembly' ? 'komponenter' : ruleId === 'wiring' ? 'ledere' : ruleId?.startsWith('smart-') ? 'smart' : undefined;
+    useEditor.getState().set({ rightTab: 'egenskaber', ...(propsTab ? { propsTab } : {}) });
+    setRightHidden(false);
     zoomToSelection();
   }, 60);
 }
@@ -201,7 +204,7 @@ function RuleCard({ run, onlyProblems }: { run: RuleRun; onlyProblems: boolean }
                   <StatusBadge level={f.level} text={LEVEL_LABEL[f.level]} />
                   <span>{f.message}</span>
                   {f.items.length > 0 && (
-                    <button className="small" onClick={() => showFinding(f)}>
+                    <button className="small" onClick={() => showFinding(f, run.rule.id)}>
                       Vis
                     </button>
                   )}

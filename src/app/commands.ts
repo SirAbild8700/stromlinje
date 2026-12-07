@@ -19,7 +19,7 @@ import { parseProject, ProjectFileError, serializeProject } from '../io/projectF
 import { loadImage, makeUnderlay, pdfPageCount, renderPdfPage } from '../io/underlay';
 import { platform } from '../platform/platform';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
-import { useEditor } from '../store/editorStore';
+import { setRightHidden, useEditor } from '../store/editorStore';
 import { alertDialog, choose, confirmDialog, promptText } from '../ui/dialogs';
 import { cableTypeKey, EMPTY_FILTER, filterMatch, sheetsForRefs, type DrawingFilter } from '../filter/filter';
 import { usedItems } from '../catalog/catalog';
@@ -471,6 +471,7 @@ export async function deleteGroupCmd(groupId: string) {
 export function showOnDrawing(refs: { sheetId: string; kind: 'device' | 'cable'; id: string }[], patch: Partial<DrawingFilter>) {
   const cur = ed().filter;
   ed().set({ section: 'tegning', rightTab: 'egenskaber', filter: { ...EMPTY_FILTER, mode: cur.mode, in3d: cur.in3d, inPrint: cur.inPrint, ...patch } });
+  setRightHidden(false);
   const sheets = sheetsForRefs(ps().project, refs);
   const active = ed().activeSheetId;
   const target = active && sheets.includes(active) ? active : sheets[0];
@@ -496,6 +497,7 @@ export function selectFiltered() {
   if (!sheet || !m) return;
   ed().setSelection([...[...m.cables].map((id) => ({ kind: 'cable' as const, id })), ...[...m.devices].map((id) => ({ kind: 'device' as const, id }))]);
   ed().set({ rightTab: 'egenskaber' });
+  setRightHidden(false);
   zoomToSelection();
 }
 

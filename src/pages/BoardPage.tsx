@@ -493,7 +493,7 @@ function DcSuppliesCard({ project }: { project: Project }) {
       )}
       <p className="muted small">
         Spændingen regnes fra tavlen ud gennem forsyningens kabler (frem- og returleder). 230 V-side = største optagne effekt, som lægges til den
-        gruppe, der føder forsyningen. Detaljer står under Regeltjek → Lavvolt.
+        gruppe, der føder forsyningen. Detaljer står under Kontrol → Lavvolt.
       </p>
     </section>
   );

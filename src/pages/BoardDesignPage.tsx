@@ -540,7 +540,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
               {m}
             </p>
           ))}
-          <p className="muted small">Vejledende beregning (k · effektiv overflade). Tallene kan rettes under Tabelværdier.</p>
+          <p className="muted small">Vejledende beregning (k · effektiv overflade). Tallene kan rettes under Fil → Tabelværdier.</p>
         </section>
       </aside>
     </div>

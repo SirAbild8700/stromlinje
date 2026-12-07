@@ -22,7 +22,9 @@ import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
 import { createRoof } from './RoofSection';
-import { useEditor, type LayerId, type Section } from '../store/editorStore';
+import { setRightHidden, useEditor, type LayerId, type Section } from '../store/editorStore';
+import { AREAS, areaOf, goToArea, pageMatches, type AreaId } from '../app/navigation';
+import { useBadges } from '../app/badges';
 
 type Item = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean } | 'sep';
 
@@ -49,6 +51,7 @@ export function MenuBar() {
       colorByGroup: s.colorByGroup,
       showCableLabels: s.showCableLabels,
       showWallLengths: s.showWallLengths,
+      rightHidden: s.rightHidden,
       layers: s.layers,
       viewMode: s.viewMode,
       set: s.set,
@@ -97,6 +100,7 @@ export function MenuBar() {
       'sep',
       { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: () => ed.set({ showPrint: true }) },
       'sep',
+      { label: 'Tabelværdier (dimensionering)…', action: () => ed.set({ section: 'tabeller' }) },
       { label: 'Mine data (priser, katalog, backup)…', action: () => ed.set({ section: 'data' }) },
     ],
     Rediger: [
@@ -127,6 +131,7 @@ export function MenuBar() {
       { label: 'Farv efter gruppe', action: () => ed.set({ colorByGroup: !ed.colorByGroup }), checked: ed.colorByGroup },
       { label: 'Vis kabelbetegnelser', action: () => ed.set({ showCableLabels: !ed.showCableLabels }), checked: ed.showCableLabels },
       { label: 'Vis væglængder', action: () => ed.set({ showWallLengths: !ed.showWallLengths }), checked: ed.showWallLengths },
+      { label: 'Vis højre panel (egenskaber)', shortcut: 'F4', action: () => setRightHidden(!ed.rightHidden), checked: !ed.rightHidden },
       'sep',
       ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({
         label: LAYER_LABELS[id],
@@ -181,7 +186,7 @@ export function MenuBar() {
           )}
         </div>
       ))}
-      <SectionSwitch />
+      <AreaSwitch />
       <div className="doc-title">
         {name}
         {dirty ? ' •' : ''}
@@ -190,35 +195,81 @@ export function MenuBar() {
   );
 }
 
-const SECTIONS: { id: Section; label: string; also?: Section[] }[] = [
-  { id: 'tegning', label: 'Tegning' },
-  { id: 'tavle', label: 'Tavle' },
-  { id: 'tavledesign', label: 'Tavledesign' },
-  { id: 'stroemveje', label: 'Strømveje' },
-  { id: 'materialer', label: 'Materialeliste' },
-  { id: 'katalog', label: 'Varer', also: ['priser'] },
-  { id: 'regler', label: 'Regeltjek' },
-  { id: 'tabeller', label: 'Tabelværdier' },
-];
-
-function SectionSwitch() {
-  const section = useEditor((s) => s.section);
+function Badge({ n, kind, title }: { n: number; kind: 'fejl' | 'advarsel' | 'info'; title: string }) {
+  if (!n) return null;
   return (
-    <nav className="section-switch" aria-label="Sider">
-      {SECTIONS.map((s) => {
-        const on = section === s.id || !!s.also?.includes(section);
+    <span className={'nav-badge ' + kind} title={title}>
+      {n > 99 ? '99+' : n}
+    </span>
+  );
+}
+
+/** Tal ved en fane/underfane. */
+function NavBadge({ id }: { id: AreaId | Section }) {
+  const b = useBadges();
+  if (id === 'kontrol' || id === 'regler')
+    return b.ruleErrors ? (
+      <Badge n={b.ruleErrors} kind="fejl" title={`${b.ruleErrors} fejl i regeltjekket${b.ruleWarnings ? ` og ${b.ruleWarnings} advarsler` : ''}`} />
+    ) : (
+      <Badge n={b.ruleWarnings} kind="advarsel" title={`${b.ruleWarnings} advarsler i regeltjekket`} />
+    );
+  if (id === 'indkoeb' || id === 'materialer')
+    return <Badge n={b.missingPrices} kind="info" title={`${b.missingPrices} af ${b.materialLines} linjer i materialelisten mangler pris`} />;
+  return null;
+}
+
+/** Hovedfanerne: Tegning, Tavle, Kontrol og Indkøb (efter arbejdsgangen). */
+function AreaSwitch() {
+  const section = useEditor((s) => s.section);
+  const cur = areaOf(section).id;
+  return (
+    <nav className="section-switch" aria-label="Områder">
+      {AREAS.filter((a) => !a.hidden).map((a) => (
+        <button
+          key={a.id}
+          className={cur === a.id ? 'on' : ''}
+          aria-current={cur === a.id ? 'page' : undefined}
+          onClick={() => goToArea(a.id)}
+          title={a.title}
+          data-area={a.id}
+        >
+          {a.label}
+          <NavBadge id={a.id} />
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Underfanerne i det aktuelle område (vises kun, når området har flere sider). */
+export function SubNav() {
+  const section = useEditor((s) => s.section);
+  const area = areaOf(section);
+  if (area.pages.length < 2) return null;
+  return (
+    <nav className="sub-nav" aria-label={area.label} data-testid="sub-nav">
+      <span className="sub-nav-title">{area.label}</span>
+      {area.pages.map((p) => {
+        const on = pageMatches(p, section);
         return (
           <button
-            key={s.id}
+            key={p.id}
             className={on ? 'on' : ''}
             aria-current={on ? 'page' : undefined}
-            onClick={() => !on && useEditor.getState().set({ section: s.id })}
-            data-section={s.id}
+            onClick={() => !on && useEditor.getState().set({ section: p.id })}
+            title={p.title}
+            data-section={p.id}
           >
-            {s.label}
+            {p.label}
+            <NavBadge id={p.id} />
           </button>
         );
       })}
+      {area.hidden && (
+        <button className="sub-nav-back" onClick={() => useEditor.getState().set({ section: 'tegning' })}>
+          ← Tilbage til tegningen
+        </button>
+      )}
     </nav>
   );
 }

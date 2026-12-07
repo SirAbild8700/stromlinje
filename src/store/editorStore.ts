@@ -28,6 +28,8 @@ export interface Viewport {
 export type LayerId = 'underlay' | 'grid' | 'rooms' | 'zones' | 'walls' | 'furniture' | 'roof' | 'cables' | 'devices' | 'texts' | 'dimensions';
 
 export type RightPanelTab = 'egenskaber' | 'rumplan' | 'grupper' | 'projekt';
+/** Faner i Egenskaber for symboler (v0.24). Den valgte fane huskes fra symbol til symbol. */
+export type PropsTab = 'generelt' | 'komponenter' | 'ledere' | 'smart' | 'vare';
 
 export type ViewMode = '2d' | 'split' | '3d';
 
@@ -85,6 +87,11 @@ interface EditorState {
   /** Vis væggenes længde på tegningen. */
   showWallLengths: boolean;
   rightTab: RightPanelTab;
+  propsTab: PropsTab;
+  /** Højre panels bredde i px (træk i venstre kant; huskes). */
+  rightWidth: number;
+  /** Højre panel skjult, så tegningen får hele bredden (F4). */
+  rightHidden: boolean;
   cursorWorld: Point | null;
   statusMessage: string | null;
   showHelp: boolean;
@@ -127,6 +134,28 @@ interface EditorState {
   toggleLayer: (id: LayerId) => void;
 }
 
+/** Standardbredde for højre panel (dobbeltklik på kanten nulstiller). */
+export const RIGHT_PANEL_WIDTH = 320;
+const PANEL_KEY = 'stromlinje.panel.v1';
+
+/** Panelets bredde og skjult/vist huskes i browserlageret (kun en bekvemmelighed – virker også uden). */
+const panelPrefs: { width?: number; hidden?: boolean } = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PANEL_KEY) ?? '{}');
+    return { width: typeof v.width === 'number' && v.width > 0 ? v.width : undefined, hidden: v.hidden === true };
+  } catch {
+    return {};
+  }
+})();
+
+export function savePanelPrefs(width: number, hidden: boolean) {
+  try {
+    localStorage.setItem(PANEL_KEY, JSON.stringify({ width: Math.round(width), hidden }));
+  } catch {
+    /* ikke vigtigt */
+  }
+}
+
 export const useEditor = create<EditorState>((set, get) => ({
   activeSheetId: null,
   tool: 'select',
@@ -167,6 +196,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   showCableLabels: false,
   showWallLengths: false,
   rightTab: 'egenskaber',
+  propsTab: 'generelt',
+  rightWidth: panelPrefs.width ?? RIGHT_PANEL_WIDTH,
+  rightHidden: panelPrefs.hidden ?? false,
   cursorWorld: null,
   statusMessage: null,
   showHelp: false,
@@ -217,3 +249,10 @@ export const useEditor = create<EditorState>((set, get) => ({
 }));
 
 export const isSelected = (sel: ItemRef[], kind: ItemKind, id: string) => sel.some((r) => r.kind === kind && r.id === id);
+
+/** Vis/skjul højre panel (F4, knappen i panelet, og når noget skal rettes under Egenskaber). */
+export function setRightHidden(hidden: boolean) {
+  const ed = useEditor.getState();
+  if (ed.rightHidden !== hidden) ed.set({ rightHidden: hidden });
+  savePanelPrefs(ed.rightWidth, hidden);
+}

@@ -1,7 +1,7 @@
 import { getController, zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { TOOL_KEYS } from '../panels/Toolbar';
 import { useProject } from '../store/projectStore';
-import { useEditor } from '../store/editorStore';
+import { setRightHidden, useEditor } from '../store/editorStore';
 import { isDialogOpen } from '../ui/dialogs';
 import { isPlanDialogOpen } from '../plan/actions';
 import {
@@ -63,6 +63,12 @@ export function installKeyboard(): () => void {
     if (e.key === 'F1') {
       e.preventDefault();
       ed.set({ showHelp: true });
+      return;
+    }
+    // F4: skjul/vis højre panel (også når markøren står i et felt). Alt+F4 lukker vinduet og røres ikke.
+    if (e.key === 'F4' && !ctrl && !e.altKey && ed.section === 'tegning') {
+      e.preventDefault();
+      setRightHidden(!ed.rightHidden);
       return;
     }
     if (isTyping(e)) return;
