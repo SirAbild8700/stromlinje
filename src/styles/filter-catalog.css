@@ -1,0 +1,378 @@
+/* Filter, varekatalog, rumplanens sider, Mine data og Varer (fra styles.css, delt op i v0.27) */
+/* Filter på tegningen (v0.17) */
+.views {
+  position: relative;
+}
+.toggle.filter-on {
+  background: #e8f6ee;
+  color: #1f7a45;
+  border-color: #8fd1aa;
+}
+.filter-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  background: #e8f6ee;
+  border-bottom: 1px solid #b6e0c6;
+  font-size: 13px;
+}
+.filter-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2e9a4b;
+  flex-shrink: 0;
+}
+.filter-text {
+  flex: 1;
+  min-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  width: min(560px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, 0.18);
+  padding: 10px 12px;
+}
+.filter-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.filter-panel-head h4 {
+  margin: 0;
+}
+.filter-panel p {
+  margin: 0;
+}
+.filter-search {
+  width: 100%;
+}
+.filter-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  overflow: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+.filter-cols > :last-child {
+  grid-column: 1 / -1;
+}
+.filter-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.filter-list h5 {
+  margin: 2px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.filter-cat {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.filter-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 1px 0;
+}
+.filter-opt .swatch {
+  margin-top: 0;
+  width: 11px;
+  height: 11px;
+}
+.filter-opt-label {
+  flex: 1;
+  min-width: 0;
+}
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.filter-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mat-show {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .filter-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.symbol-head .find-all {
+  margin-left: auto;
+  font-weight: 400;
+}
+.symbol-head .find-all,
+.mat-show {
+  white-space: nowrap;
+}
+button.link.basis-link {
+  color: inherit;
+  text-align: left;
+  font-size: inherit;
+}
+button.link.basis-link:hover {
+  color: var(--accent);
+}
+
+/* Varekatalog (v0.18) */
+.cat-star {
+  min-width: 26px;
+  color: #b08900;
+}
+.cat-star.on {
+  background: #fff6d6;
+  border-color: #ecd27a;
+}
+.catalog-page {
+  max-width: 1500px;
+}
+.catalog-page .row-gap,
+.catalog-editor .row-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.catalog-page .grow {
+  flex: 1;
+  min-width: 0;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.4fr);
+  gap: 14px;
+  align-items: start;
+}
+.catalog-list {
+  gap: 8px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+}
+.catalog-empty {
+  padding: 10px 2px;
+}
+.catalog-group h4 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.catalog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.catalog-row:hover {
+  background: var(--panel-2);
+}
+.catalog-row.sel {
+  background: var(--accent-soft);
+  border-color: #b7cbf3;
+}
+.catalog-row .fav {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  font-size: 16px;
+  color: #b9a35a;
+  cursor: pointer;
+}
+.catalog-row .fav.on {
+  color: #d9a300;
+}
+.catalog-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.catalog-name {
+  font-weight: 600;
+  font-size: 13.5px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.catalog-name .badge {
+  font-size: 10.5px;
+  padding: 0 6px;
+  background: #fff6d6;
+  color: #7a5b00;
+}
+.catalog-name .badge.muted {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.catalog-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.catalog-editor h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.catalog-sub {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.catalog-sub h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.catalog-sub p {
+  margin: 0;
+}
+.catalog-props,
+.catalog-quotes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+.catalog-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.catalog-parts th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 2px 3px;
+}
+.catalog-parts td {
+  padding: 2px 3px;
+}
+.catalog-parts input,
+.catalog-parts select {
+  width: 100%;
+  min-width: 0;
+}
+.catalog-keys {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.catalog-keys button {
+  margin-left: 8px;
+}
+.palette-mine .palette-cat-title {
+  color: #8a6a00;
+}
+@media (max-width: 1000px) {
+  .catalog-layout {
+    grid-template-columns: 1fr;
+  }
+  .catalog-list {
+    position: static;
+    max-height: none;
+  }
+  .catalog-props,
+  .catalog-quotes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Rumplan: sidernes vægge (v0.21) */
+.plan-sides-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.plan-sides-table td {
+  padding: 2px 4px;
+}
+.plan-sides-table select,
+.plan-sides-table input {
+  width: 100%;
+}
+
+/* Mine data (v0.22) */
+.ok-banner {
+  background: #eef8f0;
+  border-color: #b9dfc2;
+}
+.data-path {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  background: #f6f7f9;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 4px 0 8px;
+  word-break: break-all;
+}
+.data-page .card .btn-row {
+  flex-wrap: wrap;
+}
+.restore-box {
+  display: grid;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.restore-box label.check {
+  justify-content: flex-start;
+}
+.restore-box input[type='checkbox'] {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+
+/* v0.23: menu pr. materialelinje og Varer-siden */
+.grid-table select.line-menu {
+  width: 46px;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.items-intro select {
+  flex: none;
+  width: auto;
+  align-self: flex-start;
+}

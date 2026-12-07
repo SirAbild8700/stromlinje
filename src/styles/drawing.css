@@ -1,0 +1,207 @@
+/* Smarthome, rumplan og lavvolt (fra styles.css, delt op i v0.27) */
+/* Smarthome */
+.smart-module {
+  border: 1px solid #b9e0da;
+  background: #f3fbf9;
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.smart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #0b6e63;
+}
+.smart-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 2px 6px;
+  align-items: start;
+}
+.smart-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-top: 3px;
+}
+.smart-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.smart-chips select {
+  padding: 1px 4px;
+  font-size: 12px;
+}
+.smart-load {
+  grid-column: 2;
+  color: var(--muted);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #dff3ef;
+  color: #0b6e63;
+  border-radius: 999px;
+  padding: 1px 4px 1px 8px;
+  font-size: 12px;
+}
+.chip.input {
+  background: #efe5f8;
+  color: #5b2d87;
+}
+.chip button {
+  border: none;
+  background: transparent;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: inherit;
+}
+.smart-controlled {
+  margin: 0;
+  color: #0b6e63;
+}
+.smart-groups {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Rumplan */
+.plan-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+.plan-fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 10px 10px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan-fieldset legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.modal-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12.5px;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.plan-table th {
+  text-align: left;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 2px 4px;
+}
+.plan-table td {
+  padding: 4px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.plan-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.plan-table tr.clickable {
+  cursor: pointer;
+}
+.plan-table tr.clickable:hover td {
+  background: var(--accent-soft);
+}
+.plan-table tr.warn td {
+  background: #fdecea;
+}
+.plan-result {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+.plan-warnings {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plan-warnings li.fejl {
+  color: #b42318;
+}
+.plan-warnings li.advarsel {
+  color: #9a5b00;
+}
+.plan-warnings li.info {
+  color: var(--muted);
+}
+.plan-steps {
+  padding-left: 18px;
+  margin: 0;
+  line-height: 1.5;
+}
+.plan-panel .ok {
+  color: #127a3a;
+  margin: 0;
+}
+.note {
+  margin: 0;
+  font-size: 12.5px;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  line-height: 1.4;
+}
+
+/* Lavvolt */
+.dc-section {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.group-name small.bad {
+  color: #b42318;
+}
+.row-end {
+  display: flex;
+  justify-content: flex-end;
+}
+.lv-result {
+  margin: 0;
+  font-size: 12.5px;
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+}
+.lv-result.bad {
+  background: #fdecea;
+  color: #b42318;
+}
+.lv-sensors ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  font-size: 12.5px;
+}
+.lv-sensors li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  border-top: 1px solid var(--line);
+}

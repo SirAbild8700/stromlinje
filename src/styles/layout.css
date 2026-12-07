@@ -1,0 +1,340 @@
+/* Menu, hovedlayout, værktøjslinje, lærred og statuslinje (fra styles.css, delt op i v0.27) */
+/* Menu */
+.menubar {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 0 8px;
+  gap: 2px;
+  flex-shrink: 0;
+  user-select: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  margin-right: 14px;
+  letter-spacing: 0.2px;
+}
+.menu {
+  position: relative;
+}
+.menu-title {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+}
+.menu-title.open {
+  background: #e9edf3;
+}
+.menu-items {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  min-width: 280px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  padding: 4px;
+}
+.menu-items button {
+  display: flex;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 8px;
+  gap: 6px;
+  border-radius: 5px;
+}
+.menu-items button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.check-mark {
+  width: 14px;
+  color: var(--accent);
+}
+.menu-label {
+  flex: 1;
+}
+.shortcut {
+  color: var(--muted);
+  font-size: 12px;
+}
+.menu-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 6px;
+}
+.doc-title {
+  margin-left: auto;
+  color: var(--muted);
+  padding-right: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hovedlayout */
+.main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.left-panel {
+  width: 236px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  min-height: 0;
+}
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.right-panel {
+  width: 320px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Værktøjer */
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 2px 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 10.5px;
+  color: #3a404a;
+}
+.tool-btn:hover {
+  background: #eef1f5;
+}
+.tool-btn.active {
+  background: var(--accent-soft);
+  border-color: #b7cbf3;
+  color: var(--accent);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.palette-head {
+  padding: 6px;
+}
+.palette-head input {
+  width: 100%;
+}
+.palette-list {
+  overflow-y: auto;
+  padding: 0 4px 8px;
+  flex: 1;
+}
+.palette-cat-title {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 8px 4px 3px;
+  text-align: left;
+}
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  padding: 2px 6px;
+  font-size: 12.5px;
+}
+.palette-item.active {
+  background: var(--accent-soft);
+  border-color: #b7cbf3;
+}
+
+.tool-options {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 38px;
+  padding: 0 12px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* Værktøjets valg brydes over på en ekstra linje, når der ikke er plads; 2D/3D-knapperne er altid synlige. */
+.tool-options-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+}
+.tool-options-main .opt-hint {
+  flex: 1 1 180px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seg {
+  display: inline-flex;
+}
+.seg button {
+  border-radius: 0;
+  padding: 3px 10px;
+}
+.seg button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.seg button:last-child {
+  border-radius: 0 5px 5px 0;
+  border-left: none;
+}
+.seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b7cbf3;
+}
+.opt-hint {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lærred */
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.canvas {
+  display: block;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+.canvas-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+/* Statuslinje */
+.statusbar {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  border-right: 1px solid var(--line);
+  max-width: 45%;
+  overflow-x: auto;
+}
+.sheet-tab {
+  border: none;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.sheet-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.sheet-tab.add {
+  font-weight: 700;
+  padding: 0 12px;
+}
+.status-msg {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: #3a404a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.status-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+.toggle {
+  padding: 1px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.toggle.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b7cbf3;
+}
+.coords {
+  width: 170px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.zoom {
+  width: 70px;
+  text-align: right;
+  color: var(--muted);
+}

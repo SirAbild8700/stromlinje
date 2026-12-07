@@ -1,0 +1,367 @@
+/* Komponenter, belastning, føringsveje, inventar, forbindelser og strømveje (fra styles.css, delt op i v0.27) */
+/* Komponenter (indsats, ramme, underlag) */
+.asm-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+}
+.asm-issues {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+.asm-issues .fejl {
+  color: var(--danger);
+}
+.asm-issues .advarsel {
+  color: var(--warn);
+}
+.asm-parts {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+.asm-parts td {
+  vertical-align: top;
+  padding: 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.asm-parts td > input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.asm-role {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  padding-top: 8px !important;
+}
+.asm-row2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.asm-row2 > input {
+  width: 96px;
+}
+.asm-row2 select {
+  max-width: 140px;
+}
+.asm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+/* Belastning og fasefordeling */
+.phase-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.phase-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 190px;
+  align-items: center;
+  gap: 10px;
+}
+.phase-name {
+  font-weight: 600;
+}
+.phase-track {
+  position: relative;
+  height: 18px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.phase-max {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(45deg, #dbe6f8, #dbe6f8 5px, #eef3fc 5px, #eef3fc 10px);
+}
+.phase-typ {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #3f7ad8;
+}
+.phase-typ.over {
+  background: #d9822b;
+}
+.phase-fuse {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--danger);
+}
+.phase-val {
+  font-variant-numeric: tabular-nums;
+}
+.phase-suggest button {
+  margin-left: 6px;
+}
+.view3d-group {
+  display: inline-flex;
+  gap: 4px;
+  padding-left: 6px;
+  margin-left: 2px;
+  border-left: 1px solid var(--line);
+}
+
+/* Fastgørelse og føringsveje ved kablet */
+.route-count {
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+}
+.route-count.warn {
+  border-color: #f0c48a;
+  background: #fff6ea;
+}
+
+/* Inventar */
+.furn-modules {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+.furn-modules td {
+  padding: 2px 3px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.furn-modules select {
+  max-width: 130px;
+}
+.furn-modules .nowrap {
+  white-space: nowrap;
+}
+.suggest-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suggest-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.suggest-list .muted {
+  padding-left: 22px;
+}
+
+/* Forbindelser og strømveje */
+.wiring-modal {
+  width: min(1100px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+.wiring-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.wiring-head h3 {
+  margin: 0;
+}
+.wiring-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 1fr);
+  gap: 14px;
+  overflow: auto;
+  min-height: 0;
+}
+.wiring-cable {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  background: var(--panel-2);
+}
+.wiring-cable-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.wiring-cores {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wiring-cores td {
+  padding: 3px 4px;
+  vertical-align: middle;
+}
+.wiring-cores tr.spare {
+  opacity: 0.55;
+}
+.wiring-cores select {
+  max-width: 200px;
+}
+.wiring-cables {
+  min-width: 0;
+  overflow-x: auto;
+}
+.wiring-cores select.loose {
+  border-color: #e11d1d;
+  background: #fff1f1;
+}
+.core-name {
+  font-size: 13px;
+  min-width: 110px;
+}
+.core-swatch,
+.core-dot {
+  display: inline-block;
+  position: relative;
+  width: 26px;
+  height: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  vertical-align: middle;
+}
+.core-dot {
+  width: 12px;
+  margin-right: 3px;
+}
+.core-swatch.gg,
+.core-dot.gg {
+  background: repeating-linear-gradient(45deg, #5aa02c, #5aa02c 4px, #e6c619 4px, #e6c619 8px) !important;
+}
+.core-swatch.live,
+.core-dot.live {
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.45);
+}
+.core-mark {
+  position: absolute;
+  left: 9px;
+  top: -1px;
+  width: 7px;
+  height: 12px;
+}
+.wiring-box {
+  border: 2px solid #c8ced7;
+  border-radius: 10px;
+  padding: 8px;
+  background: #fbfbfa;
+  align-self: start;
+}
+.wiring-box-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.wiring-term {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  margin-bottom: 4px;
+  background: #fff;
+  font-size: 13px;
+}
+.wiring-term.junction {
+  background: #f1f5f9;
+}
+.wiring-term.bridge {
+  background: #fff7e6;
+}
+.wiring-term.live {
+  border-color: #ff3b30;
+  box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.2);
+}
+.term-label {
+  min-width: 110px;
+}
+.term-wires {
+  flex: 1;
+}
+.circuits-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 14px;
+  align-items: start;
+}
+.circuits-diagram {
+  overflow: auto;
+  max-height: calc(100vh - 220px);
+}
+.circuit-title {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #1b1d21;
+}
+.circuit-row {
+  font-size: 11.5px;
+  fill: #4b5563;
+}
+.circuit-row.live {
+  fill: #c62828;
+  font-weight: 600;
+}
+.circuit-sw {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #1b1d21;
+  pointer-events: none;
+}
+.issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.issue-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-left: 3px solid var(--line);
+  padding-left: 8px;
+}
+.issue-list li.fejl {
+  border-color: var(--danger);
+}
+.issue-list li.advarsel {
+  border-color: var(--warn);
+}
+.issue-list li.info {
+  border-color: var(--accent);
+  color: var(--muted);
+}
+.toggle.sim-on {
+  background: #fff3c4;
+  color: #8a5a00;
+  border-color: #f0c64a;
+}
+.asm-row-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
