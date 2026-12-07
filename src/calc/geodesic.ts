@@ -72,7 +72,71 @@ function closestOnPolygon(p: Point, poly: Point[]): Point {
   return best;
 }
 
+/**
+ * Væggene regnes en anelse tykkere (mm), så der ikke kan "smutte" vand igennem, hvor to vægge støder op til hinanden
+ * (fx en brusevæg, der ender på bagvæggens flade), langs selve vægfladen eller gennem en lille spalte mellem dem.
+ */
+export const WALL_PAD = 5;
+
+/** Polygon forskudt d udad (negativ: indad; geringsforskydning; meget spidse hjørner begrænses). */
+export function growPolygon(poly: Point[], d: number): Point[] {
+  const pts = poly.filter((p, i) => {
+    const q = poly[(i + poly.length - 1) % poly.length];
+    return Math.hypot(p.x - q.x, p.y - q.y) > 1e-6;
+  });
+  if (pts.length < 3) return poly;
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  if (Math.abs(area) < 1e-6) return poly;
+  const sgn = area > 0 ? 1 : -1;
+  const normal = (a: Point, b: Point): Point => {
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    return { x: (sgn * (b.y - a.y)) / l, y: (-sgn * (b.x - a.x)) / l };
+  };
+  return pts.map((v, i) => {
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const next = pts[(i + 1) % pts.length];
+    const n1 = normal(prev, v);
+    const n2 = normal(v, next);
+    const m = { x: n1.x + n2.x, y: n1.y + n2.y };
+    const dot = 1 + n1.x * n2.x + n1.y * n2.y;
+    const ml = Math.hypot(m.x, m.y);
+    if (dot < 1e-6 || ml < 1e-9) return v;
+    const t = Math.sign(d) * Math.min(Math.abs(d) / dot, (4 * Math.abs(d)) / ml);
+    return { x: v.x + m.x * t, y: v.y + m.y * t };
+  });
+}
+
 const cache = new Map<string, Rings>();
+
+/** Polygonet trukket d ind – eller null, hvis det er for lille til det. */
+function shrunk(poly: Point[], d: number): Point[] | null {
+  const signed = (q: Point[]) => q.reduce((a, p, i) => a + p.x * q[(i + 1) % q.length].y - q[(i + 1) % q.length].x * p.y, 0);
+  const s0 = signed(poly);
+  const r = growPolygon(poly, -d);
+  const s1 = signed(r);
+  if (r === poly || Math.sign(s1) !== Math.sign(s0) || Math.abs(s1) < Math.abs(s0) * 0.25) return null;
+  return r;
+}
+
+/** Et punkt inde i en væg flyttes lige ud af den (nærmeste flade). */
+function pushOut(p: Point, obstacles: Point[][]): Point {
+  let q = p;
+  for (let k = 0; k < 4; k++) {
+    const o = obstacles.find((x) => x.length >= 3 && pointInPolygon(q, x));
+    if (!o) return q;
+    const c = closestOnPolygon(q, o);
+    const dx = c.x - q.x;
+    const dy = c.y - q.y;
+    const l = Math.hypot(dx, dy) || 1;
+    q = { x: c.x + (dx / l) * 1, y: c.y + (dy / l) * 1 };
+  }
+  return q;
+}
 
 export function geodesicRegion(input: GeodesicInput): Rings {
   const key = JSON.stringify(input);
@@ -84,9 +148,13 @@ export function geodesicRegion(input: GeodesicInput): Rings {
   return res;
 }
 
-function compute({ source, radius: R, obstacles, clip, cell = 20 }: GeodesicInput): Rings {
+function compute({ source, radius: R, obstacles: walls, clip, cell = 20 }: GeodesicInput): Rings {
+  const obstacles = walls.map((o) => growPolygon(o, WALL_PAD));
   const poly = Array.isArray(source) ? source : null;
-  const srcPts = poly ?? [source as Point];
+  const srcPts = poly ?? [pushOut(source as Point, obstacles)];
+  // Et bassin ligger tit helt op ad væggen: mål fra en kontur lidt inde i det, så snoren kan følge vægfladen.
+  const inset = WALL_PAD + 1;
+  const core = poly ? shrunk(poly, inset) : null;
   let x0 = Math.min(...srcPts.map((p) => p.x)) - R;
   let y0 = Math.min(...srcPts.map((p) => p.y)) - R;
   let x1 = Math.max(...srcPts.map((p) => p.x)) + R;
@@ -129,10 +197,12 @@ function compute({ source, radius: R, obstacles, clip, cell = 20 }: GeodesicInpu
   const direct = (p: Point): number => {
     if (!poly) return visible(srcPts[0], p) ? Math.hypot(p.x - srcPts[0].x, p.y - srcPts[0].y) : Infinity;
     if (pointInPolygon(p, poly)) return 0;
-    const c = closestOnPolygon(p, poly);
-    if (visible(c, p)) return Math.hypot(p.x - c.x, p.y - c.y);
+    const ring = core ?? poly;
+    const less = core ? inset : 0;
+    const c = closestOnPolygon(p, ring);
+    if (visible(c, p)) return Math.max(0, Math.hypot(p.x - c.x, p.y - c.y) - less);
     let best = Infinity;
-    for (const v of poly) if (visible(v, p)) best = Math.min(best, Math.hypot(p.x - v.x, p.y - v.y));
+    for (const v of ring) if (visible(v, p)) best = Math.min(best, Math.max(0, Math.hypot(p.x - v.x, p.y - v.y) - less));
     return best;
   };
   // Afstand til væggenes hjørner (Dijkstra over synlighed)

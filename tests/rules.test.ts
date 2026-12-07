@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applicableChecklist } from '../src/calc/checklist';
 import { ipWater, runRules } from '../src/calc/rules';
 import { defaultTables } from '../src/calc/tables';
+import { inRings } from '../src/calc/geodesic';
 import { bathZones, clipConvex, offsetConvex, zoneAt } from '../src/calc/zones';
 import { newCable, newGroup, newProject } from '../src/model/defaults';
 import { polygonArea } from '../src/model/geometry';
@@ -97,6 +98,56 @@ describe('zoner afgrænset af vægge (snorreglen)', () => {
     const z2 = bathZones(p, s, T);
     expect(zoneAt(z2, { x: 1380, y: 1150 }, 1500)?.zone).toBe(1);
     expect(zoneAt(z2, { x: 1900, y: 1300 }, 1500)).toBeNull();
+  });
+
+  /** Toilet 2200 × 2230 med en brusevæg fra bagvæggens flade; giver antal prøvepunkter i område 1 på den tørre side. */
+  function dryLeak(o: { gap: number; thick: number; reverse: boolean; dx: number; dy: number }) {
+    const p = base();
+    const s = p.sheets[0];
+    const P = (x: number, y: number) => ({ x: x + o.dx, y: y + o.dy });
+    const W = (id: string, a: { x: number; y: number }, b: { x: number; y: number }, t = 100) => s.walls.push({ id, a, b, thicknessMm: t, kind: 'letvæg' });
+    W('n', P(-50, -50), P(2250, -50));
+    W('e', P(2250, -50), P(2250, 2280));
+    W('s', P(2250, 2280), P(-50, 2280));
+    W('w', P(-50, 2280), P(-50, -50));
+    const ends = [P(900, o.gap), P(900, o.gap + 1200)];
+    W('bv', o.reverse ? ends[1] : ends[0], o.reverse ? ends[0] : ends[1], o.thick);
+    s.rooms.push(room('wc', 'Toilet', 'vådrum', [P(0, 0), P(2200, 0), P(2200, 2230), P(0, 2230)]));
+    // Bruser på bagvæggen lige til venstre for brusevæggen (rotation 180: ind mod væggen = −y)
+    s.devices.push(dev('sh', 'bruser', o.dx + 700, o.dy + 150, undefined, {}, 180));
+    const z = bathZones(p, s, T);
+    expect(zoneAt(z, P(500, 400), 1500)?.zone).toBe(1);
+    let n = 0;
+    for (let x = 900 + o.thick / 2 + 5; x < 2200; x += 10) for (let y = 1; y < 1150; y += 7) if (inRings(P(x, y), z[0].zone1)) n++;
+    return n;
+  }
+
+  it('vandet siver ikke gennem samlingen mellem brusevæg og bagvæg – heller ikke ved en lille spalte', () => {
+    for (const gap of [0, 0.01, 3])
+      for (const thick of [100, 12])
+        for (const reverse of [false, true]) for (const [dx, dy] of [[0, 0], [3.7, 11.3]]) expect(dryLeak({ gap, thick, reverse, dx, dy }), `spalte ${gap}, tykkelse ${thick}`).toBe(0);
+  });
+
+  it('område 2 ved et brusebassin op ad brusevæggen går rundt om væggens ende, ikke igennem den', () => {
+    const p = base();
+    const s = p.sheets[0];
+    const W = (id: string, ax: number, ay: number, bx: number, by: number, t = 100) =>
+      s.walls.push({ id, a: { x: ax, y: ay }, b: { x: bx, y: by }, thicknessMm: t, kind: 'letvæg' });
+    W('n', -50, -50, 2250, -50);
+    W('e', 2250, -50, 2250, 2280);
+    W('s', 2250, 2280, -50, 2280);
+    W('w', -50, 2280, -50, -50);
+    W('bv', 900, 0, 900, 1200);
+    s.rooms.push(room('wc', 'Toilet', 'vådrum', rect(0, 0, 2200, 2230)), room('bb', 'Brusebassin', 'brusebassin', rect(0, 0, 850, 900)));
+    const z = bathZones(p, s, T);
+    expect(zoneAt(z, { x: 400, y: 400 }, 1500)?.zone).toBe(1);
+    expect(zoneAt(z, { x: 400, y: 1400 }, 1500)?.zone).toBe(2);
+    // Bag væggen tæt på bagvæggen: skjult
+    expect(zoneAt(z, { x: 1000, y: 100 }, 1500)).toBeNull();
+    expect(zoneAt(z, { x: 1000, y: 700 }, 1500)).toBeNull();
+    // Rundt om enden (≈ 0,3 + 0,1 + 0,1 m fra bassinet): område 2; længere væk: intet
+    expect(zoneAt(z, { x: 1000, y: 1100 }, 1500)?.zone).toBe(2);
+    expect(zoneAt(z, { x: 1250, y: 1250 }, 1500)).toBeNull();
   });
 });
 

@@ -171,8 +171,10 @@ export function bathZones(project: Project, sheet: Sheet, T: Tables): BathZone[]
     if (usedShowers.has(sh.id)) continue;
     const m = deviceMountPoint(sh, s);
     const room = containingBathroom(sheet, { x: sh.x, y: sh.y });
-    // Udtaget sidder på vægfladen; regn fra et punkt lige ude i rummet.
-    const src = { x: m.x + (sh.x - m.x) * 0.04, y: m.y + (sh.y - m.y) * 0.04 };
+    // Udtaget sidder på vægfladen; regn fra et punkt 2 cm ude i rummet (væggene regnes lidt tykkere, se WALL_PAD).
+    const out = Math.hypot(sh.x - m.x, sh.y - m.y);
+    const k = out > 0 ? Math.min(1, 20 / out) : 0;
+    const src = { x: m.x + (sh.x - m.x) * k, y: m.y + (sh.y - m.y) * k };
     zones.push({
       id: 'z-' + sh.id,
       sheetId: sheet.id,

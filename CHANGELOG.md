@@ -1,5 +1,11 @@
 # Ændringer
 
+## 0.29.1 – badezoner bag en brusevæg
+
+- **Badezonerne siver ikke længere gennem en brusevæg.** Hvor brusevæggen mødte bagvæggen (eller stod med en lille spalte op til den), kunne zonen smutte igennem lige langs bagvæggens flade og lave en tynd stribe på den tørre side. I 3D så det ud som en våd væg i hele højden bag brusevæggen. Væggene regnes nu tætte i samlingerne, så området bag brusevæggen er tørt – zonen går kun rundt om væggens frie ende, som snoren ville.
+- **Område 2 ved et brusebassin, der står helt op ad en væg,** går nu rundt om væggens ende, som det skal. Før stoppede det ved væggen.
+- Zonerne slutter nu ved vægfladen i stedet for at gå et par centimeter ind i væggen.
+
 ## 0.29.0 – måleskema, gruppefortegnelse, brugervejledning og samlet PDF-mappe
 
 - **Måleskema** (ny underfane under Kontrol): slutkontrollen med eftersyn og afprøvning – ét skema pr. etape (uden etaper ét for hele projektet).
