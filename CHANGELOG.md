@@ -1,5 +1,21 @@
 # Ændringer
 
+## 0.29.0 – måleskema, gruppefortegnelse, brugervejledning og samlet PDF-mappe
+
+- **Måleskema** (ny underfane under Kontrol): slutkontrollen med eftersyn og afprøvning – ét skema pr. etape (uden etaper ét for hele projektet).
+  - Programmet udfylder grupperne med værn, kurve, tværsnit og fejlstrømsafbryder, og hvad der kræves: kortslutningsstrømmen, der får værnet til at koble ud straks, den største tilladte spændingsfald og den forventede gennemgangsmodstand ud fra kablerne.
+  - Du taster de målte værdier (gennemgang, isolation, kortslutningsstrøm eller Zs, spændingsfald, polaritet, funktion, RCD-udløsetider, jordelektrode …). De markeres **OK**, **advarsel** eller **fejl**, og listen under skemaet siger hvorfor (fx "Gr. 1, isolation: 0,5 MΩ < 1 MΩ").
+  - Eftersynet har punkterne fra DS/HD 60364-6, skrevet med egne ord og med henvisning. Programmet foreslår **"Ikke aktuelt"**, hvor tegningen viser, at noget ikke findes (fx ingen overspændingsbeskyttelse, ingen 3-faset forsyning, intet lavvolt), og "Ja"/"Nej" ud fra målingerne. "Brug forslag" udfylder dem på én gang.
+  - Skemaet viser status: **Godkendt**, **Fejl** eller **Ikke færdig** (med hvad der mangler).
+  - Udskriv udfyldt, eller **tomt til papir** – grupperne og de krævede værdier står der stadig.
+  - Grænseværdierne står i den nye tabel **"Måleskema: grænseværdier"** under Tabelværdier (ikke verificeret, til du har tjekket dem).
+- **Gruppefortegnelse** (ny underfane under Tavle):
+  - **Liste til tavlelågen** (A4) med gruppe, sikring, fejlstrømsafbryder, fase og hvad gruppen forsyner. Teksten er det, programmet kan se på tegningen – fx "Køkken (4 stik, 2 lamper), Bad (1 lampe)" – og du kan skrive din egen pr. gruppe.
+  - **Strimler til DIN-skinnerne** i virkelig størrelse (17,5 mm pr. modul) – én pr. skinne med navnet over hver sikring, RCD og forsyning. Vælg A4 eller A3, strimlens højde og om gruppens farve skal med. Lange skinner deles ved en grænse mellem to komponenter. Strimlerne følger tavledesignet; uden design placeres komponenterne automatisk.
+  - Den gamle udskrift under Gruppeskema hedder nu "Gruppeskema og dimensionering".
+- **Dokumentation** (ny underfane under Kontrol):
+  - **Brugervejledning til huset** til dem, der bor der – lavet ud fra tegningen: grupperne og hvad de forsyner (også rum for rum), fejlstrømsafbryderne (hvor de sidder, hvilke grupper, hvordan de afprøves, og hvad man gør, når de slår fra), smarthome-moduler og lavvolt, og hvor tavlen, hovedafbryderen og elmåleren sidder. Du skriver kun det, programmet ikke kan vide (indledning, placeringer, kontakt og egne tekster), og ser vejledningen ved siden af.
+  - **Samlet PDF-mappe:** vælg delene – forside med indholdsfortegnelse, brugervejledning, tegningerne, gruppeskema, gruppefortegnelse, strimler, tavledesign, måleskemaer, regeltjek og materialeliste – og få én PDF med sidetal. Hver del får sit eget papir (fx tegningerne i A3 på tværs og skemaerne i A4).
 ## 0.28.0 – etaper, budget og tilbud
 
 - **Etaper:** del projektet op i omgange, fx "1: Køkken" og "2: Bad". Under Egenskaber for projektet → **Etaper** laver du en etape og vælger rummene (de rum, du har markeret, kommer med med det samme).

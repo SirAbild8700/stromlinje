@@ -259,7 +259,7 @@ export function worstPath(project: Project, groupId: string): PathResult | null 
   return { lengthM: fallback.len, lOverS: fallback.ls, lOverSPe: fallback.lsPe, conductor: fallback.conductor, connected: false };
 }
 
-function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
+export function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
   const p = g.protection;
   if (p.type === 'MCB' || p.type === 'RCBO') {
     const t = T.get('ia-mcb');

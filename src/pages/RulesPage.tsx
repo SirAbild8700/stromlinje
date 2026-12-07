@@ -6,12 +6,12 @@ import type { CheckLevel } from '../calc/dimension';
 import { DEFAULT_BUILDING, RULE_AREAS, type Finding, type RuleRun } from '../calc/rules';
 import { currentTables, unverifiedTables, useTables } from '../calc/tables';
 import { rulesFor } from '../calc/derived';
-import { useCatalog } from '../catalog/store';
+import { currentCatalog, useCatalog } from '../catalog/store';
 import { useKits } from '../assembly/catalog';
 import { useSmartProducts } from '../smart/catalog';
 import type { BuildingSettings, ChecklistStatus, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
-import { printDocument } from '../print/PrintDialog';
+import { printDocument, type DocSpec } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { setRightHidden, useEditor } from '../store/editorStore';
 import { promptText } from '../ui/dialogs';
@@ -73,13 +73,7 @@ export function RulesPage() {
   const checklist = applicableChecklist(project);
   const done = checklist.filter((i) => project.checklist?.[i.id]?.status).length;
 
-  const print = () =>
-    printDocument({
-      name: `${project.name} – regeltjek`,
-      paper: 'A4',
-      landscape: false,
-      render: () => <RulesPrint project={project} runs={runs} />,
-    });
+  const print = () => printDocument(rulesDoc(project, runs));
 
   return (
     <div className="page">
@@ -297,6 +291,11 @@ function Checklist({ project }: { project: Project }) {
       })}
     </>
   );
+}
+
+/** Regeltjekket til udskrift (også i PDF-mappen). */
+export function rulesDoc(project: Project, runs = rulesFor(project, currentTables(), currentCatalog())): DocSpec {
+  return { name: `${project.name} – regeltjek`, paper: 'A4', landscape: false, render: () => <RulesPrint project={project} runs={runs} /> };
 }
 
 function RulesPrint({ project, runs }: { project: Project; runs: RuleRun[] }) {

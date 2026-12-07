@@ -8,7 +8,8 @@ import { newId } from '../model/ids';
 import type { Group, Project, RcdUnit, SupplySettings } from '../model/types';
 import { Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { GroupEditor, protectionLabel } from '../panels/GroupsPanel';
-import { printDocument } from '../print/PrintDialog';
+import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { groupCalcs } from '../calc/cache';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { confirmDialog } from '../ui/dialogs';
@@ -17,7 +18,7 @@ import { SingleLine } from './SingleLine';
 import { useDcCalcs, useGroupCalcs } from './useCalc';
 import { DcSupplyEditor } from '../panels/DcSupplies';
 import { newDcSupply } from '../model/defaults';
-import { LV, tablesFrom, useTables } from '../calc/tables';
+import { LV, currentTables, tablesFrom, useTables } from '../calc/tables';
 import type { CheckLevel } from '../calc/dimension';
 import { getSymbol } from '../symbols/library';
 import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
@@ -43,13 +44,7 @@ export function BoardPage() {
     setOpen(g.id);
   };
 
-  const print = () =>
-    printDocument({
-      name: `${project.name} – gruppefortegnelse`,
-      paper: 'A4',
-      landscape: true,
-      render: () => <BoardPrint project={project} calcs={calcs} />,
-    });
+  const print = () => printDocument(groupsDoc(project, calcs));
 
   return (
     <div className="page">
@@ -341,12 +336,17 @@ function RcdUnits({ project }: { project: Project }) {
   );
 }
 
-/** Udskriftsversion af gruppefortegnelsen. */
+/** Gruppeskemaet med dimensionering til udskrift (også i PDF-mappen). */
+export function groupsDoc(project: Project, calcs = groupCalcs(project, currentTables())): DocSpec {
+  return { name: `${project.name} – gruppeskema`, paper: 'A4', landscape: true, render: () => <BoardPrint project={project} calcs={calcs} /> };
+}
+
+/** Udskriftsversion af gruppeskemaet. */
 function BoardPrint({ project, calcs }: { project: Project; calcs: Map<string, GroupCalc> }) {
   const s = project.settings.supply;
   return (
     <div>
-      <h1 className="doc-title">Gruppefortegnelse – {project.name}</h1>
+      <h1 className="doc-title">Gruppeskema og dimensionering – {project.name}</h1>
       <p className="doc-sub">
         Forsyning {s.system}, U₀ {s.voltageV} V{s.zeOhm !== undefined ? `, Ze ${fmt(s.zeOhm, 2)} Ω` : ''}
         {s.mainFuseA ? `, stikledning ${s.mainFuseA} A` : ''} · {new Date().toLocaleDateString('da-DK')}

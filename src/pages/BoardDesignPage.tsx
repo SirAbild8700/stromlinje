@@ -8,9 +8,9 @@ import { boardHeat, boardSpace } from '../board/heat';
 import { boardGeom, dragCorner, routeAll, terminalPos } from '../board/layout';
 import { tablesFrom, useTables } from '../calc/tables';
 import { newId } from '../model/ids';
-import type { BoardDesign, BoardItem, BoardTerminal, BoardWireKind, BoardWireStyle, Point } from '../model/types';
+import type { BoardDesign, BoardItem, BoardTerminal, BoardWireKind, BoardWireStyle, Point, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
-import { printDocument } from '../print/PrintDialog';
+import { printDocument, type DocSpec } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
 import { StatusBadge } from './common';
@@ -309,13 +309,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
     });
   };
 
-  const print = () =>
-    printDocument({
-      name: `${project.name} – ${board.name}`,
-      paper: 'A4',
-      landscape: true,
-      render: () => <BoardPrint board={board} />,
-    });
+  const print = () => printDocument(boardDesignDoc(project, board));
 
   return (
     <div className="board-designer" data-testid="board-designer">
@@ -750,6 +744,11 @@ function SelectionProps({ board, sel, heatItem, route, onDelete }: { board: Boar
 }
 
 /** Tavletegning til udskrift. */
+/** Tavledesignet til udskrift (også i PDF-mappen). */
+export function boardDesignDoc(project: Project, board: BoardDesign): DocSpec {
+  return { name: `${project.name} – ${board.name}`, paper: 'A4', landscape: true, render: () => <BoardPrint board={board} /> };
+}
+
 function BoardPrint({ board }: { board: BoardDesign }) {
   const project = useProject.getState().project;
   const state = useTables.getState();

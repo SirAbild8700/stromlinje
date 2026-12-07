@@ -13,6 +13,9 @@ import { parseProjectFile, serializeProject } from './io/projectFile';
 import { BoardPage } from './pages/BoardPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { QuotePage } from './pages/QuotePage';
+import { VerifyPage } from './pages/VerifyPage';
+import { DirectoryPage } from './pages/DirectoryPage';
+import { DocumentsPage } from './pages/DocumentsPage';
 import { BoardDesignPage } from './pages/BoardDesignPage';
 import { RulesPage } from './pages/RulesPage';
 import { TablesPage } from './pages/TablesPage';
@@ -149,6 +152,13 @@ export function App() {
           </HelpScope>
         </div>
       )}
+      {section === 'fortegnelse' && (
+        <div className="main page-wrap">
+          <HelpScope place="tavle">
+            <DirectoryPage />
+          </HelpScope>
+        </div>
+      )}
       {section === 'materialer' && (
         <div className="main page-wrap">
           <MaterialsPage />
@@ -164,6 +174,20 @@ export function App() {
       {(section === 'priser' || section === 'katalog') && (
         <div className="main page-wrap">
           <ItemsPage />
+        </div>
+      )}
+      {section === 'dokumentation' && (
+        <div className="main page-wrap">
+          <HelpScope place="dokumentation">
+            <DocumentsPage />
+          </HelpScope>
+        </div>
+      )}
+      {section === 'maaleskema' && (
+        <div className="main page-wrap">
+          <HelpScope place="maaleskema">
+            <VerifyPage />
+          </HelpScope>
         </div>
       )}
       {section === 'regler' && (

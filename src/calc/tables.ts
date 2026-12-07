@@ -406,7 +406,33 @@ const FURNITURE_PARAMS: NumTable = {
 };
 export const RI = { overWorktop: 0, socketEvery: 1, keepAway: 2, belowWallCab: 3 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS];
+/** Måleskema (v0.29): grænser til kontrol af de målte værdier ved slutkontrol. */
+const VERIFY_PARAMS: NumTable = {
+  id: 'maaleskema',
+  title: 'Måleskema: grænseværdier',
+  source:
+    'DS/HD 60364-6, tabel 6.1 (isolation), 6.4.3.7 og anneks D (fejlsløjfe) samt anneks A (ledermodstand ved 30 °C); DS/HD 60364-4-41, 411.5.3 (RA × IΔn ≤ UL) og 415.1. Udløsetiderne er de sædvanlige for almindelige RCD\'er (produktstandarden).',
+  checked: `${DS183}, DS/HD 60364-6, tabel 6.1, anneks A og D`,
+  description:
+    'Bruges til at markere målingerne i måleskemaet OK, advarsel eller fejl. Udløsetiden ved 1 × IΔn sammenlignes også med tiden for gruppeafbrydelse i parametrene (TN 0,4 s, TT 0,2 s) – den mindste gælder. Krævet Ik er Ia for værnet; margenen for varme ledere giver kun en advarsel.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Isolationsmodstand, mindst (230/400 V-kredse, prøvespænding 500 V) (MΩ)',
+    'RCD: udløsetid ved 1 × IΔn, højst (ms)',
+    'RCD: udløsetid ved 5 × IΔn, højst (ms)',
+    'Største berøringsspænding UL til RA × IΔn (V)',
+    'Margen på målt Ik for varme ledere (gange Ia)',
+    'Ledermodstand kobber ved 30 °C (Ω·mm²/m)',
+    'Ledermodstand aluminium ved 30 °C (Ω·mm²/m)',
+    'Gennemgang: advarsel, når målt er over beregnet gange',
+    'Gennemgang: tillæg for måleledninger og klemmer (Ω)',
+  ],
+  cols: ['Værdi'],
+  values: [[1], [300], [40], [50], [1.5], [0.01886], [0.0294], [2], [0.1]],
+};
+export const MS = { insMin: 0, rcdT1: 1, rcdT5: 2, ul: 3, ikMargin: 4, rhoCu30: 5, rhoAl30: 6, rpeFactor: 7, rpeOffset: 8 } as const;
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS, VERIFY_PARAMS];
 
 export const PARAM = {
   rhoCuVd: 0,

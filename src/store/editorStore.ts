@@ -57,7 +57,21 @@ export type PropsTab = 'generelt' | 'komponenter' | 'ledere' | 'smart' | 'vare';
 export type ViewMode = '2d' | 'split' | '3d';
 
 /** Programmets hovedsider. */
-export type Section = 'tegning' | 'tavle' | 'tavledesign' | 'stroemveje' | 'materialer' | 'priser' | 'katalog' | 'tilbud' | 'regler' | 'tabeller' | 'data';
+export type Section =
+  | 'tegning'
+  | 'tavle'
+  | 'tavledesign'
+  | 'stroemveje'
+  | 'fortegnelse'
+  | 'materialer'
+  | 'priser'
+  | 'katalog'
+  | 'tilbud'
+  | 'regler'
+  | 'maaleskema'
+  | 'dokumentation'
+  | 'tabeller'
+  | 'data';
 
 export interface View3DOptions {
   /** Gennemsigtige vægge, så kabler i væggene kan ses. */

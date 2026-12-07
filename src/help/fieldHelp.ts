@@ -27,7 +27,9 @@ export type HelpPlace =
   | 'regler'
   | 'smart'
   | 'oplysninger'
-  | 'tilbud';
+  | 'tilbud'
+  | 'maaleskema'
+  | 'dokumentation';
 
 /** Stedets navn i søgningen. */
 export const PLACE_LABEL: Record<HelpPlace, string> = {
@@ -51,6 +53,8 @@ export const PLACE_LABEL: Record<HelpPlace, string> = {
   smart: 'Smarthome',
   oplysninger: 'Mine oplysninger',
   tilbud: 'Tilbud',
+  maaleskema: 'Måleskema',
+  dokumentation: 'Dokumentation',
 };
 
 const IZ = 'Strømværdien Iz er det, kablet må belastes med uden at blive for varmt.';
@@ -294,6 +298,31 @@ export const FIELD_HELP: Record<string, string> = {
   'oplysninger:Avance': 'Avance i procent, som nye tilbud starter med. Den kan rettes i hvert tilbud.',
   'oplysninger:Gyldighed': 'Antal dage, nye tilbud gælder. Kan rettes i hvert tilbud.',
   'oplysninger:Næste tilbudsnr.': 'Nummeret, det næste tilbud får. Tælles op, hver gang du laver et tilbud.',
+  // Måleskema (v0.29)
+  'maaleskema:Dato': 'Dagen for slutkontrollen. Står på skemaet.',
+  'maaleskema:Installationens adresse': 'Hentes fra kunden i tilbuddet, hvis der er et. Står øverst på skemaet.',
+  'maaleskema:Sags- eller ordrenr.': 'Dit eget nummer på opgaven, hvis du har et.',
+  'maaleskema:Installationen udført af': 'Den, der har udført arbejdet. Hentes fra Mine oplysninger, når skemaet laves.',
+  'maaleskema:Slutkontrol udført af': 'Den, der har lavet eftersyn og målinger og skriver under på skemaet.',
+  'maaleskema:Instrument': 'Måleinstrumentets mærke og type (gerne serienummer), så målingerne kan gentages. Kopieres fra et andet måleskema i projektet.',
+  'maaleskema:Overgangsmodstand jordelektrode (RA)':
+    'Målt modstand fra jordelektroden til jord. Programmet regner den største tilladte ud fra berøringsspændingen UL og den største fejlstrømsafbryder (RA × IΔn ≤ UL).',
+  'maaleskema:Isolation, hele installationen':
+    'Isolationsmodstand målt med 500 V mellem de spændingsførende ledere og jord. Grænsen står i tabellen "Måleskema: grænseværdier" under Tabelværdier.',
+  'maaleskema:Ik ved tavlen': 'Kortslutningsstrømmen målt i tavlen. Noteres på skemaet.',
+  'maaleskema:Hovedudligning': 'Gennemgang i hovedudligningen: vand-, varme- og gasrør m.m. er forbundet til hovedjordklemmen.',
+  'maaleskema:Fasefølge': 'Kun ved 3-faset forsyning: fasefølgen er tjekket, fx til motorer og 3-fasede stik.',
+  // Gruppefortegnelse (v0.29)
+  'tavle:Papir': 'A4 eller A3 på langs. Er en skinne længere end papiret, deles strimlen ved en grænse mellem to komponenter.',
+  'tavle:Strimlens højde': 'Højden på strimlen i mm. Mål pladsen over komponenterne i din tavle. Under 9 mm vises kun navnet.',
+  'tavle:Tavle': 'Tavledesignet, strimlerne laves ud fra.',
+  'tavle:Gruppens farve som streg': 'En tynd streg i gruppens farve øverst i hver celle – samme farver som på tegningen.',
+  // Brugervejledning (v0.29)
+  'dokumentation:Indledning': 'Står øverst i vejledningen, fx hvornår installationen er lavet, og hvad der er nyt.',
+  'dokumentation:Tavlen sidder': 'Hvor tavlen sidder. Tomt = rummet, tavlesymbolet står i på tegningen.',
+  'dokumentation:Hovedafbryder': 'Hvor hovedafbryderen sidder. Tomt = fra tavledesignet, når der er en hovedafbryder i det.',
+  'dokumentation:Elmåler': 'Hvor elmåleren sidder. Tomt = rummet, hvor symbolet "Elmåler" står.',
+  'dokumentation:Kontakt ved fejl': 'Hvem beboerne skal kontakte ved fejl. Tomt = navn og telefon fra Mine oplysninger.',
   'oplysninger:Betingelser': 'Standardbetingelser nederst i nye tilbud, én pr. linje. Kan rettes i hvert tilbud.',
   'oplysninger:Indledning': 'Tekst øverst i nye tilbud. Kan rettes i hvert tilbud.',
 

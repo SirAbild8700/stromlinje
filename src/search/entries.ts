@@ -23,6 +23,15 @@ import { SYMBOLS, getSymbol } from '../symbols/library';
 import type { SearchEntry } from './match';
 import { inGroup } from '../assembly/units';
 
+/** Ekstra søgeord for sider. */
+const PAGE_KEYWORDS: Record<string, string> = {
+  regler: 'tjekliste kontrol bek 1082',
+  tavle: 'tavleskema dimensionering',
+  fortegnelse: 'gruppefortegnelse tavlelåge strimler din-skinne mærkning',
+  maaleskema: 'verifikation slutkontrol afprøvning eftersyn målinger isolation rcd',
+  dokumentation: 'brugervejledning pdf-mappe aflevering forside indholdsfortegnelse',
+};
+
 const ed = () => useEditor.getState();
 const toDrawing = () => ed().section !== 'tegning' && ed().set({ section: 'tegning' });
 const clean = (s: string) => s.replace(/…/g, '').trim();
@@ -76,7 +85,7 @@ function pageEntries(): SearchEntry[] {
         kind: 'side',
         label: p.label,
         detail: a.hidden ? 'Fil' : a.label === p.label ? 'Fane' : `${a.label} → ${p.label}`,
-        keywords: `${a.label} ${p.title ?? ''} ${p.id === 'regler' ? 'tjekliste kontrol bek 1082' : ''} ${p.id === 'tavle' ? 'gruppefortegnelse tavleskema dimensionering' : ''}`,
+        keywords: `${a.label} ${p.title ?? ''} ${PAGE_KEYWORDS[p.id] ?? ''}`,
         help: p.title,
         run: () => ed().set({ section: p.id }),
       });

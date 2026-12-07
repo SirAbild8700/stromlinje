@@ -230,3 +230,504 @@
   margin: 0 0 1.5mm;
   color: #333;
 }
+
+/* Måleskema (v0.29) */
+.verify-scopes {
+  margin: 4px 0 12px;
+  flex-wrap: wrap;
+}
+.verify-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.verify-status button {
+  margin-left: auto;
+}
+.verify-status.vs-godkendt {
+  background: #e8f5e9;
+  border-color: #a5d6a7;
+  color: #1b5e20;
+}
+.verify-status.vs-fejl {
+  background: #fdecea;
+  border-color: #f2b8b5;
+  color: #8e1c1c;
+}
+.verify-status.vs-ikke-færdig {
+  background: var(--panel-2);
+  border-color: var(--line);
+}
+.verify-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 16px;
+}
+.verify-section h4 {
+  margin: 12px 0 4px;
+}
+.verify-items td {
+  vertical-align: top;
+}
+.verify-items .vi-letter {
+  width: 18px;
+  color: var(--muted);
+}
+.verify-items .vi-answer {
+  width: 1%;
+  white-space: nowrap;
+}
+.verify-items tr.vi-nej td {
+  background: #fdecea;
+}
+.vi-suggest {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.answer-seg button,
+.okfail-seg button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.answer-seg button.ans-nej.on,
+.okfail-seg button.fail {
+  background: #fdecea;
+  color: var(--danger);
+  border-color: #f2b8b5;
+}
+.answer-seg button.ans-ja.on {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-color: #a5d6a7;
+}
+.verify-table td {
+  vertical-align: top;
+}
+.verify-table .text-input,
+.verify-table textarea,
+.verify-table input:not([type]) {
+  min-width: 90px;
+}
+td.vm-ok input,
+.vm-field.vm-ok input {
+  background: #edf7ee;
+  border-color: #a5d6a7;
+}
+td.vm-advarsel input,
+.vm-field.vm-advarsel input {
+  background: #fff4e0;
+  border-color: #f0c27a;
+}
+td.vm-fejl input,
+.vm-field.vm-fejl input {
+  background: #fdecea;
+  border-color: #e57373;
+}
+td.vm-fejl .okfail-seg {
+  outline: 2px solid #e57373;
+  border-radius: 5px;
+}
+.vm-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vm-field .vm-text {
+  color: var(--muted);
+}
+.vm-field.vm-fejl .vm-text {
+  color: var(--danger);
+}
+.vm-field.vm-advarsel .vm-text {
+  color: var(--warn);
+}
+.verify-marks {
+  margin-top: 8px;
+}
+.verify-actions {
+  margin-top: 10px;
+}
+
+/* Måleskema på papir */
+.print-doc .verify-doc {
+  font-size: 8.5pt;
+}
+.print-doc .vp-info {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 3mm;
+}
+.print-doc .vp-info th,
+.print-doc .vp-info td {
+  border: 0.3mm solid #999;
+  padding: 1.6mm 2mm;
+  text-align: left;
+  vertical-align: top;
+}
+.print-doc .vp-info th {
+  width: 20%;
+  font-weight: 600;
+  background: #f2f2f2;
+}
+.print-doc .vp-info td {
+  width: 30%;
+  height: 5mm;
+}
+.print-doc .vp-section h2 {
+  margin: 4mm 0 1.5mm;
+}
+.print-doc .vp-items td,
+.print-doc .vp-items th {
+  padding: 1mm 1.4mm;
+}
+.print-doc .vp-ref {
+  color: #666;
+  font-size: 7pt;
+}
+.print-doc .vp-c {
+  text-align: center;
+  width: 9%;
+  white-space: nowrap;
+}
+.print-doc .vp-items .vp-c {
+  font-size: 11pt;
+}
+.print-doc .vp-r {
+  text-align: right;
+  white-space: nowrap;
+}
+.print-doc .vp-req {
+  color: #666;
+  font-size: 7.5pt;
+}
+.print-doc .vp-measure td {
+  height: 5mm;
+}
+.print-doc .vp-break {
+  break-before: page;
+}
+.print-doc .vp-advarsel {
+  background: #fff1d6;
+}
+.print-doc .vp-fejl {
+  background: #fbd9d6;
+  font-weight: 700;
+}
+.print-doc .vp-notes {
+  min-height: 18mm;
+  border: 0.3mm solid #999;
+  padding: 2mm;
+  white-space: pre-line;
+}
+.print-doc .vp-end {
+  break-inside: avoid;
+}
+.print-doc .vp-sign {
+  display: flex;
+  gap: 12mm;
+  margin-top: 12mm;
+}
+.print-doc .vp-sign > div {
+  flex: 0 0 80mm;
+  font-size: 8pt;
+  color: #444;
+}
+.print-doc .vp-line {
+  border-bottom: 0.3mm solid #000;
+  height: 8mm;
+  margin-bottom: 1mm;
+}
+.print-doc .vp-items th.vp-c {
+  font-size: 8pt;
+}
+.print-doc .vp-measure td:first-child,
+.print-doc .vp-measure td:nth-child(2) {
+  white-space: nowrap;
+}
+
+/* Gruppefortegnelse og strimler (v0.29) */
+.dir-edit .dir-text {
+  width: 45%;
+}
+.dir-edit .dir-text input {
+  width: 100%;
+}
+.dir-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: flex-end;
+}
+.strips-preview {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  margin-top: 8px;
+}
+.strips {
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.strips-head {
+  font-size: 8pt;
+  color: #444;
+  margin-bottom: 4mm;
+}
+.strip-block {
+  margin-bottom: 5mm;
+  break-inside: avoid;
+}
+.strip-label {
+  font-size: 7pt;
+  color: #555;
+  margin-bottom: 1mm;
+}
+.strip {
+  display: flex;
+  box-sizing: content-box;
+  border: 0.25mm solid #000;
+  background: #fff;
+}
+.strip-cell {
+  box-sizing: border-box;
+  border-right: 0.2mm solid #000;
+  border-top: 0 solid transparent;
+  padding: 0.6mm 0.5mm;
+  overflow: hidden;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.1;
+  flex: none;
+}
+.strip-cell:last-child {
+  border-right: none;
+}
+.strip-cell.empty {
+  background: repeating-linear-gradient(135deg, #fff 0 1.2mm, #f1f1f1 1.2mm 1.6mm);
+}
+.strip-title {
+  font-size: 6.5pt;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.strip-sub {
+  font-size: 5pt;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+  hyphens: auto;
+}
+.print-doc .dir-doc {
+  font-size: 9.5pt;
+}
+.print-doc .dir-table td {
+  padding: 2mm 1.6mm;
+}
+.print-doc .dir-no {
+  font-size: 12pt;
+  font-weight: 700;
+}
+.print-doc .strip-cell.empty {
+  background: #fff;
+}
+
+/* Dokumentation: brugervejledning og PDF-mappe (v0.29) */
+.docs-grid {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.3fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .docs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.docs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.docs-col .card textarea {
+  width: 100%;
+}
+.docs-col .card input[type='text'],
+.docs-col .card .field input:not([type]) {
+  width: 100%;
+}
+.folder-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.folder-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #667);
+  margin: 6px 0 2px;
+}
+.folder-part-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.folder-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+.guide-sections {
+  margin: 6px 0 10px;
+}
+.docs-preview {
+  position: sticky;
+  top: 0;
+}
+.doc-paper {
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9.5pt;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12mm;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.print-doc .guide-doc h2 {
+  font-size: 12pt;
+  margin: 7mm 0 2mm;
+  border-bottom: 0.4mm solid #000;
+  padding-bottom: 1mm;
+}
+.print-doc .guide-doc h3 {
+  font-size: 10pt;
+  margin: 4mm 0 1.5mm;
+}
+.print-doc .guide-doc p,
+.print-doc .guide-doc ol {
+  margin: 1.5mm 0;
+  line-height: 1.35;
+}
+.print-doc .guide-doc ol {
+  padding-left: 6mm;
+}
+.print-doc .guide-doc li {
+  margin-bottom: 1mm;
+}
+.print-doc .g-box {
+  border: 0.4mm solid #000;
+  border-radius: 1.5mm;
+  padding: 3mm 4mm;
+  margin: 3mm 0 2mm;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.print-doc .g-intro,
+.print-doc .g-note {
+  white-space: pre-line;
+}
+.print-doc .g-note {
+  border-left: 0.8mm solid #999;
+  padding-left: 3mm;
+}
+.print-doc .g-no {
+  font-weight: 700;
+  font-size: 11pt;
+}
+.print-doc .g-small {
+  font-size: 8pt;
+  color: #444;
+}
+.print-doc .g-warn {
+  font-weight: 700;
+}
+.print-doc .g-places th {
+  width: 25%;
+  border-bottom: 0.3mm solid #bbb;
+  font-size: 9.5pt;
+}
+.print-doc .g-section {
+  break-inside: auto;
+}
+.print-doc .guide-doc h2,
+.print-doc .guide-doc h3 {
+  break-after: avoid;
+}
+
+/* Forside til PDF-mappen */
+.print-doc .cover-doc {
+  padding-top: 25mm;
+}
+.print-doc .cover-top {
+  border-bottom: 0.6mm solid #000;
+  padding-bottom: 8mm;
+  margin-bottom: 10mm;
+}
+.print-doc .cover-kind {
+  font-size: 11pt;
+  color: #444;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.print-doc .cover-title {
+  font-size: 26pt;
+  margin: 3mm 0 2mm;
+}
+.print-doc .cover-address,
+.print-doc .cover-date {
+  font-size: 12pt;
+}
+.print-doc .cover-date {
+  color: #444;
+  margin-top: 2mm;
+}
+.print-doc .cover-toc {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11pt;
+}
+.print-doc .cover-toc td {
+  padding: 2mm 0;
+  border-bottom: 0.25mm dotted #999;
+}
+.print-doc .toc-detail {
+  color: #555;
+  font-size: 9pt;
+}
+.print-doc .toc-page {
+  text-align: right;
+  width: 15mm;
+}
+.print-doc .cover-from {
+  margin-top: 18mm;
+  font-size: 10pt;
+  line-height: 1.45;
+}
+.print-doc .cover-from-label {
+  font-size: 8.5pt;
+  color: #555;
+  margin-bottom: 1mm;
+}
+.print-doc .folder-part + .folder-part {
+  break-before: page;
+}
+.ok-text {
+  color: #1f7a3a;
+}
+.folder-result-path {
+  word-break: break-all;
+}

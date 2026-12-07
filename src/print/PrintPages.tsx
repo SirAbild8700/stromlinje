@@ -17,7 +17,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
   const L = pageLayout(project, sheet, options);
   // Filteret kommer med på udskriften, hvis det er valgt
   const f = useEditor.getState().filter;
-  const filter = f.inPrint ? filterMatch(project, sheet, f) : null;
+  const filter = f.inPrint && !options.noFilter ? filterMatch(project, sheet, f) : null;
   const ctx: RenderCtx = {
     filter,
     mode: 'print',

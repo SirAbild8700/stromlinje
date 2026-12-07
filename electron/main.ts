@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron';
 import fsSync, { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { mergePdfs, pageCount } from './pdfMerge';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 
@@ -218,6 +219,51 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
   await fs.writeFile(r.filePath, pdf);
   void shell.openPath(r.filePath);
   return r.filePath;
+});
+
+// --- Samlet PDF-mappe (v0.29): start (gem-dialog) → dele én ad gangen → saml, skriv og åbn ---------------
+let folder: { filePath: string; parts: Uint8Array[]; cover?: Uint8Array } | null = null;
+
+async function printPart(e: Electron.IpcMainInvokeEvent, pageSize: 'A4' | 'A3', landscape: boolean): Promise<Uint8Array> {
+  mainWindow?.setBackgroundColor('#ffffff');
+  try {
+    return await e.sender.printToPDF({ pageSize, landscape, printBackground: true, margins: { marginType: 'none' }, preferCSSPageSize: true });
+  } finally {
+    mainWindow?.setBackgroundColor('#f4f5f7');
+  }
+}
+
+ipcMain.handle('pdf:folder-start', async (_e, args: { suggestedName: string }) => {
+  const r = await dialog.showSaveDialog(mainWindow!, {
+    title: 'Gem samlet PDF-mappe',
+    defaultPath: path.join(app.getPath('documents'), sanitize(args.suggestedName) + '.pdf'),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  folder = { filePath: r.filePath, parts: [] };
+  return r.filePath;
+});
+
+ipcMain.handle('pdf:folder-part', async (e, args: { pageSize: 'A4' | 'A3'; landscape: boolean; cover?: boolean }) => {
+  if (!folder) throw new Error('PDF-mappen er ikke startet.');
+  const pdf = await printPart(e, args.pageSize, args.landscape);
+  if (args.cover) folder.cover = pdf;
+  else folder.parts.push(pdf);
+  return pageCount(pdf);
+});
+
+ipcMain.handle('pdf:folder-finish', async (_e, args: { footer: string; numbering: boolean; open?: boolean }) => {
+  if (!folder) throw new Error('PDF-mappen er ikke startet.');
+  const f = folder;
+  folder = null;
+  const pdf = await mergePdfs(f.parts, { cover: f.cover, footer: args.footer, numbering: args.numbering });
+  await fs.writeFile(f.filePath, pdf);
+  if (args.open !== false) void shell.openPath(f.filePath);
+  return { filePath: f.filePath, pages: await pageCount(pdf) };
+});
+
+ipcMain.handle('pdf:folder-cancel', () => {
+  folder = null;
 });
 
 ipcMain.handle('image:save', async (_e, args: { dataUrl: string; suggestedName: string }) => {

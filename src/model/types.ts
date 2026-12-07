@@ -48,6 +48,12 @@ export interface Project {
   stages?: Stage[];
   /** Budget og tilbud (v0.28). */
   quote?: Quote;
+  /** Måleskemaer (v0.29): ét pr. etape. Nøglen er etapens id, '' = hele projektet. */
+  verifications?: Record<string, Verification>;
+  /** Brugervejledning til huset (v0.29): egne tekster og placeringer. */
+  guide?: HouseGuide;
+  /** Samlet PDF-mappe (v0.29): dele, der ikke skal med (id'er som 'materialeliste', 'ark:<id>', 'maaleskema:<etape>'). */
+  docFolder?: { omit: string[] };
 }
 
 /**
@@ -86,6 +92,89 @@ export interface Quote {
   intro?: string;
   /** Betingelser (tom = dine standardbetingelser fra Mine oplysninger). */
   terms?: string;
+}
+
+// --- Måleskema (v0.29) --------------------------------------------------------------
+
+/** Svar i eftersynet: ja, nej eller ikke aktuelt. */
+export type VerifyAnswer = 'ja' | 'nej' | 'ia';
+export type OkFail = 'ok' | 'fejl';
+
+/** Målinger på én gruppe (tomme felter er ikke målt). */
+export interface GroupMeasure {
+  /** Gennemgang af beskyttelseslederen til fjerneste punkt (Ω). */
+  rpeOhm?: number;
+  /** Isolationsmodstand (MΩ). */
+  insMOhm?: number;
+  /** Fejlsløjfeimpedans (Ω) – eller Ik. */
+  zsOhm?: number;
+  /** Kortslutningsstrøm i yderste punkt (A). */
+  ikA?: number;
+  /** Spændingsfald (%). */
+  vdropPct?: number;
+  /** Hvor der er målt (fx "Stik ved vask"). */
+  point?: string;
+  polarity?: OkFail;
+  /** Funktionsprøve (afbrydere, lamper, styring). */
+  func?: OkFail;
+}
+
+/** Afprøvning af én fejlstrømsafbryder (tider i ms). */
+export interface RcdMeasure {
+  /** 1 × IΔn, sinus 0° og 180°. */
+  t1?: number;
+  t1r?: number;
+  /** 5 × IΔn, sinus 0°. */
+  t5?: number;
+  /** ½ × IΔn: udløser ikke. */
+  half?: OkFail;
+  /** Pulserende DC (type A/F/B) 1 × IΔn, 0° og 180°. */
+  p1?: number;
+  p1r?: number;
+  /** Prøveknappen virker. */
+  button?: OkFail;
+}
+
+/** Måleskema til slutkontrol (eftersyn og afprøvning) for hele projektet eller én etape. */
+export interface Verification {
+  /** ÅÅÅÅ-MM-DD. */
+  date: string;
+  address: string;
+  orderNo?: string;
+  /** Installationen udført af. */
+  installer: string;
+  /** Slutkontrol udført af. */
+  inspector: string;
+  /** Instrument (fabrikat, type, nr.). */
+  instrument?: string;
+  /** Eftersyn og afprøvning: svar pr. punkt. */
+  answers: Record<string, VerifyAnswer>;
+  /** Målinger pr. gruppe-id. */
+  groups: Record<string, GroupMeasure>;
+  /** RCD-afprøvning pr. fejlstrømsafbryder (fælles RCD-id eller 'egen:<gruppe>'). */
+  rcds: Record<string, RcdMeasure>;
+  /** Forsyning og jord. */
+  supply: { raOhm?: number; insMOhm?: number; ikA?: number; phaseSeq?: OkFail; bonding?: OkFail };
+  notes?: string;
+}
+
+/** Afsnit i brugervejledningen til huset (v0.29). */
+export type GuideSection = 'grupper' | 'rcd' | 'smart' | 'tegninger';
+
+/** Brugervejledning til huset (v0.29). Resten af indholdet findes på tegningen. */
+export interface HouseGuide {
+  /** Egen indledning øverst. */
+  intro?: string;
+  /** Egen tekst under hvert afsnit. */
+  notes?: Partial<Record<GuideSection, string>>;
+  /** Afsnit, der ikke kommer med. */
+  omit?: GuideSection[];
+  /** Hvor tavlen, hovedafbryderen og elmåleren sidder – skrevet i hånden (ellers fundet på tegningen). */
+  boardPlace?: string;
+  mainSwitchPlace?: string;
+  meterPlace?: string;
+  /** Hvem man kontakter ved fejl (ellers fra Mine oplysninger). */
+  contact?: string;
 }
 
 // --- Varekatalog (v0.18) ----------------------------------------------------------
@@ -946,6 +1035,8 @@ export interface Group {
   cosPhi?: number;
   /** Fælles fejlstrømsafbryder, som gruppen sidder under. */
   rcdUnitId?: Id;
+  /** Tekst på gruppefortegnelsen og i brugervejledningen (v0.29). Tom = programmets beskrivelse af, hvad gruppen forsyner. */
+  directoryText?: string;
 }
 
 export type CircuitKind = 'belysning' | 'stikkontakter' | 'fast tilslutning' | 'motor' | 'varme' | 'andet';

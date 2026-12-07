@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { materialsFor, STAGE_SCOPE, stageScope } from '../calc/derived';
 import { FAELLES, stageChoices, stageName } from '../stages/stages';
-import { useCurrentTables } from '../calc/tables';
+import { currentTables, useCurrentTables } from '../calc/tables';
 import { useSmartProducts } from '../smart/catalog';
 import { MATERIAL_CATEGORIES, materialsCsv, type MaterialLine } from '../calc/materials';
 import { newId } from '../model/ids';
@@ -11,12 +11,12 @@ import { platform } from '../platform/platform';
 import { formatEl, kr, normEan, normEl, openTarget, parsePastedRefs, searchItems, type PriceBook, type PriceItem } from '../prices/pricebook';
 import { priceLines, priceTotals, type PricedLine, type PriceTotals } from '../prices/pricing';
 import { usePrices } from '../prices/store';
-import { printDocument } from '../print/PrintDialog';
+import { printDocument, type DocSpec } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { showOnDrawing } from '../app/commands';
 import { openCatalogItem, saveLineData, saveLineToCatalog, setLineLocal } from '../catalog/actions';
-import { useCatalog } from '../catalog/store';
+import { currentCatalog, useCatalog } from '../catalog/store';
 
 function setOverride(key: string, patch: Partial<MaterialLineOverride>) {
   useProject.getState().mutate((d) => {
@@ -636,6 +636,19 @@ function FindItemDialog({ line, book, onClose }: { line: MaterialLine; book: Pri
       </div>
     </div>
   );
+}
+
+/** Materialelisten for hele projektet til udskrift (PDF-mappen). */
+export function materialsDoc(project: Project): DocSpec {
+  const book = usePrices.getState().book;
+  const priced = priceLines(materialsFor(project, null, currentTables(), currentCatalog()), book);
+  const totals = priceTotals(priced, book);
+  return {
+    name: `${project.name} – materialeliste`,
+    paper: 'A4',
+    landscape: false,
+    render: () => <MaterialsPrint project={project} priced={priced.filter((p) => !p.line.hidden)} totals={totals.net > 0 ? totals : null} book={book} scopeName={scopeName(project, '')} />,
+  };
 }
 
 function scopeName(p: Project, scope: string) {

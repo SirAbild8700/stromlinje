@@ -64,6 +64,11 @@ export const platform = {
     return { name: f.name, ext, data: new Uint8Array(await f.arrayBuffer()) };
   },
 
+  /** Samlet PDF-mappe (v0.29): kun i programmet (Electron) – i browseren udskrives delene som ét dokument. */
+  get pdfFolder() {
+    return window.stromlinje ?? null;
+  },
+
   async exportPdf(suggestedName: string, pageSize: 'A4' | 'A3', landscape: boolean): Promise<string | null> {
     if (window.stromlinje) return window.stromlinje.exportPdf({ suggestedName, pageSize, landscape });
     window.print();

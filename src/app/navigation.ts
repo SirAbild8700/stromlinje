@@ -29,14 +29,24 @@ export const AREAS: Area[] = [
   {
     id: 'tavle',
     label: 'Tavle',
-    title: 'Gruppeskema og dimensionering, tavledesign og strømveje',
+    title: 'Gruppeskema og dimensionering, tavledesign, strømveje og gruppefortegnelse',
     pages: [
       { id: 'tavle', label: 'Gruppeskema', title: 'Grupper, beskyttelse, dimensionering og belastning pr. fase' },
       { id: 'tavledesign', label: 'Tavledesign', title: 'Pladsen i tavlen, ledere og varme' },
       { id: 'stroemveje', label: 'Strømveje', title: 'Skema pr. gruppe og simuleret strøm' },
+      { id: 'fortegnelse', label: 'Gruppefortegnelse', title: 'Liste til tavlelågen og strimler til DIN-skinnerne' },
     ],
   },
-  { id: 'kontrol', label: 'Kontrol', pages: [{ id: 'regler', label: 'Regeltjek' }], title: 'Regeltjek efter BEK 1082 og DS/HD 60364 samt tjekliste' },
+  {
+    id: 'kontrol',
+    label: 'Kontrol',
+    title: 'Regeltjek, måleskema og dokumentation til aflevering',
+    pages: [
+      { id: 'regler', label: 'Regeltjek', title: 'Regeltjek efter BEK 1082 og DS/HD 60364 samt tjekliste' },
+      { id: 'maaleskema', label: 'Måleskema', title: 'Slutkontrol: eftersyn og afprøvning, ét skema pr. etape' },
+      { id: 'dokumentation', label: 'Dokumentation', title: 'Brugervejledning til huset og samlet PDF-mappe' },
+    ],
+  },
   {
     id: 'indkoeb',
     label: 'Indkøb',

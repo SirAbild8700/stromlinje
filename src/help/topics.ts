@@ -169,8 +169,26 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'tavle',
     title: 'Gruppeskema og materialeliste',
-    keywords: 'gruppefortegnelse beregning tabelværdier',
-    text: 'Under Tavle → Gruppeskema ser du gruppefortegnelsen med beregninger, under Indkøb → Materialeliste hvad der skal købes. Tjek tabelværdierne under Fil → Tabelværdier.',
+    keywords: 'gruppeskema beregning dimensionering tabelværdier',
+    text: 'Under Tavle → Gruppeskema ser du grupperne med beregninger, under Indkøb → Materialeliste hvad der skal købes. Tjek tabelværdierne under Fil → Tabelværdier.',
+  },
+  {
+    id: 'fortegnelse',
+    title: 'Gruppefortegnelse og strimler',
+    keywords: 'gruppefortegnelse tavlelåge strimler din-skinne mærkning moduler 17,5 mm',
+    text: 'Tavle → Gruppefortegnelse laver en liste til tavlelågen (A4) og strimler til DIN-skinnerne i virkelig størrelse (17,5 mm pr. modul). Teksten pr. gruppe er det, programmet kan se på tegningen (rum og antal stik og lamper) – skriv din egen, hvis du vil. Strimlerne følger tavledesignet; uden design placeres komponenterne automatisk. Udskriv strimlerne i 100 % og klip dem ud.',
+  },
+  {
+    id: 'maaleskema',
+    title: 'Måleskema (eftersyn og afprøvning)',
+    keywords: 'måleskema verifikation slutkontrol afprøvning eftersyn isolation gennemgang kortslutningsstrøm rcd udløsetid polaritet',
+    text: 'Kontrol → Måleskema er slutkontrollen med eftersyn og målinger – ét skema pr. etape. Programmet udfylder grupperne, værn og tværsnit og de krævede værdier. Tast de målte værdier, så markeres de OK, advarsel eller fejl, og programmet foreslår "Ikke aktuelt", hvor tegningen viser, at noget ikke findes. Udskriv udfyldt, eller tomt til papir. Grænserne står i tabellen "Måleskema: grænseværdier" (ikke verificeret).',
+  },
+  {
+    id: 'dokumentation',
+    title: 'Brugervejledning og PDF-mappe',
+    keywords: 'dokumentation brugervejledning beboere pdf mappe forside indholdsfortegnelse aflevering',
+    text: 'Kontrol → Dokumentation laver en brugervejledning til huset ud fra tegningen: grupper og hvad de forsyner, fejlstrømsafbrydere (afprøvning og hvad man gør, når de slår fra), smarthome og lavvolt, og hvor tavlen sidder. Skriv kun det, programmet ikke kan vide. "Lav PDF-mappe" samler de valgte dele (vejledning, tegninger, gruppeskema, fortegnelse, måleskemaer, regeltjek …) i én PDF med forside, indholdsfortegnelse og sidetal.',
   },
   {
     id: 'kontrol',

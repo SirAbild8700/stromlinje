@@ -17,6 +17,8 @@ export interface PrintOptions {
   cableLabels: boolean;
   wallLengths?: boolean;
   footer: boolean;
+  /** Se bort fra filteret (PDF-mappen viser altid hele tegningen). */
+  noFilter?: boolean;
 }
 
 export const PAPER_MM: Record<PaperSize, { w: number; h: number }> = {

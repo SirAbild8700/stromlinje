@@ -26,6 +26,11 @@ export interface StromlinjeBridge {
   saveText(args: { content: string; suggestedName: string; ext: string }): Promise<string | null>;
   saveImage(args: { dataUrl: string; suggestedName: string }): Promise<string | null>;
   exportPdf(args: { suggestedName: string; pageSize: 'A4' | 'A3'; landscape: boolean }): Promise<string | null>;
+  /** Samlet PDF-mappe (v0.29): gem-dialog, dele én ad gangen (giver antal sider), saml og åbn. */
+  folderStart(args: { suggestedName: string }): Promise<string | null>;
+  folderPart(args: { pageSize: 'A4' | 'A3'; landscape: boolean; cover?: boolean }): Promise<number>;
+  folderFinish(args: { footer: string; numbering: boolean; open?: boolean }): Promise<{ filePath: string; pages: number }>;
+  folderCancel(): Promise<void>;
   writeRecovery(content: string): Promise<void>;
   readRecovery(): Promise<{ content: string; savedAt: string } | null>;
   clearRecovery(): Promise<void>;

@@ -18,7 +18,17 @@ export interface DocJob {
   render: () => ReactNode;
 }
 
-type Job = (PrintOptions & { kind?: 'sheets' }) | DocJob;
+/** I stedet for "Gem som PDF": kaldes, når siderne er klar (PDF-mappen laver én del ad gangen). `done` kaldes bagefter. */
+interface JobOutput {
+  output?: () => Promise<void>;
+  done?: (error?: unknown) => void;
+}
+
+/** Et dokument eller ark til udskrift – uden `kind`, som sættes her. */
+export type DocSpec = Omit<DocJob, 'kind'>;
+export type SheetSpec = PrintOptions;
+
+type Job = ((PrintOptions & { kind?: 'sheets' }) | DocJob) & JobOutput;
 
 const usePrintJob = create<{ job: Job | null; set: (j: Job | null) => void }>((set) => ({
   job: null,
@@ -26,8 +36,23 @@ const usePrintJob = create<{ job: Job | null; set: (j: Job | null) => void }>((s
 }));
 
 /** Udskriv/gem som PDF en side med tabeller (gruppefortegnelse, materialeliste). */
-export function printDocument(job: Omit<DocJob, 'kind'>) {
+export function printDocument(job: DocSpec) {
   usePrintJob.getState().set({ ...job, kind: 'doc' });
+}
+
+/** De udskriftsvalg, der sidst blev brugt til ark (PDF-mappen bruger dem til tegningerne). */
+export function lastSheetOptions(): Omit<PrintOptions, 'sheetIds'> {
+  return { ...lastOptions };
+}
+
+/**
+ * Læg et dokument eller ark i udskriftsområdet og kald `output`, når siderne er tegnet (fx én del af PDF-mappen).
+ * Promise'en er færdig, når udskriftsområdet er ryddet igen.
+ */
+export function renderForOutput(job: ({ kind: 'doc' } & DocSpec) | ({ kind: 'sheets' } & SheetSpec), output: () => Promise<void>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    usePrintJob.getState().set({ ...job, output, done: (err) => (err ? reject(err) : resolve()) });
+  });
 }
 
 let lastOptions: Omit<PrintOptions, 'sheetIds'> = {
@@ -204,6 +229,18 @@ export function PrintHost() {
       );
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       if (cancelled) return;
+      if (job.output) {
+        let error: unknown;
+        try {
+          await job.output();
+        } catch (e) {
+          error = e ?? new Error('Udskrift fejlede');
+        } finally {
+          usePrintJob.getState().set(null);
+          job.done?.(error);
+        }
+        return;
+      }
       try {
         let name: string;
         if (job.kind === 'doc') name = job.name;
