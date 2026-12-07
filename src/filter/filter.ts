@@ -5,9 +5,8 @@
  * Regel: "hvad" (kabeltype, symboltype, materialelinje) er ELLER – et element passer, hvis det passer på én af dem.
  * Gruppe er OG – elementet skal også ligge i en af de valgte grupper. Tavlen passer altid på gruppefilteret.
  */
-import { buildMaterials, type MaterialLine } from '../calc/materials';
-import { tablesFrom, useTables } from '../calc/tables';
-import { currentCatalog } from '../catalog/store';
+import type { MaterialLine } from '../calc/materials';
+import { materialsFor } from '../calc/derived';
 import { cableSpecLabel } from '../model/catalog';
 import type { Cable, Device, Project, Sheet } from '../model/types';
 import { getSymbol } from '../symbols/library';
@@ -32,15 +31,9 @@ export interface FilterMatch {
   mode: 'dim' | 'hide';
 }
 
-// Materialelisten for hele projektet (kilder pr. linje), gemt pr. projekt og tabeller.
-let cache: { project: Project; tables: unknown; catalog: unknown; lines: MaterialLine[] } | null = null;
+/** Materialelisten for hele projektet (kilder pr. linje) – fra den fælles cache (calc/derived.ts). */
 export function projectMaterials(project: Project): MaterialLine[] {
-  const tables = useTables.getState();
-  const catalog = currentCatalog();
-  if (cache && cache.project === project && cache.tables === tables && cache.catalog === catalog) return cache.lines;
-  const lines = buildMaterials(project, null, tablesFrom(tables), catalog);
-  cache = { project, tables, catalog, lines };
-  return lines;
+  return materialsFor(project);
 }
 
 const cableGroup = (sheet: Sheet, c: Cable) =>

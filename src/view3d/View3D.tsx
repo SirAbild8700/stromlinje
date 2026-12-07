@@ -4,8 +4,8 @@ import { switchSheet } from '../app/commands';
 import { platform } from '../platform/platform';
 import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
-import { tablesFrom, useTables } from '../calc/tables';
-import { bathZones } from '../calc/zones';
+import { currentTables, useTables } from '../calc/tables';
+import { sheetZones } from '../calc/cache';
 import { Scene3D, type SceneState } from './Scene3D';
 import { simulate } from '../wiring/simulate';
 import { switchUnitAt, toggleSwitch, wiringPlanFor } from '../wiring/useWiring';
@@ -67,7 +67,7 @@ export default function View3D() {
     const collect = (): SceneState => {
       const ed = useEditor.getState();
       const project = useProject.getState().project;
-      const T = tablesFrom(useTables.getState());
+      const T = currentTables();
       const lit = new Set<string>();
       if (ed.sim.on)
         for (const sh of project.sheets) {
@@ -80,7 +80,7 @@ export default function View3D() {
         project,
         lit,
         filter,
-        bathZones: new Map(project.sheets.map((sh) => [sh.id, bathZones(project, sh, T)])),
+        bathZones: new Map(project.sheets.map((sh) => [sh.id, sheetZones(project, sh, T)])),
         activeSheetId: ed.activeSheetId,
         selection: ed.selection,
         colorByGroup: ed.colorByGroup,

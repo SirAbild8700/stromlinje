@@ -5,18 +5,13 @@ import { glyphLayout } from '../assembly/units';
 import { isSwitchProfile, unitsOf, type Unit } from './terminals';
 import { findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
-import { planWiring, type WiringPlan } from './auto';
+import type { WiringPlan } from './auto';
+import { wiringPlan } from '../calc/cache';
 import { simulate, type SimResult } from './simulate';
 
-const planCache = new WeakMap<object, Map<string, WiringPlan>>();
-
-/** Forbindelsesplanen for et ark (gemmes pr. projekt-version). */
+/** Forbindelsesplanen for et ark (fra den fælles cache i calc/cache.ts). */
 export function wiringPlanFor(project: ReturnType<typeof useProject.getState>['project'], sheet: Sheet): WiringPlan {
-  let m = planCache.get(project);
-  if (!m) planCache.set(project, (m = new Map()));
-  let p = m.get(sheet.id);
-  if (!p) m.set(sheet.id, (p = planWiring(project, sheet)));
-  return p;
+  return wiringPlan(project, sheet);
 }
 
 export function useWiringPlan(sheetId?: string | null): { sheet: Sheet | undefined; plan: WiringPlan | null } {

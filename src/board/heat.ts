@@ -2,8 +2,8 @@
  * Varme i tavlen: effekttab fra komponenter og ledere og et vejledende bud på temperaturstigningen.
  * Forenklet metode: ΔT = P / (k · A_eff), hvor A_eff er tavlens overflade vægtet efter montage.
  */
-import { calcGroup, type CheckLevel } from '../calc/dimension';
-import { calcAllDc } from '../calc/dc';
+import { dcCalcs, groupCalc } from '../calc/cache';
+import { type CheckLevel } from '../calc/dimension';
 import { BH, BL, type Tables } from '../calc/tables';
 import type { BoardDesign, BoardItem, Project } from '../model/types';
 import { itemLabel } from './catalog';
@@ -44,7 +44,7 @@ export function boardHeat(board: BoardDesign, project: Project, T: Tables): Boar
   const rdf = H(BH.rdf);
   const groupI = new Map<string, { i: number; est: boolean; inA: number; phase: string }>();
   for (const g of project.groups) {
-    const c = calcGroup(project, g, T);
+    const c = groupCalc(project, g.id, T)!;
     const inA = g.protection.ratingA || 16;
     groupI.set(g.id, c.ib !== null ? { i: c.ib, est: false, inA, phase: g.phase } : { i: inA * rdf, est: true, inA, phase: g.phase });
   }
@@ -61,7 +61,7 @@ export function boardHeat(board: BoardDesign, project: Project, T: Tables): Boar
     }
     return { i: Math.max(ph.L1, ph.L2, ph.L3), est };
   };
-  const dc = calcAllDc(project, T);
+  const dc = dcCalcs(project, T);
   const items: ItemLoss[] = [];
   const currents = new Map<string, number>();
   const scaled = (perPoleW: number, poles: number, i: number, inA: number) => perPoleW * poles * Math.pow(i / Math.max(inA, 0.1), 2);

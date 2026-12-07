@@ -1,8 +1,9 @@
 /** Regeltjek: lavvolt (selv/pelv) (flyttet fra rules.ts i v0.27). */
-import { calcAllDc, isLowVoltageSymbol, parallelLengthMm } from '../dc';
+import { isLowVoltageSymbol, parallelLengthMm } from '../dc';
 import { LV } from '../tables';
 import { getSymbol } from '../../symbols/library';
 import type { Finding } from '../rules';
+import { dcCalcs } from '../cache';
 import type { RuleCtx } from './context';
 import { isLvCable, dev, fmt } from './helpers';
 
@@ -11,7 +12,7 @@ export function lowvoltRules(ctx: RuleCtx) {
   // --- Lavvolt (SELV/PELV) ---------------------------------------------------------
   const supplies = project.dcSupplies ?? [];
   const lvDevices = allDevices.filter(({ d }) => d.dcSupplyId || isLowVoltageSymbol(d.symbolId));
-  const dc = calcAllDc(project, T);
+  const dc = dcCalcs(project, T);
   const lvT = T.get('lavvolt');
   const devById = new Map(allDevices.map((x) => [x.d.id, x]));
   const dName = (id: string) => {

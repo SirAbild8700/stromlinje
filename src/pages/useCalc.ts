@@ -1,24 +1,21 @@
 import { useMemo } from 'react';
-import { calcAll, type GroupCalc } from '../calc/dimension';
-import { calcAllDc, type DcSupplyCalc } from '../calc/dc';
-import { tablesFrom, unverifiedTables, useTables } from '../calc/tables';
+import { dcCalcs, groupCalcs } from '../calc/cache';
+import type { GroupCalc } from '../calc/dimension';
+import type { DcSupplyCalc } from '../calc/dc';
+import { unverifiedTables, useCurrentTables, useTables } from '../calc/tables';
 import { useProject } from '../store/projectStore';
 
-/** Dimensionering af alle grupper, genberegnet når projektet eller tabellerne ændres. */
+/** Dimensionering af alle grupper (fra den fælles cache), genberegnet når projektet eller tabellerne ændres. */
 export function useGroupCalcs(): { calcs: Map<string, GroupCalc>; unverified: number } {
   const project = useProject((s) => s.project);
   const values = useTables((s) => s.values);
   const verified = useTables((s) => s.verified);
-  return useMemo(() => {
-    const state = { values, verified };
-    return { calcs: calcAll(project, tablesFrom(state)), unverified: unverifiedTables(state).length };
-  }, [project, values, verified]);
+  const T = useCurrentTables();
+  return useMemo(() => ({ calcs: groupCalcs(project, T), unverified: unverifiedTables({ values, verified }).length }), [project, T, values, verified]);
 }
 
 /** Beregning af alle lavvolt-forsyninger. */
 export function useDcCalcs(): Map<string, DcSupplyCalc> {
   const project = useProject((s) => s.project);
-  const values = useTables((s) => s.values);
-  const verified = useTables((s) => s.verified);
-  return useMemo(() => calcAllDc(project, tablesFrom({ values, verified })), [project, values, verified]);
+  return dcCalcs(project, useCurrentTables());
 }

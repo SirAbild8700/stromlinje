@@ -6,7 +6,8 @@ import { sheetUnits } from '../assembly/units';
 import type { BuildingSettings, ItemRef, Project } from '../model/types';
 import type { CheckLevel } from './dimension';
 import type { Tables } from './tables';
-import { bathZones, type BathZone } from './zones';
+import type { BathZone } from './zones';
+import { sheetZones } from './cache';
 import type { RuleCtx } from './ruleset/context';
 import { protectionRules } from './ruleset/protection';
 import { roomsRules } from './ruleset/rooms';
@@ -377,7 +378,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
   const b = project.settings.building ?? DEFAULT_BUILDING;
   const groups = new Map(project.groups.map((g) => [g.id, g]));
   const overrides = project.ruleOverrides ?? {};
-  const zonesBySheet = new Map<string, BathZone[]>(project.sheets.map((s) => [s.id, bathZones(project, s, T)]));
+  const zonesBySheet = new Map<string, BathZone[]>(project.sheets.map((s) => [s.id, sheetZones(project, s, T)]));
   const allDevices = project.sheets.flatMap((s) => s.devices.map((d) => ({ s, d })));
   // Symbolerne + indsatser med funktion som egne "symboler" (stikkontakt i en afbryder-komponent osv., v0.26)
   const allUnits = project.sheets.flatMap((s) => sheetUnits(s).map((d) => ({ s, d })));

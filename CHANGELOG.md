@@ -1,5 +1,18 @@
 # Ændringer
 
+## 0.27.0 – kopi af gamle projekter, automatiske kliktest og hurtigere beregninger
+
+- **Kopi af gamle projekter:** første gang et projekt fra en ældre udgave af Strømlinje gemmes i det nye format, lægges en kopi af den gamle fil i **Dokumenter\Strømlinje\Backup\Projekter** (fx "Hus (før 0.27).strl"). Så kan du altid komme tilbage til den gamle fil. Knappen **"Gamle projekter"** under Fil → Mine data åbner mappen.
+  - Projektfilen husker nu, hvilken udgave den er gemt med.
+  - Et projekt, der er gemt med en nyere udgave, end du har, åbnes ikke (så det ikke ødelægges ved et uheld) – beskeden fortæller, hvilken udgave filen kommer fra.
+- **Automatiske kliktest:** før installationsfilen bygges, klikker en robot sig igennem programmet – tegner vægge og rum, sætter stikkontakt og tavle, trækker et kabel, ser materialelisten og regeltjekket, samler komponenter, prøver Hus, søgning, 3D, dør/vindue, inventar, tekst, mål og rumplan og åbner et gammelt projekt. Fejler én af dem, bygges der ingen installationsfil, så en fejl ikke når ud til dig.
+- **Hurtigere:** gruppeberegning, regeltjek, materialeliste, badezoner og ledere regnes nu én gang pr. ændring og deles af siderne, tallene ved fanerne, filteret, tavlen og 3D-visningen.
+  - Regeltjekket regner hver gruppe én gang i stedet for tre.
+  - Kontrol og Materialeliste åbner uden at regne forfra, når tallene ved fanerne allerede er regnet.
+  - Badezoner og ledere regnes kun igen for det ark, der er ændret, og 3D-visningen bygger ikke badezonerne igen, når du blot vælger noget.
+- Materialelisten opdateres nu med det samme, når du retter en tabelværdi (fx clipsafstand) eller et smarthome-produkt.
+- Intern oprydning: de største filer i programmet er delt op i mindre dele. Det ændrer ikke noget for dig, men gør det lettere og sikrere at bygge videre.
+
 ## 0.26.0 – én måde til samlede komponenter og værktøjet "Hus"
 
 - **Flere funktioner i én ramme er altid ét symbol.** Stikkontakt med afbryder, afbryder med trykknap osv. tegnes som ét symbol med en indsats pr. funktion (begge tegn vises på tegningen, og hver indsats har sine egne klemmer).

@@ -3,9 +3,9 @@
  * hver ændring (ikke ved hvert tastetryk), så tegningen ikke bliver langsommere.
  */
 import { create } from 'zustand';
-import { buildMaterials } from '../calc/materials';
-import { runRules } from '../calc/rules';
-import { tablesFrom, useTables } from '../calc/tables';
+import { materialsFor, rulesFor } from '../calc/derived';
+import { useKits } from '../assembly/catalog';
+import { useTables } from '../calc/tables';
 import { useCatalog } from '../catalog/store';
 import { priceLines, priceTotals } from '../prices/pricing';
 import { usePrices } from '../prices/store';
@@ -25,16 +25,15 @@ export const useBadges = create<Badges>(() => ({ ruleErrors: 0, ruleWarnings: 0,
 
 export function computeBadges(): Badges {
   const project = useProject.getState().project;
-  const T = tablesFrom(useTables.getState());
   let ruleErrors = 0;
   let ruleWarnings = 0;
-  for (const r of runRules(project, T))
+  for (const r of rulesFor(project))
     for (const f of r.findings) {
       if (f.level === 'fejl') ruleErrors++;
       else if (f.level === 'advarsel') ruleWarnings++;
     }
   const book = usePrices.getState().book;
-  const lines = buildMaterials(project, null, T, useCatalog.getState().catalog);
+  const lines = materialsFor(project);
   const totals = priceTotals(priceLines(lines, book), book);
   return { ruleErrors, ruleWarnings, missingPrices: totals.missing, materialLines: lines.filter((l) => !l.hidden).length };
 }
@@ -62,5 +61,6 @@ export function installBadges() {
   useCatalog.subscribe((s, p) => s.catalog !== p.catalog && schedule());
   usePrices.subscribe((s, p) => s.book !== p.book && schedule());
   useSmartProducts.subscribe((s, p) => s.overrides !== p.overrides && schedule());
+  useKits.subscribe((s, p) => s.kits !== p.kits && schedule());
   schedule(200);
 }

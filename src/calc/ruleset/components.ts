@@ -1,11 +1,10 @@
 /** Regeltjek: komponenter og ledere (flyttet fra rules.ts i v0.27). */
 import { hasAssembly } from '../../assembly/catalog';
 import { assemblyIssues } from '../../assembly/check';
-import { planWiring } from '../../wiring/auto';
-import { simulate } from '../../wiring/simulate';
 import { isPowerCable } from '../../wiring/terminals';
 import { getSymbol } from '../../symbols/library';
 import type { Finding, FindingItem } from '../rules';
+import { baseSimulation } from '../cache';
 import type { RuleCtx } from './context';
 import { dev } from './helpers';
 
@@ -40,8 +39,7 @@ export function componentsRules(ctx: RuleCtx) {
     for (const s of project.sheets) {
       if (!s.cables.some((c) => isPowerCable(c))) continue;
       any = true;
-      const plan = planWiring(project, s);
-      const sim = simulate(project, s, plan, { switches: {}, mcbOff: [] });
+      const sim = baseSimulation(project, s);
       for (const x of sim.issues)
         f.push({
           level: x.level,

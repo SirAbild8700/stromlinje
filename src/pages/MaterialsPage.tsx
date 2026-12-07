@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
-import { MATERIAL_CATEGORIES, buildMaterials, materialsCsv, type MaterialLine } from '../calc/materials';
+import { materialsFor } from '../calc/derived';
+import { useCurrentTables } from '../calc/tables';
+import { useSmartProducts } from '../smart/catalog';
+import { MATERIAL_CATEGORIES, materialsCsv, type MaterialLine } from '../calc/materials';
 import { newId } from '../model/ids';
 import type { MaterialLineOverride, Project, SupplierKey } from '../model/types';
 import { NumberInput, TextInput } from '../panels/fields';
@@ -180,7 +183,9 @@ export function MaterialsPage() {
   const [finding, setFinding] = useState<MaterialLine | null>(null);
   const [linking, setLinking] = useState<MaterialLine | null>(null);
   const catalog = useCatalog((s) => s.catalog);
-  const lines = useMemo(() => buildMaterials(project, scope || null, undefined, catalog), [project, scope, catalog]);
+  const T = useCurrentTables();
+  const smart = useSmartProducts((s) => s.overrides);
+  const lines = useMemo(() => materialsFor(project, scope || null, T, catalog), [project, scope, T, catalog, smart]);
   const priced = useMemo(() => priceLines(lines, book), [lines, book]);
   const pricedByKey = useMemo(() => new Map(priced.map((p) => [p.line.key, p])), [priced]);
   const totals = useMemo(() => priceTotals(priced, book), [priced, book]);

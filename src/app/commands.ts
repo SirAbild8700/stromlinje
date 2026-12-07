@@ -29,7 +29,7 @@ import { usedItems } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
 import { syncProjectToCatalog } from '../catalog/wire';
 import { unifyItems } from '../catalog/migrate';
-import { buildMaterials } from '../calc/materials';
+import { materialsFor } from '../calc/derived';
 import { inGroup } from '../assembly/units';
 import { countOldCombos } from '../assembly/convert';
 
@@ -199,7 +199,7 @@ export async function saveProject(saveAs: boolean): Promise<boolean> {
   storeViews();
   const { project, filePath, oldFormat } = ps();
   // Kopi af de katalogvarer, projektet bruger (så filen kan åbnes på en anden computer)
-  const copy = usedItems(project, currentCatalog(), buildMaterials(project).map((l) => l.key));
+  const copy = usedItems(project, currentCatalog(), materialsFor(project).map((l) => l.key));
   const content = serializeProject({ ...project, savedWith: CURRENT_VERSION, catalogCopy: copy.length ? copy : undefined });
   const target = saveAs || !filePath || !window.stromlinje ? null : filePath;
   // Første gem af en fil i et ældre format: kopi af den gamle fil, hvis den overskrives (v0.27)

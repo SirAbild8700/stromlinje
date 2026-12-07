@@ -3,8 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { switchSheet, zoomToSelection } from '../app/commands';
 import { CHECKLIST_AREAS, applicableChecklist } from '../calc/checklist';
 import type { CheckLevel } from '../calc/dimension';
-import { DEFAULT_BUILDING, RULE_AREAS, runRules, type Finding, type RuleRun } from '../calc/rules';
-import { tablesFrom, unverifiedTables, useTables } from '../calc/tables';
+import { DEFAULT_BUILDING, RULE_AREAS, type Finding, type RuleRun } from '../calc/rules';
+import { currentTables, unverifiedTables, useTables } from '../calc/tables';
+import { rulesFor } from '../calc/derived';
+import { useCatalog } from '../catalog/store';
+import { useKits } from '../assembly/catalog';
 import { useSmartProducts } from '../smart/catalog';
 import type { BuildingSettings, ChecklistStatus, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
@@ -42,10 +45,12 @@ function useRuleRuns(): { runs: RuleRun[]; unverified: number } {
   const values = useTables((s) => s.values);
   const verified = useTables((s) => s.verified);
   const smartOverrides = useSmartProducts((s) => s.overrides);
+  const catalog = useCatalog((s) => s.catalog);
+  const kits = useKits((s) => s.kits);
   return useMemo(() => {
     const state = { values, verified };
-    return { runs: runRules(project, tablesFrom(state)), unverified: unverifiedTables(state).length };
-  }, [project, values, verified, smartOverrides]);
+    return { runs: rulesFor(project, currentTables(), catalog), unverified: unverifiedTables(state).length };
+  }, [project, values, verified, smartOverrides, catalog, kits]);
 }
 
 const STATUS_ORDER: RuleRun['status'][] = ['fejl', 'advarsel', 'info', 'ok', 'ikke relevant', 'slået fra'];

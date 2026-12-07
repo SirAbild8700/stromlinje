@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
-import { tablesFrom, useTables } from '../../calc/tables';
-import { bathZones } from '../../calc/zones';
+import { useCurrentTables } from '../../calc/tables';
+import { sheetZones } from '../../calc/cache';
 import { polygonArea, polygonCentroid } from '../../model/geometry';
 import type { Point, Sheet } from '../../model/types';
 import { useProject } from '../../store/projectStore';
@@ -14,8 +13,8 @@ const largest = (rings: Point[][]) => rings.reduce((a, r) => (Math.abs(polygonAr
 export function ZonesLayer({ sheet }: { sheet: Sheet }) {
   const ctx = useRenderCtx();
   const project = useProject((s) => s.project);
-  const values = useTables((s) => s.values);
-  const zones = useMemo(() => bathZones(project, sheet, tablesFrom({ values, verified: {} })), [project, sheet, values]);
+  const T = useCurrentTables();
+  const zones = sheetZones(project, sheet, T);
   if (zones.length === 0) return null;
   const ts = ctx.settings.textSizeMm * 0.55;
   const dash = `${sw(ctx, 40, 4)} ${sw(ctx, 30, 3)}`;

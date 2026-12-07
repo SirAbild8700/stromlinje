@@ -552,3 +552,18 @@ export function tablesFrom(state: TableState): Tables {
 }
 
 export const defaultTables = (): Tables => tablesFrom({ values: {}, verified: {} });
+
+/** Tabellerne, som de står nu: samme objekt, indtil en værdi ændres – så afledte data kan gemmes (v0.27). */
+let lastTables: { values: TableState['values']; verified: TableState['verified']; T: Tables } | null = null;
+export function currentTables(): Tables {
+  const { values, verified } = useTables.getState();
+  if (!lastTables || lastTables.values !== values || lastTables.verified !== verified) lastTables = { values, verified, T: tablesFrom({ values, verified }) };
+  return lastTables.T;
+}
+
+/** Hook: de aktuelle tabeller (et nyt objekt, når en værdi eller "verificeret" ændres). */
+export function useCurrentTables(): Tables {
+  useTables((s) => s.values);
+  useTables((s) => s.verified);
+  return currentTables();
+}

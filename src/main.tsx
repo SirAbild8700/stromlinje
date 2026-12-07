@@ -21,4 +21,5 @@ import * as userdata from './userdata/actions';
 import { useCatalog } from './catalog/store';
 import { useKits } from './assembly/catalog';
 import { loadProjectIntoEditor } from './app/commands';
-(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, useKits, loadProjectIntoEditor, useWhatsNew, initWhatsNew };
+import { cacheStats } from './calc/cache';
+(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, useKits, loadProjectIntoEditor, useWhatsNew, initWhatsNew, cacheStats };

@@ -2,9 +2,9 @@
 import { deviceHeight } from '../../model/heights';
 import { maxOf, PHASES, supplyLoad } from '../supply';
 import { getSymbol } from '../../symbols/library';
-import { calcGroup } from '../dimension';
 import { RP } from '../tables';
 import type { Finding } from '../rules';
+import { groupCalc, groupCalcs } from '../cache';
 import type { RuleCtx } from './context';
 import { isSocket, isBoard, ZONE1_ALLOWED, dev, uniqItems, fmt, hasRcd30, isDwelling } from './helpers';
 
@@ -75,7 +75,7 @@ export function protectionRules(ctx: RuleCtx) {
     const f: Finding[] = [];
     let zeWarned = false;
     for (const g of project.groups) {
-      const c = calcGroup(project, g, T);
+      const c = groupCalc(project, g.id, T)!;
       for (const ch of c.checks) {
         if (ch.id === 'rcd') continue; // dækkes af rcd-30
         if (ch.level !== 'fejl' && ch.level !== 'advarsel') continue;
@@ -95,7 +95,7 @@ export function protectionRules(ctx: RuleCtx) {
   // Samlet belastning pr. fase mod stikledningen
   run('supply-load', () => {
     if (project.groups.length === 0) return { na: 'Ingen grupper endnu.' };
-    const calcs = new Map(project.groups.map((g) => [g.id, calcGroup(project, g, T)]));
+    const calcs = groupCalcs(project, T);
     const L = supplyLoad(project, calcs);
     const f: Finding[] = [];
     const main = L.mainFuseA;

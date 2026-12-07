@@ -7,9 +7,9 @@ import { RI } from '../tables';
 import { hasWorktop, runFrame, runLength, runPoint, runsAtDevice, worktopTop } from '../../furniture/geometry';
 import { CONTENT_LABEL, isAppliance } from '../../furniture/catalog';
 import { getSymbol } from '../../symbols/library';
-import { calcGroup } from '../dimension';
 import { RP } from '../tables';
 import type { Finding } from '../rules';
+import { groupCalc } from '../cache';
 import type { RuleCtx } from './context';
 import { isSocket, DWELLING_EXCLUDED_ROOMS, AREA_EXCLUDED_ROOMS, dev, uniqItems, fmt, roomOf, isDwelling } from './helpers';
 
@@ -136,7 +136,7 @@ export function roomsRules(ctx: RuleCtx) {
     const min = T.rule(RP.minGroups);
     const required = Math.max(min, Math.ceil(area / per - 1e-9));
     const counted = project.groups.filter((g) => {
-      const c = calcGroup(project, g, T);
+      const c = groupCalc(project, g.id, T)!;
       return c.kind === 'stikkontakter' || c.kind === 'belysning';
     });
     const src = b.dwellingAreaM2 !== undefined ? 'BBR-areal' : 'summen af de tegnede rum (angiv BBR-areal for et præcist tjek)';

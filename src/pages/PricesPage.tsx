@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { buildMaterials } from '../calc/materials';
+import { materialsFor } from '../calc/derived';
 import { openCatalogItem } from '../catalog/actions';
 import { useCatalog } from '../catalog/store';
 import { NumberInput, TextInput } from '../panels/fields';
@@ -116,7 +116,7 @@ export function PriceListView() {
   const [newEl, setNewEl] = useState('');
   const [newName, setNewName] = useState('');
 
-  const projectEls = useMemo(() => new Set(buildMaterials(project).map((l) => normEl(l.elNumber)).filter(Boolean)), [project]);
+  const projectEls = useMemo(() => new Set(materialsFor(project).map((l) => normEl(l.elNumber)).filter(Boolean)), [project]);
   const all = Object.keys(book.items).length;
   const items = useMemo(() => {
     let list = searchItems(book, query, onlyProject ? 100000 : 200);

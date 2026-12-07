@@ -149,9 +149,9 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'mine-data',
     title: 'Mine data',
-    keywords: 'backup eksport import flet mappe dokumenter',
+    keywords: 'backup eksport import flet mappe dokumenter gamle projekter kopi',
     text:
-      'Fil → Mine data: prisbog, katalog (med standardsæt), tabelværdier og smarthome-produkter ligger i én mappe (standard Dokumenter\\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder.',
+      'Fil → Mine data: prisbog, katalog (med standardsæt), tabelværdier og smarthome-produkter ligger i én mappe (standard Dokumenter\\Strømlinje). Den første ændring hver dag gemmer en backup (30 dage), som kan gendannes. "Eksportér alt" gemmer alt i én fil; "Indlæs og flet" lægger en fil sammen med dine data – det nyeste vinder. Første gang et projekt fra en ældre udgave gemmes, lægges en kopi af den gamle fil i Backup\\Projekter (knappen "Gamle projekter").',
   },
   { id: 'udskrift', title: 'Udskrift', keywords: 'pdf print', text: 'Udskriv eller gem som PDF med Ctrl+P.' },
   {
