@@ -47,6 +47,8 @@ export interface PathResult {
   connected: boolean;
   farthestDeviceId?: string;
   sheetId?: string;
+  /** Kablerne på vejen fra tavlen til det fjerneste symbol (tavlen først). */
+  cableIds?: string[];
 }
 
 export interface GroupCalc {
@@ -80,7 +82,7 @@ export interface GroupCalc {
 
 const CEILING_SYMBOLS = new Set(['lampe', 'spot', 'armatur-led', 'noedlys', 'lampe-vaeg', 'lampe-ude']);
 const SWITCH_PREFIX = 'afb-';
-const BOARD_SYMBOLS = new Set(['tavle', 'tavle-under']);
+export const BOARD_SYMBOLS = new Set(['tavle', 'tavle-under']);
 
 export function insulationOf(c: Cable): 'PVC' | 'XLPE' {
   if (c.spec.insulation) return c.spec.insulation;
@@ -184,36 +186,41 @@ function peCrossSection(c: Cable): number {
  * Korteste vej (efter længde) fra en tavle til hvert af gruppens symboler gennem gruppens kabler.
  * Returnerer den længste af disse veje (dvs. vejen til det fjerneste symbol).
  */
-export function worstPath(project: Project, groupId: string): PathResult | null {
-  let best: PathResult | null = null;
-  let anyCable = false;
-  let fallback = { len: 0, ls: 0, lsPe: 0, conductor: 'Cu' as 'Cu' | 'Al' };
-  for (const sheet of project.sheets) {
-    const cables = sheet.cables.filter((c) => c.groupId === groupId && isPower(c));
-    if (cables.length === 0) continue;
-    anyCable = true;
-    for (const c of cables) {
-      const l = cableLength(c, project.settings, sheet);
-      const m = (l.planMm + l.verticalMm) / 1000;
-      fallback.len += m;
-      fallback.ls += m / c.spec.crossSectionMm2;
-      fallback.lsPe += m / peCrossSection(c);
-      if (c.spec.conductor === 'Al') fallback.conductor = 'Al';
-    }
-    const boards = sheet.devices.filter((d) => BOARD_SYMBOLS.has(d.symbolId)).map((d) => d.id);
-    if (boards.length === 0) continue;
+/** Gruppens kabler på ét ark som graf over symbolerne, med korteste vej (efter længde) fra tavlen til hvert symbol. */
+export interface SheetTree {
+  sheet: Sheet;
+  /** Gruppens stærkstrømskabler på arket. */
+  cables: Cable[];
+  /** Kablets længde i m (vandret + lodret, uden spild). */
+  lengthM: Map<string, number>;
+  boards: string[];
+  dist: Map<string, { len: number; ls: number; lsPe: number; al: boolean }>;
+  /** Forrige symbol og kablet derfra på den korteste vej fra tavlen. */
+  prev: Map<string, { node: string; cableId: string }>;
+}
+
+export function groupSheetTree(project: Project, sheet: Sheet, groupId: string): SheetTree | null {
+  const cables = sheet.cables.filter((c) => c.groupId === groupId && isPower(c));
+  if (cables.length === 0) return null;
+  const lengthM = new Map<string, number>();
+  for (const c of cables) {
+    const l = cableLength(c, project.settings, sheet);
+    lengthM.set(c.id, (l.planMm + l.verticalMm) / 1000);
+  }
+  const boards = sheet.devices.filter((d) => BOARD_SYMBOLS.has(d.symbolId)).map((d) => d.id);
+  const dist: SheetTree['dist'] = new Map();
+  const prev: SheetTree['prev'] = new Map();
+  if (boards.length) {
     // Dijkstra over symboler
-    type E = { to: string; len: number; ls: number; lsPe: number; al: boolean };
+    type E = { to: string; cableId: string; len: number; ls: number; lsPe: number; al: boolean };
     const adj = new Map<string, E[]>();
     for (const c of cables) {
       if (!c.fromDeviceId || !c.toDeviceId) continue;
-      const l = cableLength(c, project.settings, sheet);
-      const m = (l.planMm + l.verticalMm) / 1000;
-      const e = { len: m, ls: m / c.spec.crossSectionMm2, lsPe: m / peCrossSection(c), al: c.spec.conductor === 'Al' };
+      const m = lengthM.get(c.id)!;
+      const e = { cableId: c.id, len: m, ls: m / c.spec.crossSectionMm2, lsPe: m / peCrossSection(c), al: c.spec.conductor === 'Al' };
       (adj.get(c.fromDeviceId) ?? adj.set(c.fromDeviceId, []).get(c.fromDeviceId)!).push({ to: c.toDeviceId, ...e });
       (adj.get(c.toDeviceId) ?? adj.set(c.toDeviceId, []).get(c.toDeviceId)!).push({ to: c.fromDeviceId, ...e });
     }
-    const dist = new Map<string, { len: number; ls: number; lsPe: number; al: boolean }>();
     const queue: string[] = [];
     for (const b of boards) {
       dist.set(b, { len: 0, ls: 0, lsPe: 0, al: false });
@@ -232,15 +239,53 @@ export function worstPath(project: Project, groupId: string): PathResult | null 
         const cur = dist.get(e.to);
         if (!cur || nd.len < cur.len) {
           dist.set(e.to, nd);
+          prev.set(e.to, { node: u, cableId: e.cableId });
           queue.push(e.to);
         }
       }
     }
+  }
+  return { sheet, cables, lengthM, boards, dist, prev };
+}
+
+/** Kablerne på vejen fra tavlen til symbolet (tavlen først). */
+export function pathCables(tree: SheetTree, deviceId: string): string[] {
+  const out: string[] = [];
+  let n = deviceId;
+  for (let guard = 0; guard < 10000; guard++) {
+    const p = tree.prev.get(n);
+    if (!p) break;
+    out.unshift(p.cableId);
+    n = p.node;
+  }
+  return out;
+}
+
+/**
+ * Korteste vej (efter længde) fra en tavle til hvert af gruppens symboler gennem gruppens kabler.
+ * Returnerer den længste af disse veje (dvs. vejen til det fjerneste symbol).
+ */
+export function worstPath(project: Project, groupId: string): PathResult | null {
+  let best: PathResult | null = null;
+  let anyCable = false;
+  const fallback = { len: 0, ls: 0, lsPe: 0, conductor: 'Cu' as 'Cu' | 'Al' };
+  for (const sheet of project.sheets) {
+    const tree = groupSheetTree(project, sheet, groupId);
+    if (!tree) continue;
+    anyCable = true;
+    for (const c of tree.cables) {
+      const m = tree.lengthM.get(c.id)!;
+      fallback.len += m;
+      fallback.ls += m / c.spec.crossSectionMm2;
+      fallback.lsPe += m / peCrossSection(c);
+      if (c.spec.conductor === 'Al') fallback.conductor = 'Al';
+    }
+    if (tree.boards.length === 0) continue;
     // Symboler i gruppen – også dem, hvor kun en indsats hører til gruppen (v0.26)
     for (const d of sheet.devices) {
       if (!inGroup(d, groupId)) continue;
-      const r = dist.get(d.id);
-      if (!r || boards.includes(d.id)) continue;
+      const r = tree.dist.get(d.id);
+      if (!r || tree.boards.includes(d.id)) continue;
       if (!best || !best.connected || r.len > best.lengthM) {
         best = {
           lengthM: r.len,
@@ -250,6 +295,7 @@ export function worstPath(project: Project, groupId: string): PathResult | null 
           connected: true,
           farthestDeviceId: d.id,
           sheetId: sheet.id,
+          cableIds: pathCables(tree, d.id),
         };
       }
     }
@@ -257,6 +303,17 @@ export function worstPath(project: Project, groupId: string): PathResult | null 
   if (best) return best;
   if (!anyCable) return null;
   return { lengthM: fallback.len, lOverS: fallback.ls, lOverSPe: fallback.lsPe, conductor: fallback.conductor, connected: false };
+}
+
+/** Spændingsfald i % ved strømmen i (A) for en vej – den formel, gruppeskemaet bruger (DS/HD 60364-5-52, anneks G). */
+export function vdropPctFor(path: Pick<PathResult, 'lOverS' | 'lengthM' | 'conductor'>, g: Group, i: number, U0: number, T: Tables): number {
+  const rho = path.conductor === 'Al' ? T.param(PARAM.rhoAlVd) : T.param(PARAM.rhoCuVd);
+  const lambda = T.param(PARAM.reactance) / 1000;
+  const cosPhi = g.cosPhi ?? 1;
+  const b = g.phase === '3-faset' ? 1 : 2;
+  const sin = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+  const u = b * (rho * path.lOverS * cosPhi + lambda * path.lengthM * sin) * i;
+  return Math.round((u / U0) * 1000) / 10;
 }
 
 export function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
@@ -277,6 +334,19 @@ export function iaFor(g: Group, T: Tables, tDisconnect: number): number | null {
 }
 
 /** Apparatets typiske effekt (W): angivet på symbolet, ellers maks. × procent fra tabellen 'typisk-effekt'. */
+/** I2 = faktor × In: den strøm, der sikkert får sikringen til at bryde (tabel 'i2'). */
+export function i2Factor(g: Group, T: Tables): number {
+  const i2t = T.get('i2');
+  const inA = g.protection.ratingA;
+  return g.protection.type === 'smeltesikring' ? (inA <= 4 ? i2t.values[1][0] : inA < 16 ? i2t.values[2][0] : i2t.values[3][0]) : i2t.values[0][0];
+}
+
+/** Kablet er beskyttet mod overbelastning af gruppens sikring: In ≤ Iz og I2 ≤ 1,45 × Iz. */
+export function overloadOk(iz: number, g: Group, T: Tables): boolean {
+  const inA = g.protection.ratingA;
+  return inA <= iz + 1e-9 && i2Factor(g, T) * inA <= 1.45 * iz + 1e-9;
+}
+
 export function typicalPowerW(d: Device, T: Tables): number {
   if (d.props.typicalPowerW !== undefined) return d.props.typicalPowerW;
   const max = d.props.powerW ?? 0;
@@ -318,8 +388,6 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   const powerW = devices.reduce((sum, d) => sum + (d.props.powerW ?? d.props.typicalPowerW ?? 0), 0) + psuW;
   const typicalW = devices.reduce((sum, d) => sum + typicalPowerW(d, T), 0) + psuW;
   const devicesWithPower = devices.filter((d) => d.props.powerW || d.props.typicalPowerW).length;
-  const cosPhi = g.cosPhi ?? 1;
-  const threePhase = g.phase === '3-faset';
   const r1 = (x: number) => Math.round(x * 10) / 10;
   let ib: number | null = null;
   let ibMax: number | null = null;
@@ -396,15 +464,7 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
       });
     }
     if (weakest) {
-      const i2t = T.get('i2');
-      const f =
-        g.protection.type === 'smeltesikring'
-          ? inA <= 4
-            ? i2t.values[1][0]
-            : inA < 16
-              ? i2t.values[2][0]
-              : i2t.values[3][0]
-          : i2t.values[0][0];
+      const f = i2Factor(g, T);
       const i2 = f * inA;
       if (i2 > 1.45 * weakest.iz! + 1e-9) {
         checks.push({
@@ -423,13 +483,8 @@ export function calcGroup(project: Project, g: Group, T: Tables): GroupCalc {
   const vdLimit = kind === 'belysning' ? T.param(PARAM.vdLighting) : T.param(PARAM.vdOther);
   let vdropPct: number | null = null;
   if (path) {
-    const rho = path.conductor === 'Al' ? T.param(PARAM.rhoAlVd) : T.param(PARAM.rhoCuVd);
-    const lambda = T.param(PARAM.reactance) / 1000;
     const i = ib ?? inA;
-    const b = threePhase ? 1 : 2;
-    const sin = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
-    const u = b * (rho * path.lOverS * cosPhi + lambda * path.lengthM * sin) * i;
-    vdropPct = Math.round((u / U0) * 1000) / 10;
+    vdropPct = vdropPctFor(path, g, i, U0, T);
     const basis = `${fmt(path.lengthM)} m${path.connected ? ' fra tavlen til fjerneste symbol' : ' (samlet kabellængde – gruppen er ikke forbundet til en tavle)'}, I = ${fmt(i)} A${ib === null ? ' (= In, da Ib er ukendt)' : ''}`;
     checks.push({
       id: 'du',

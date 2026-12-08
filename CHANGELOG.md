@@ -1,5 +1,18 @@
 # Ændringer
 
+## 0.30.0 – kabelvalg: større kabel for spændingsfaldet og den spildte strøm
+
+- **Kabelvalg** (ny underfane under Tavle, og knappen "Kabelvalg…" ved hver gruppe i gruppeskemaet): prøv et andet tværsnit – fx 2,5 mm² i stedet for 1,5 mm² – på hele gruppen eller kun på enkelte kabelstykker, og se hvad det giver, før du ændrer noget.
+  - **Pr. kabelstykke:** hvert kabel på tegningen mellem tavle, dåser og udtag står for sig med længde, den strøm der løber i det, og om det ligger på vejen til det fjerneste symbol (kun de stykker tæller i spændingsfaldet). Vælg et nyt tværsnit pr. stykke, eller tryk "Hele gruppen ét trin op".
+  - **Før og efter:** spændingsfaldet mod kravet, gruppeskemaets kontrol, tabet i kablerne i watt, spildt strøm i kWh og kroner om året, udgiften til kablerne, hvornår det er tjent hjem, og hvad du har sparet over hele perioden.
+  - **Klar kravene billigst** finder det billigste, der klarer spændingsfaldet – og som sørger for, at sikringen beskytter kablet (In ≤ Iz). Fx er det tit billigere at lægge større kabel på det korte stykke ud til den store last end på hele stikledningen. Mangler en pris, prøves den størrelse ikke (og siden siger hvilke); mangler de vigtigste priser, regnes der i mindst kobber.
+  - **Det, der betaler sig** klarer først kravene og lægger derefter større kabel på de stykker, hvor den sparede strøm betaler kablet hjem over perioden. Lange stykker med stor strøm betaler sig; korte grene med lille strøm gør ikke.
+  - **Nyt eller udskiftning:** vælg om kablerne ikke er trukket endnu (kun merprisen for det større kabel tæller) eller skal skiftes ud (hele prisen for det nye kabel plus "andre udgifter").
+  - **Driftstid pr. gruppe:** timer om året ved fuld typisk last eller gruppens forbrug i kWh om året. Uden tal bruges et forslag efter kredsart (belysning, stikkontakter, varme …).
+  - **Priser pr. meter** er de samme som i materialelisten. De kan tastes direkte på siden og gemmes i prisbogen (kabler med EL-nr.) eller under Mine varer.
+  - **Brug på tegningen** sætter de nye tværsnit på kablerne i ét trin. Materialeliste, gruppeskema og regeltjek følger med, og Ctrl+Z (eller knappen Fortryd) fortryder.
+  - Driftstimer, elpris, periode og moms står i den nye tabel **"Kabelvalg: driftstid og elpris"** under Tabelværdier, så du kan rette dem til dit eget forbrug og din elpris.
+
 ## 0.29.1 – badezoner bag en brusevæg
 
 - **Badezonerne siver ikke længere gennem en brusevæg.** Hvor brusevæggen mødte bagvæggen (eller stod med en lille spalte op til den), kunne zonen smutte igennem lige langs bagvæggens flade og lave en tynd stribe på den tørre side. I 3D så det ud som en våd væg i hele højden bag brusevæggen. Væggene regnes nu tætte i samlingerne, så området bag brusevæggen er tørt – zonen går kun rundt om væggens frie ende, som snoren ville.
@@ -22,6 +35,7 @@
 - **Dokumentation** (ny underfane under Kontrol):
   - **Brugervejledning til huset** til dem, der bor der – lavet ud fra tegningen: grupperne og hvad de forsyner (også rum for rum), fejlstrømsafbryderne (hvor de sidder, hvilke grupper, hvordan de afprøves, og hvad man gør, når de slår fra), smarthome-moduler og lavvolt, og hvor tavlen, hovedafbryderen og elmåleren sidder. Du skriver kun det, programmet ikke kan vide (indledning, placeringer, kontakt og egne tekster), og ser vejledningen ved siden af.
   - **Samlet PDF-mappe:** vælg delene – forside med indholdsfortegnelse, brugervejledning, tegningerne, gruppeskema, gruppefortegnelse, strimler, tavledesign, måleskemaer, regeltjek og materialeliste – og få én PDF med sidetal. Hver del får sit eget papir (fx tegningerne i A3 på tværs og skemaerne i A4).
+
 ## 0.28.0 – etaper, budget og tilbud
 
 - **Etaper:** del projektet op i omgange, fx "1: Køkken" og "2: Bad". Under Egenskaber for projektet → **Etaper** laver du en etape og vælger rummene (de rum, du har markeret, kommer med med det samme).

@@ -432,7 +432,33 @@ const VERIFY_PARAMS: NumTable = {
 };
 export const MS = { insMin: 0, rcdT1: 1, rcdT5: 2, ul: 3, ikMargin: 4, rhoCu30: 5, rhoAl30: 6, rpeFactor: 7, rpeOffset: 8 } as const;
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS, VERIFY_PARAMS];
+/** Kabelvalg (v0.30): driftstid, elpris og periode til tabet i kablerne. */
+const CABLE_CHOICE: NumTable = {
+  id: 'kabelvalg',
+  title: 'Kabelvalg: driftstid og elpris',
+  source: 'Egne vejledende værdier – ret dem til dit eget forbrug og din elpris.',
+  description:
+    'Bruges på Tavle → Kabelvalg til at regne tabet i kablerne om til kWh og kroner. Driftstimerne er antal timer om året, gruppen bruger sin typiske effekt; de kan rettes pr. gruppe, eller du kan taste gruppens forbrug i kWh. Elprisen er inkl. afgifter og moms – derfor regnes kabelpriserne også med moms.',
+  rowLabel: 'Parameter',
+  rows: [
+    'Driftstimer pr. år: belysning (h)',
+    'Driftstimer pr. år: stikkontakter (h)',
+    'Driftstimer pr. år: fast tilslutning (h)',
+    'Driftstimer pr. år: motor (h)',
+    'Driftstimer pr. år: varme (h)',
+    'Driftstimer pr. år: andet (h)',
+    'Elpris inkl. afgifter og moms (kr./kWh)',
+    'Regnes over (år)',
+    'Moms på kabelpriserne (%)',
+  ],
+  cols: ['Værdi'],
+  values: [[1500], [800], [600], [1000], [2000], [500], [2.5], [30], [25]],
+};
+export const CC = { hoursFirst: 0, price: 6, years: 7, vat: 8 } as const;
+/** Rækken med driftstimer for en kredsart. */
+export const CC_KIND_ROW: Record<string, number> = { belysning: 0, stikkontakter: 1, 'fast tilslutning': 2, motor: 3, varme: 4, andet: 5 };
+
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS, VERIFY_PARAMS, CABLE_CHOICE];
 
 export const PARAM = {
   rhoCuVd: 0,

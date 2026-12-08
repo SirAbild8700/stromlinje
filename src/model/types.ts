@@ -1037,6 +1037,14 @@ export interface Group {
   rcdUnitId?: Id;
   /** Tekst på gruppefortegnelsen og i brugervejledningen (v0.29). Tom = programmets beskrivelse af, hvad gruppen forsyner. */
   directoryText?: string;
+  /** Hvor meget gruppen bruges – til tabet i kablerne under Kabelvalg (v0.30). Mangler: tabellens driftstimer. */
+  usage?: GroupUsage;
+}
+
+/** Driftstid: timer pr. år ved typisk effekt, eller årligt forbrug i kWh. Uden værdi: tabellens forslag (timer). */
+export interface GroupUsage {
+  kind: 'timer' | 'kwh';
+  value?: number;
 }
 
 export type CircuitKind = 'belysning' | 'stikkontakter' | 'fast tilslutning' | 'motor' | 'varme' | 'andet';

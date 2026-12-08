@@ -56,6 +56,15 @@ export type PropsTab = 'generelt' | 'komponenter' | 'ledere' | 'smart' | 'vare';
 
 export type ViewMode = '2d' | 'split' | '3d';
 
+/** Kabelvalg: gruppe, tværsnit der prøves, og om kablerne er nye eller skal skiftes ud. */
+export interface CableChoiceState {
+  groupId: string;
+  sizes: Record<string, number>;
+  mode: 'nyt' | 'udskiftning';
+  /** Andre udgifter ved udskiftning (kr. inkl. moms). */
+  extraKr: number;
+}
+
 /** Programmets hovedsider. */
 export type Section =
   | 'tegning'
@@ -63,6 +72,7 @@ export type Section =
   | 'tavledesign'
   | 'stroemveje'
   | 'fortegnelse'
+  | 'kabelvalg'
   | 'materialer'
   | 'priser'
   | 'katalog'
@@ -164,6 +174,8 @@ interface EditorState {
   catalogItemId: string | null;
   /** Materialelistens udsnit: '' = hele projektet, et ark-id eller 'etape:<id>' (v0.28). */
   materialsScope: string;
+  /** Kabelvalg (v0.30): valgt gruppe og de tværsnit, der prøves (pr. kabel-id) – huskes, mens programmet kører. */
+  cableChoice: CableChoiceState;
   /** Inventar-værktøjet: type, række eller enkelt modul, og modulbredde. */
   furnitureKind: FurnitureKind;
   furnitureMode: 'række' | 'modul';
@@ -268,6 +280,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   activeCatalogId: null,
   catalogItemId: null,
   materialsScope: '',
+  cableChoice: { groupId: '', sizes: {}, mode: 'nyt', extraKr: 0 },
   furnitureKind: 'underskab',
   furnitureMode: 'række',
   furnitureModuleMm: 600,

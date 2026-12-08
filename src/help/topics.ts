@@ -173,6 +173,13 @@ export const HELP_TOPICS: HelpTopic[] = [
     text: 'Under Tavle → Gruppeskema ser du grupperne med beregninger, under Indkøb → Materialeliste hvad der skal købes. Tjek tabelværdierne under Fil → Tabelværdier.',
   },
   {
+    id: 'kabelvalg',
+    title: 'Kabelvalg',
+    keywords: 'tværsnit kabelstørrelse spændingsfald tab spildstrøm tilbagebetaling elpris driftstimer kwh betaler sig 1,5 2,5',
+    text:
+      'Tavle → Kabelvalg (eller "Kabelvalg…" ved en gruppe i gruppeskemaet): prøv et andet tværsnit på hele gruppen eller på de enkelte kabelstykker og se spændingsfaldet, tabet i kablerne (spildt strøm), hvad det koster om året, og hvornår det større kabel er tjent hjem. "Klar kravene billigst" finder det billigste, der klarer spændingsfaldet, og at sikringen beskytter kablet (In ≤ Iz). "Det, der betaler sig" lægger derudover større kabel, hvor det tjener sig hjem over perioden. Vælg om kablerne er nye (kun merprisen tæller) eller skal skiftes ud (hele prisen og andre udgifter). Driftstiden sættes pr. gruppe i timer eller kWh om året; elpris og periode står i tabellen "Kabelvalg". Intet ændres, før du trykker "Brug på tegningen" – og det kan fortrydes med Ctrl+Z.',
+  },
+  {
     id: 'fortegnelse',
     title: 'Gruppefortegnelse og strimler',
     keywords: 'gruppefortegnelse tavlelåge strimler din-skinne mærkning moduler 17,5 mm',

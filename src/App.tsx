@@ -15,6 +15,7 @@ import { MaterialsPage } from './pages/MaterialsPage';
 import { QuotePage } from './pages/QuotePage';
 import { VerifyPage } from './pages/VerifyPage';
 import { DirectoryPage } from './pages/DirectoryPage';
+import { CableChoicePage } from './pages/CableChoicePage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { BoardDesignPage } from './pages/BoardDesignPage';
 import { RulesPage } from './pages/RulesPage';
@@ -142,6 +143,13 @@ export function App() {
         <div className="main page-wrap">
           <HelpScope place="tavle">
             <BoardPage />
+          </HelpScope>
+        </div>
+      )}
+      {section === 'kabelvalg' && (
+        <div className="main page-wrap">
+          <HelpScope place="kabelvalg">
+            <CableChoicePage />
           </HelpScope>
         </div>
       )}

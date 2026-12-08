@@ -23,6 +23,7 @@ import type { CheckLevel } from '../calc/dimension';
 import { getSymbol } from '../symbols/library';
 import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
 import { inGroup } from '../assembly/units';
+import { openCableChoice } from './CableChoicePage';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -243,6 +244,9 @@ function GroupDetail({ group, calc, onClose }: { group: Group; calc: GroupCalc; 
         </p>
         <div className="btn-row">
           <button onClick={showOnDrawing}>Vis på tegningen</button>
+          <button onClick={() => openCableChoice(group.id)} title="Prøv andre tværsnit: spændingsfald, tab i kablerne og om det betaler sig" data-testid="open-cablechoice">
+            Kabelvalg…
+          </button>
           <button onClick={onClose}>Luk</button>
         </div>
       </div>

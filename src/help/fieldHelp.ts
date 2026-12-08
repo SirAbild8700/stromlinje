@@ -29,7 +29,8 @@ export type HelpPlace =
   | 'oplysninger'
   | 'tilbud'
   | 'maaleskema'
-  | 'dokumentation';
+  | 'dokumentation'
+  | 'kabelvalg';
 
 /** Stedets navn i søgningen. */
 export const PLACE_LABEL: Record<HelpPlace, string> = {
@@ -55,6 +56,7 @@ export const PLACE_LABEL: Record<HelpPlace, string> = {
   tilbud: 'Tilbud',
   maaleskema: 'Måleskema',
   dokumentation: 'Dokumentation',
+  kabelvalg: 'Kabelvalg',
 };
 
 const IZ = 'Strømværdien Iz er det, kablet må belastes med uden at blive for varmt.';
@@ -312,6 +314,15 @@ export const FIELD_HELP: Record<string, string> = {
   'maaleskema:Ik ved tavlen': 'Kortslutningsstrømmen målt i tavlen. Noteres på skemaet.',
   'maaleskema:Hovedudligning': 'Gennemgang i hovedudligningen: vand-, varme- og gasrør m.m. er forbundet til hovedjordklemmen.',
   'maaleskema:Fasefølge': 'Kun ved 3-faset forsyning: fasefølgen er tjekket, fx til motorer og 3-fasede stik.',
+  // Kabelvalg (v0.30)
+  'kabelvalg:Gruppe': 'Gruppen, du vil prøve andre tværsnit på. Alle gruppens kabler på tegningen kommer med som stykker.',
+  'kabelvalg:Driftstid':
+    'Hvor meget gruppen bruges om året: timer ved fuld typisk last eller forbruget i kWh (fx fra en bimåler). Tomt = tabellens forslag efter kredsart. Gemmes på gruppen.',
+  'kabelvalg:Kablerne er':
+    '"Ikke trukket endnu": kun merprisen for det større kabel tæller. "Trukket – skal skiftes": hele prisen for det nye kabel plus andre udgifter, regnet én gang.',
+  'kabelvalg:Elpris pr. kWh': 'Din pris pr. kWh inkl. afgifter og moms. Står i tabellen "Kabelvalg" under Tabelværdier og gælder alle projekter.',
+  'kabelvalg:Regnes over': 'Antal år, besparelsen lægges sammen over i "Over … år". Står i tabellen "Kabelvalg" og gælder alle projekter.',
+  'kabelvalg:Andre udgifter': 'Udgifter ud over kablet, når et trukket kabel skal skiftes ud – fx fuger, maling eller leje af værktøj (inkl. moms).',
   // Gruppefortegnelse (v0.29)
   'tavle:Papir': 'A4 eller A3 på langs. Er en skinne længere end papiret, deles strimlen ved en grænse mellem to komponenter.',
   'tavle:Strimlens højde': 'Højden på strimlen i mm. Mål pladsen over komponenterne i din tavle. Under 9 mm vises kun navnet.',

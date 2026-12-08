@@ -28,6 +28,7 @@ const PAGE_KEYWORDS: Record<string, string> = {
   regler: 'tjekliste kontrol bek 1082',
   tavle: 'tavleskema dimensionering',
   fortegnelse: 'gruppefortegnelse tavlelåge strimler din-skinne mærkning',
+  kabelvalg: 'tværsnit kabelstørrelse spændingsfald tab spildstrøm tilbagebetaling elpris driftstimer kwh 2,5 mm² betaler sig',
   maaleskema: 'verifikation slutkontrol afprøvning eftersyn målinger isolation rcd',
   dokumentation: 'brugervejledning pdf-mappe aflevering forside indholdsfortegnelse',
 };
