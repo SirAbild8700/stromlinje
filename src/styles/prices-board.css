@@ -120,6 +120,92 @@
 .sup-btn:hover {
   filter: brightness(0.95);
 }
+.sup-btn {
+  border-left: 3px solid var(--sup, var(--line-strong));
+}
+.sup-btn.direct {
+  background: var(--sup, var(--accent));
+  border-color: var(--sup, var(--accent));
+}
+/* Forhandlere (v0.31) */
+.sup-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  vertical-align: baseline;
+  flex-shrink: 0;
+}
+.sup-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 2px 0 8px;
+}
+.sup-chip {
+  padding: 2px 10px 2px 8px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: line-through;
+}
+.sup-chip::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: var(--line-strong);
+}
+.sup-chip.on {
+  color: var(--text);
+  text-decoration: none;
+  border-color: var(--sup);
+}
+.sup-chip.on::before {
+  background: var(--sup);
+}
+.sup-color {
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.suppliers-table td {
+  vertical-align: middle;
+}
+.muted-row td {
+  color: var(--muted);
+}
+.muted-row input:not([type='checkbox']) {
+  opacity: 0.7;
+}
+/* Sammenlign forhandlere (v0.31) */
+.compare-table td,
+.compare-lines td {
+  vertical-align: top;
+}
+.compare-table .best-row td {
+  background: #eaf7ee;
+}
+.compare-table .sum-row td {
+  border-top: 2px solid var(--line-strong);
+}
+.compare-table .badge {
+  margin-left: 6px;
+  font-size: 10.5px;
+  padding: 0 6px;
+  background: #d9f0e0;
+  color: #1f6b3a;
+}
 
 /* Tavledesign */
 .board-designer {

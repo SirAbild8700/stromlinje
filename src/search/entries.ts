@@ -93,7 +93,23 @@ function pageEntries(): SearchEntry[] {
     }
   out.push(
     { id: 'side:katalog', kind: 'side', label: 'Mine varer', detail: 'Indkøb → Varer', keywords: 'varer katalog standardsæt', run: () => ed().set({ section: 'katalog' }) },
-    { id: 'side:priser', kind: 'side', label: 'Alle priser', detail: 'Indkøb → Varer', keywords: 'varer prisbog priser import grossist', run: () => ed().set({ section: 'priser' }) },
+    { id: 'side:priser', kind: 'side', label: 'Alle priser', detail: 'Indkøb → Varer', keywords: 'varer prisbog priser import grossist forhandler', run: () => ed().set({ section: 'priser' }) },
+    {
+      id: 'side:sammenlign',
+      kind: 'side',
+      label: 'Sammenlign forhandlere',
+      detail: 'Indkøb → Varer',
+      keywords: 'forhandlere grossister billigste pris projekt materialeliste sammenligning',
+      run: () => ed().set({ section: 'sammenlign' }),
+    },
+    {
+      id: 'side:forhandlere',
+      kind: 'side',
+      label: 'Forhandlere',
+      detail: 'Indkøb → Varer',
+      keywords: 'grossister lemvigh solar dahl byggemarked webshop søgelink farve vis skjul ny forhandler',
+      run: () => ed().set({ section: 'katalog', suppliersOpen: true }),
+    },
   );
   const tabs: [RightPanelTab, string, string][] = [
     ['egenskaber', 'Egenskaber', 'det valgte på tegningen'],

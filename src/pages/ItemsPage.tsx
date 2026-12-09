@@ -1,62 +1,69 @@
 /**
- * Varer (v0.23): én fane med dit katalog ("Mine varer") og prisbogen ("Alle priser"). Import af prisfiler og
- * grossisternes opsætning er fælles. Visningen følger `editorStore.section` ('katalog' | 'priser').
+ * Varer (v0.23, v0.31): én fane med dit katalog ("Mine varer"), prisbogen ("Alle priser") og en sammenligning af
+ * forhandlerne for projektet ("Sammenlign"). Import af prisfiler og forhandlerne er fælles. Visningen følger
+ * `editorStore.section` ('katalog' | 'priser' | 'sammenlign').
  */
 import { useState } from 'react';
 import { useCatalog } from '../catalog/store';
 import { usePrices } from '../prices/store';
 import type { Table } from '../prices/importFile';
-import { useEditor } from '../store/editorStore';
+import { useEditor, type Section } from '../store/editorStore';
 import { CatalogView } from './CatalogPage';
+import { CompareView } from './CompareView';
 import { DataLink } from './DataPage';
 import { PriceImportDialog } from './PriceImportDialog';
-import { PriceListView, startPriceImport, SuppliersCard } from './PricesPage';
+import { PriceListView, startPriceImport } from './PricesPage';
+import { SupplierChips, SuppliersCard } from './SuppliersCard';
 import { HelpScope } from '../help/HelpTip';
 
 export function ItemsPage() {
   const section = useEditor((s) => s.section);
-  const view = section === 'priser' ? 'priser' : 'katalog';
+  const view: Section = section === 'priser' || section === 'sammenlign' ? section : 'katalog';
   const items = useCatalog((s) => s.catalog.items.length);
   const prices = usePrices((s) => Object.keys(s.book.items).length);
   const savingCat = useCatalog((s) => s.saving);
   const savingPrices = usePrices((s) => s.saving);
   const saving = savingCat || savingPrices;
   const [imp, setImp] = useState<{ name: string; table: Table } | null>(null);
-  const [setup, setSetup] = useState(false);
+  const setup = useEditor((s) => s.suppliersOpen);
   const n = (x: number) => x.toLocaleString('da-DK');
+  const tab = (id: Section, label: string, count: number | null, testid: string) => (
+    <button role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => useEditor.getState().set({ section: id })} data-testid={testid}>
+      {label} {count !== null && <span className="muted">({n(count)})</span>}
+    </button>
+  );
   return (
     <div className="page items-page" data-testid="items-page">
       <div className="page-head">
         <h2>Varer</h2>
         <div className="seg" role="tablist" aria-label="Visning">
-          <button role="tab" aria-selected={view === 'katalog'} className={view === 'katalog' ? 'on' : ''} onClick={() => useEditor.getState().set({ section: 'katalog' })} data-testid="items-tab-mine">
-            Mine varer <span className="muted">({n(items)})</span>
-          </button>
-          <button role="tab" aria-selected={view === 'priser'} className={view === 'priser' ? 'on' : ''} onClick={() => useEditor.getState().set({ section: 'priser' })} data-testid="items-tab-priser">
-            Alle priser <span className="muted">({n(prices)})</span>
-          </button>
+          {tab('katalog', 'Mine varer', items, 'items-tab-mine')}
+          {tab('priser', 'Alle priser', prices, 'items-tab-priser')}
+          {tab('sammenlign', 'Sammenlign', null, 'items-tab-sammenlign')}
         </div>
         <div className="btn-row">
           <span className="muted small">
             {saving ? 'Gemmer …' : 'Gemt i '}
             {!saving && <DataLink />}
           </span>
-          <button className={setup ? 'on' : ''} onClick={() => setSetup(!setup)} title="Søgelinks pr. grossist, advarsel om gamle priser og moms" data-testid="items-setup">
-            Grossister …
+          <button
+            className={setup ? 'on' : ''}
+            onClick={() => useEditor.getState().set({ suppliersOpen: !setup })}
+            title="Grossister og egne forhandlere: navn, farve, søgelink, vis/skjul – og advarsel om gamle priser og moms"
+            data-testid="items-setup"
+          >
+            Forhandlere …
           </button>
           <button className="primary" onClick={() => startPriceImport(setImp)} data-testid="price-import">
             Importér prisfil…
           </button>
         </div>
       </div>
+      <SupplierChips />
       {setup && <SuppliersCard />}
-      {view === 'katalog' ? (
-        <HelpScope place="katalog">
-          <CatalogView />
-        </HelpScope>
-      ) : (
-        <PriceListView />
-      )}
+      <HelpScope place="katalog">
+        {view === 'katalog' ? <CatalogView /> : view === 'priser' ? <PriceListView /> : <CompareView />}
+      </HelpScope>
       {imp && <PriceImportDialog fileName={imp.name} table={imp.table} onClose={() => setImp(null)} />}
     </div>
   );

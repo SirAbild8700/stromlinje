@@ -33,7 +33,7 @@ import { cableSpecLabel } from '../model/catalog';
 import type { CableSpec, Device, Group, GroupUsage, Project } from '../model/types';
 import { Field, NumberInput, Select } from '../panels/fields';
 import { protectionLabel } from '../panels/GroupsPanel';
-import type { PriceBook } from '../prices/pricebook';
+import { visibleSuppliers, type PriceBook } from '../prices/pricebook';
 import { usePrices } from '../prices/store';
 import { useEditor, type CableChoiceState } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
@@ -81,7 +81,7 @@ export function applyCableSizes(sizes: Record<string, number>): number {
 /** Gem en pris pr. meter: med EL-nr. i prisbogen, ellers på varen i kataloget (eller i projektet, hvis linjen er "kun i dette projekt"). */
 export function saveCablePrice(project: Project, spec: CableSpec, pr: CablePrice, value: number | undefined, book: PriceBook) {
   if (pr.el) {
-    usePrices.getState().setQuote(pr.el, pr.supplier ?? book.suppliers[0].id, value ?? null, pr.name);
+    usePrices.getState().setQuote(pr.el, pr.supplier ?? (visibleSuppliers(book)[0] ?? book.suppliers[0]).id, value ?? null, pr.name);
     return;
   }
   const local = project.materials?.overrides?.[pr.key]?.local;

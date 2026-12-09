@@ -202,12 +202,20 @@ export interface CatalogItem {
   elNumber?: string;
   ean?: string;
   unit?: string;
-  /** Pris (kr. ekskl. moms) for varer uden EL-nr. – med EL-nr. ligger prisen i prisbogen. */
+  /** Pris uden forhandler (kr. ekskl. moms) for varer uden EL-nr. – med EL-nr. ligger prisen i prisbogen. */
   price?: number;
-  /** Foretrukken grossist (låst). */
+  /** Priser pr. forhandler for varer uden EL-nr. (v0.31) – med EL-nr. ligger de i prisbogen. */
+  quotes?: Partial<Record<SupplierKey, ItemQuote>>;
+  /** Foretrukken forhandler (låst). */
   supplier?: SupplierKey;
   links?: Partial<Record<SupplierKey, string>>;
   notes?: string;
+  /** Kategori i varetræet (v0.31). Mangler: foreslås ud fra symbol/type. */
+  categoryId?: string;
+  /** Mærke/producent (fx LK, ELKO, Shelly). */
+  brand?: string;
+  /** Egne felter (kategoriens felter; nøgle = feltets id). */
+  fields?: Record<string, string | number>;
   /** Vises under "Mine varer" øverst i symbolpaletten. */
   favorite?: boolean;
   /** Materialelinjer, varen bruges til (fx 'kanal:40×60' eller 'fast:kabelclips:PVIK 3G1,5'). */
@@ -364,7 +372,18 @@ export interface RcdUnit {
 }
 
 /** Grossist (fase 4): Lemvigh-Müller, Solar eller Brdr. Dahl. */
-export type SupplierKey = 'lm' | 'solar' | 'dahl';
+/** Forhandlerens id i prisbogen ('lm', 'solar', 'dahl' eller en egen forhandler, v0.31). */
+export type SupplierKey = string;
+
+/** En pris hos én forhandler (samme form som prisbogens). */
+export interface ItemQuote {
+  /** Nettopris ekskl. moms pr. enhed (kr.). */
+  price: number;
+  /** ÅÅÅÅ-MM-DD. */
+  date: string;
+  source: 'manuel' | 'import';
+  unit?: string;
+}
 
 export interface MaterialLineOverride {
   elNumber?: string;

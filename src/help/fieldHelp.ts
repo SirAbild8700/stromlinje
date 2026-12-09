@@ -79,11 +79,11 @@ export const FIELD_HELP: Record<string, string> = {
   Gruppe:
     'Den gruppe (kreds i tavlen), symbolet eller kablet hører til. Gruppen giver sikring, fejlstrømsafbryder og farve på tegningen. Gør en gruppe aktiv under fanen Grupper, så får nye symboler og kabler den automatisk.',
   'Gruppe (symboler og kabler)': 'Sæt alle de valgte symboler og kabler på samme gruppe på én gang.',
-  'EL-nummer': 'Det danske varenummer (EL-nr.). Bruges til prisen i prisbogen, knapperne til grossisterne og materialelisten.',
-  'EL-nr.': 'Det danske varenummer (EL-nr.). Bruges til prisen i prisbogen, knapperne til grossisterne og materialelisten.',
+  'EL-nummer': 'Det danske varenummer (EL-nr.). Bruges til prisen i prisbogen, knapperne til forhandlerne og materialelisten.',
+  'EL-nr.': 'Det danske varenummer (EL-nr.). Bruges til prisen i prisbogen, knapperne til forhandlerne og materialelisten.',
   Produkt: 'Varens navn i materialelisten. Tom: symbolets standardbetegnelse.',
   'dc:Produkt': 'Forsyningens fabrikat og type i materialelisten (fx en 24 V-strømforsyning til DIN-skinne).',
-  EAN: 'Stregkoden på varen (13 cifre). Bruges til at finde varen hos grossisterne, hvis den ikke har et EL-nr.',
+  EAN: 'Stregkoden på varen (13 cifre). Bruges til at finde varen hos forhandlerne, hvis den ikke har et EL-nr.',
   Indbygningsdybde:
     'Hvor dybt spot eller lampe går op i beklædningen (fra databladet). Regeltjekket sammenligner med pladsen under udhænget. Tom: ikke indbygget.',
   Montering:
@@ -208,11 +208,15 @@ export const FIELD_HELP: Record<string, string> = {
   'lavvolt:Type': 'Hvilken slags sensor eller enhed det er. Typen giver et typisk strømforbrug, som kan rettes.',
 
   // --- Varekatalog --------------------------------------------------------------
-  'katalog:Art': 'Hvilken slags vare: materiel (stik, afbrydere, lamper …), tavlekomponent, kabel, smarthome, føringsvej eller andet. Arten bestemmer felterne.',
+  Varetype: 'Hvilken slags vare: materiel (stik, afbrydere, lamper …), tavlekomponent, kabel, smarthome, føringsvej eller andet. Typen bestemmer felterne.',
+  'katalog:Art': 'Kablets art: stærkstrøm, svagstrøm, data eller antenne. Kun stærkstrømskabler regnes med i grupperne.',
+  'katalog:Kategori': 'Hvor varen står i træet til venstre. "Automatisk" lægger den efter symbol, tavlekomponent eller varetype – vælg en kategori for at lægge den et bestemt sted.',
+  Mærke: 'Producent eller serie, fx LK, ELKO eller Shelly. Bruges til at sortere og filtrere i Mine varer.',
+  'katalog:Navn': 'Varens navn, som det står i materialelisten og i paletten under "Mine varer".',
+  'Foretrukken forhandler': 'Forhandleren, varen altid skal købes hos (låst). "Billigste blandt de viste" vælger den billigste af de forhandlere, der er slået til.',
+  'Pris uden forhandler (bruges, når ingen forhandler har en pris)': 'En pris, du selv har skrevet, uden at den hører til en bestemt forhandler. Bruges kun, når ingen af de viste forhandlere har en pris på varen.',
   'katalog:Symbol': 'Det symbol, varen hører til. Når du sætter varen ind, bruges dette symbol på tegningen.',
   Enhed: 'Hvad varen tælles i (stk., m, pakke …) i materialelisten.',
-  'Foretrukken grossist': 'Grossisten, varen helst skal købes hos. Ellers vælges den billigste, der har en pris.',
-  'Pris (kr. ekskl. moms) – varen har intet EL-nr.': 'Varer uden EL-nr. findes ikke i prisbogen – skriv nettoprisen ekskl. moms her.',
   'Montagehøjde (når den sættes ind)': 'Den montagehøjde, symbolet får, når varen sættes ind på tegningen.',
   'Serie (3D)': 'Hvilken serie (fx LK FUGA eller Opus 66) delene vises som i 3D.',
   Komponent: 'Hvilken tavlekomponent varen er (automatsikring, kombiafbryder, fejlstrømsafbryder …). Varen bruges til grupper med den beskyttelse.',

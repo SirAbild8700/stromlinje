@@ -8,7 +8,9 @@ import { newId } from '../model/ids';
 import type { MaterialLineOverride, Project, SupplierKey } from '../model/types';
 import { NumberInput, TextInput } from '../panels/fields';
 import { platform } from '../platform/platform';
-import { formatEl, kr, normEan, normEl, openTarget, parsePastedRefs, searchItems, type PriceBook, type PriceItem } from '../prices/pricebook';
+import { formatEl, kr, normEan, normEl, openTarget, parsePastedRefs, searchItems, supplierName, supplierShort, visibleSuppliers, type PriceBook, type PriceItem } from '../prices/pricebook';
+import { setItemQuote } from '../prices/actions';
+import { SupplierChips, SupplierDot } from './SuppliersCard';
 import { priceLines, priceTotals, type PricedLine, type PriceTotals } from '../prices/pricing';
 import { usePrices } from '../prices/store';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
@@ -42,7 +44,7 @@ function updateExtra(
 
 /**
  * Ret en linje – egne linjer direkte. På automatiske linjer gemmes navn, EL-nr., EAN, links og pris i kataloget
- * (gælder alle projekter), eller i projektet, når linjen er sat til "kun her". Låst grossist hører altid til projektet.
+ * (gælder alle projekter), eller i projektet, når linjen er sat til "kun her". Låst forhandler hører altid til projektet.
  */
 function patchLine(l: MaterialLine, patch: { elNumber?: string; name?: string; supplier?: SupplierKey | null; price?: number | null; links?: Links | null; ean?: string | null }) {
   if (l.extraId) {
@@ -61,7 +63,7 @@ function patchLine(l: MaterialLine, patch: { elNumber?: string; name?: string; s
   }
 }
 
-/** Knapper, der åbner varen hos hver grossist: søgning på EL-nr. eller på betegnelsen. */
+/** Knapper, der åbner varen hos hver (vist) forhandler: gemt link, ellers søgning på EL-nr. eller på betegnelsen. */
 function lineRefs(line: MaterialLine, book: PriceBook) {
   const el = normEl(line.elNumber);
   const item = el ? book.items[el] : undefined;
@@ -72,13 +74,20 @@ function SupplierButtons({ line, book, onLinks }: { line: MaterialLine; book: Pr
   const refs = lineRefs(line, book);
   return (
     <span className="sup-buttons">
-      {book.suppliers.map((s) => {
+      {visibleSuppliers(book).map((s) => {
         const t = openTarget(s, refs);
         if (!t) return null;
         const title =
           t.how === 'vare' ? `Åbn varen hos ${s.name} (gemt link)` : t.how === 'betegnelse' ? `Søg efter "${line.name}" hos ${s.name}` : `Søg på ${t.how} hos ${s.name}`;
         return (
-          <button key={s.id} className={'sup-btn' + (t.how === 'vare' ? ' direct' : '')} title={title} onClick={() => platform.openExternal(t.url)} data-testid={`open-${s.id}`}>
+          <button
+            key={s.id}
+            className={'sup-btn' + (t.how === 'vare' ? ' direct' : '')}
+            style={{ ['--sup' as string]: s.color ?? '#888' }}
+            title={title}
+            onClick={() => platform.openExternal(t.url)}
+            data-testid={`open-${s.id}`}
+          >
             {s.short}
           </button>
         );
@@ -90,7 +99,7 @@ function SupplierButtons({ line, book, onLinks }: { line: MaterialLine; book: Pr
   );
 }
 
-/** Indsæt vareadresser (fra grossisternes varesider) og EAN for en linje. */
+/** Indsæt vareadresser (fra forhandlernes varesider) og EAN for en linje. */
 function LinksDialog({ line, book, onClose }: { line: MaterialLine; book: PriceBook; onClose: () => void }) {
   const refs = lineRefs(line, book);
   const [links, setLinks] = useState<Links>(refs.links);
@@ -100,17 +109,17 @@ function LinksDialog({ line, book, onClose }: { line: MaterialLine; book: PriceB
   const [foundEl, setFoundEl] = useState('');
   const onPaste = (text: string) => {
     setPaste(text);
-    const r = parsePastedRefs(text);
+    const r = parsePastedRefs(text, book.suppliers);
     const found = Object.keys(r.links) as SupplierKey[];
     if (found.length) setLinks((x) => ({ ...x, ...r.links }));
     if (r.ean) setEan(r.ean);
     setFoundEl(r.el);
     const parts = [
-      found.length ? `link til ${found.map((s) => book.suppliers.find((x) => x.id === s)?.name).join(', ')}` : '',
+      found.length ? `link til ${found.map((s) => supplierName(book, s)).join(', ')}` : '',
       r.ean ? `EAN ${r.ean}` : '',
       r.el ? `EL-nr. ${formatEl(r.el)}` : '',
     ].filter(Boolean);
-    let m = parts.length ? `Fundet: ${parts.join(', ')}.` : text.trim() ? 'Fandt ingen adresse fra Lemvigh-Müller, Solar eller Brdr. Dahl, intet EAN og intet EL-nr.' : '';
+    let m = parts.length ? `Fundet: ${parts.join(', ')}.` : text.trim() ? 'Fandt ingen adresse fra en af dine forhandlere, intet EAN og intet EL-nr.' : '';
     if (r.el && !refs.el) m += ' EL-nummeret sættes på linjen, når du gemmer.';
     else if (r.el && refs.el && r.el !== refs.el) m += ` OBS: linjen har EL-nr. ${formatEl(refs.el)} – tjek at det er samme vare.`;
     setMsg(m || null);
@@ -136,7 +145,7 @@ function LinksDialog({ line, book, onClose }: { line: MaterialLine; book: PriceB
       <div className="modal" role="dialog" aria-label="Varelinks" data-testid="links-dialog" onKeyDown={(ev) => ev.key === 'Escape' && onClose()}>
         <h3>Varelinks: {line.name}</h3>
         <p className="modal-hint">
-          Åbn varen hos grossisten, kopiér adressen (og gerne teksten med EAN-nummeret), og sæt den ind her. Så går knappen direkte til varen.
+          Åbn varen hos forhandleren, kopiér adressen (og gerne teksten med EAN-nummeret), og sæt den ind her. Så går knappen direkte til varen.
           {refs.el ? ' Linkene gemmes i prisbogen og bruges i alle projekter med samme EL-nr.' : ' Linkene gemmes i projektet.'}
         </p>
         <label className="field">
@@ -144,7 +153,9 @@ function LinksDialog({ line, book, onClose }: { line: MaterialLine; book: PriceB
           <textarea rows={3} value={paste} onChange={(ev) => onPaste(ev.target.value)} placeholder="https://www.lemu.dk/da/produkt/…" data-testid="links-paste" />
         </label>
         {msg && <p className="modal-hint">{msg}</p>}
-        {book.suppliers.map((s) => (
+        {book.suppliers
+          .filter((s) => !s.hidden || links[s.id])
+          .map((s) => (
           <label key={s.id} className="field">
             <span className="field-label">{s.name}</span>
             <span className="price-edit">
@@ -205,7 +216,7 @@ export function MaterialsPage() {
       d.materials.extra.push({ id: newId('mat'), elNumber: '', name: 'Ny vare', quantity: 1, unit: 'stk', ...(isStage && scope !== stageScope(FAELLES) ? { stageId: scope.slice(STAGE_SCOPE.length) } : {}) });
     });
 
-  const supName = (id: string | null | undefined) => book.suppliers.find((s) => s.id === id)?.name ?? '';
+  const supName = (id: string | null | undefined) => supplierName(book, id);
   const exportCsv = async () => {
     const prices = new Map(priced.map((p) => [p.line.key, { supplier: supName(p.price.supplier), unitPrice: p.unitPrice, amount: p.amount }]));
     const csv = materialsCsv(lines, anyPrice ? prices : undefined);
@@ -254,14 +265,15 @@ export function MaterialsPage() {
       <p className="muted small">
         Listen laves automatisk ud fra tegningen og tavlen. Skriv EL-nummer og ret betegnelsen direkte i listen – rettelserne gemmes i kataloget (Varer) og
         bruges i alle projekter. Vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. Knapperne
-        LM / Solar / Dahl åbner varen hos grossisten (🔗 gemmer et direkte link). Priser fra prisbogen bruges automatisk (billigste grossist, kan låses), og du
-        kan skrive priser ind i listen.
+        med forhandlernes navne åbner varen hos forhandleren (🔗 gemmer et direkte link). Priser fra prisbogen og dine varer bruges automatisk (billigste
+        blandt de viste forhandlere, kan låses), og du kan skrive priser ind i listen.
         {scope && !isStage ? ' Tavlemateriel og egne linjer vises kun for hele projektet.' : ''}
         {isStage
           ? ' Etapen: symbolerne i etapens rum og deres kabler. En gruppes sikring hører til etapen, når alle gruppens symboler er i den; tavlens kasse, RCD\'er og hovedafbryder hører til Fælles. En linje, du tilføjer her, kommer i etapen.'
           : ''}
       </p>
 
+      <SupplierChips />
       <TotalsCard totals={totals} book={book} bySupplier={bySupplier} setBySupplier={setBySupplier} />
 
       {bySupplier
@@ -278,7 +290,7 @@ export function MaterialsPage() {
             return (
               <section className="card" key={sid} data-testid={`supplier-${sid}`}>
                 <div className="section-head">
-                  <h3>{sid === 'mangler' ? 'Uden pris' : sid === 'ingen' ? 'Uden valgt grossist' : supName(sid)}</h3>
+                  <h3>{sid === 'mangler' ? 'Uden pris' : sid === 'ingen' ? 'Uden valgt forhandler' : supName(sid)}</h3>
                   {sid !== 'mangler' && <b>{kr(sub)} kr. ekskl. moms</b>}
                 </div>
                 <MaterialTable lines={all} pricedByKey={pricedByKey} book={book} onFind={setFinding} onLinks={setLinking} />
@@ -325,14 +337,16 @@ function TotalsCard({ totals: t, book, bySupplier, setBySupplier }: { totals: Pr
           <div className="total-big">{kr(t.gross)} kr.</div>
         </div>
         <div className="totals-sup">
-          {book.suppliers.map((s) => (
-            <div key={s.id}>
-              {s.name}: <b>{kr(t.bySupplier[s.id].net)} kr.</b> <span className="muted">({t.bySupplier[s.id].lines} linjer)</span>
-            </div>
-          ))}
+          {book.suppliers
+            .filter((s) => !s.hidden || (t.bySupplier[s.id]?.lines ?? 0) > 0)
+            .map((s) => (
+              <div key={s.id}>
+                <SupplierDot s={s} /> {s.name}: <b>{kr(t.bySupplier[s.id]?.net ?? 0)} kr.</b> <span className="muted">({t.bySupplier[s.id]?.lines ?? 0} linjer)</span>
+              </div>
+            ))}
           {t.unassigned.lines > 0 && (
             <div>
-              Uden valgt grossist: <b>{kr(t.unassigned.net)} kr.</b> <span className="muted">({t.unassigned.lines} linjer)</span>
+              Uden valgt forhandler: <b>{kr(t.unassigned.net)} kr.</b> <span className="muted">({t.unassigned.lines} linjer)</span>
             </div>
           )}
         </div>
@@ -340,10 +354,10 @@ function TotalsCard({ totals: t, book, bySupplier, setBySupplier }: { totals: Pr
       <div className="totals-notes">
         {t.missing > 0 && <span className="warn-text">{t.missing} linjer mangler pris</span>}
         {t.old > 0 && <span className="warn-text">{t.old} priser er ældre end {book.settings.maxAgeMonths} måneder</span>}
-        {t.mismatch > 0 && <span className="warn-text">{t.mismatch} linjer har en anden enhed hos grossisten</span>}
+        {t.mismatch > 0 && <span className="warn-text">{t.mismatch} linjer har en anden enhed hos forhandleren</span>}
         <label className="check">
           <input type="checkbox" checked={bySupplier} onChange={(e) => setBySupplier(e.target.checked)} data-testid="by-supplier" />
-          <span>Vis ordren delt pr. grossist</span>
+          <span>Vis ordren delt pr. forhandler</span>
         </label>
       </div>
     </section>
@@ -371,8 +385,8 @@ function MaterialTable({
           <th>Betegnelse</th>
           <th className="num">Antal</th>
           <th>Enhed</th>
-          <th title="Åbn varen hos grossisten (søger på EL-nr. – eller på betegnelsen, hvis der ikke er et EL-nr.)">Se hos</th>
-          <th>Grossist</th>
+          <th title="Åbn varen hos forhandleren (gemt link, ellers søgning på EL-nr. – eller på betegnelsen, hvis der ikke er et EL-nr.)">Se hos</th>
+          <th>Forhandler</th>
           <th className="num">Stykpris</th>
           <th className="num">Beløb</th>
           <th>Grundlag</th>
@@ -404,10 +418,32 @@ function MaterialRow({
   const isExtra = !!l.extraId;
   const el = normEl(l.elNumber);
   const p = priced?.price;
-  // Grossist, en pris skrives ind på: den låste, den valgte eller den første.
-  const target = (l.supplier ?? p?.supplier ?? book.suppliers[0].id) as SupplierKey;
-  const sup = book.suppliers.find((s) => s.id === target)!;
-  const quotes = p?.item?.quotes ?? {};
+  // Varen har priser pr. forhandler (uden EL-nr.) – de rettes på varen i kataloget
+  const itemQuotes = !el && l.quotes && l.quoteItemId && !isExtra && !l.local ? l.quotes : null;
+  const shown = visibleSuppliers(book);
+  // Forhandler, en pris skrives ind på: den låste, den valgte eller den første viste.
+  const target = l.supplier ?? p?.supplier ?? shown[0]?.id ?? book.suppliers[0].id;
+  const sup = book.suppliers.find((s) => s.id === target);
+  const quotes = (el ? p?.item?.quotes : itemQuotes) ?? {};
+  // Låst til en skjult forhandler: den skal stadig kunne ses i valget
+  const choices = book.suppliers.filter((s) => !s.hidden || s.id === l.supplier);
+  const supplierSelect = (
+    <select
+      value={l.supplier ?? ''}
+      onChange={(e) => patchLine(l, { supplier: e.target.value || null })}
+      title={l.supplier ? 'Låst til denne forhandler' : 'Den billigste pris bruges'}
+      data-testid="line-supplier"
+    >
+      <option value="">Billigste{p?.cheapest ? ` (${supplierShort(book, p.cheapest)})` : ''}</option>
+      {choices.map((s) => (
+        <option key={s.id} value={s.id}>
+          🔒 {s.name}
+          {s.hidden ? ' (skjult)' : ''}
+          {quotes[s.id] ? ` – ${kr(quotes[s.id]!.price)}` : ''}
+        </option>
+      ))}
+    </select>
+  );
   return (
     <tr className={l.hidden ? 'hidden-row' : ''}>
       <td>
@@ -437,34 +473,20 @@ function MaterialRow({
         <SupplierButtons line={l} book={book} onLinks={onLinks} />
       </td>
       <td className="nowrap">
-        {el ? (
-          <div className="price-edit">
-            <select
-              value={l.supplier ?? ''}
-              onChange={(e) => patchLine(l, { supplier: (e.target.value || null) as SupplierKey | null })}
-              title={l.supplier ? 'Låst til denne grossist' : 'Den billigste pris bruges'}
-              data-testid="line-supplier"
-            >
-              <option value="">Billigste{p?.cheapest ? ` (${book.suppliers.find((s) => s.id === p.cheapest)?.short})` : ''}</option>
-              {book.suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  🔒 {s.name}
-                  {quotes[s.id] ? ` – ${kr(quotes[s.id]!.price)}` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+        {el || itemQuotes ? (
+          <div className="price-edit">{supplierSelect}</div>
         ) : (
           <select
             value={l.supplier ?? ''}
-            onChange={(e) => patchLine(l, { supplier: (e.target.value || null) as SupplierKey | null })}
-            title="Hvor du køber varen (til opdelingen pr. grossist)"
+            onChange={(e) => patchLine(l, { supplier: e.target.value || null })}
+            title="Hvor du køber varen (til opdelingen pr. forhandler)"
             data-testid="line-supplier"
           >
             <option value="">(ikke valgt)</option>
-            {book.suppliers.map((s) => (
+            {choices.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
+                {s.hidden ? ' (skjult)' : ''}
               </option>
             ))}
           </select>
@@ -480,19 +502,41 @@ function MaterialRow({
               min={0}
               decimals={2}
               width={110}
-              placeholder={p?.lockedMissing ? `ingen ${sup.short}` : ''}
+              placeholder={p?.lockedMissing ? `ingen ${sup?.short ?? ''}` : ''}
               onChange={(v) => usePrices.getState().setQuote(el, target, v ?? null, l.name)}
             />
             {p?.quote && (
               <div className={'price-date' + (p.old ? ' old' : '')}>
-                {p.supplier ? book.suppliers.find((s) => s.id === p.supplier)?.short : ''} {dateDa(p.quote.date)}
+                {supplierShort(book, p.supplier)} {dateDa(p.quote.date)}
                 {p.old ? ' – gammel' : ''}
               </div>
             )}
             {priced?.unitMismatch && <div className="price-date old">pr. {priced.unitMismatch}</div>}
           </>
         )}
-        {!el && (
+        {!el && itemQuotes && (
+          <>
+            <NumberInput
+              value={priced?.unitPrice ?? undefined}
+              unit="kr."
+              allowEmpty
+              min={0}
+              decimals={2}
+              width={110}
+              placeholder={p?.lockedMissing ? `ingen ${sup?.short ?? ''}` : ''}
+              onChange={(v) => setItemQuote(l.quoteItemId!, target, v ?? null)}
+            />
+            {p?.quote ? (
+              <div className={'price-date' + (p.old ? ' old' : '')} title="Prisen ligger på varen i kataloget">
+                {supplierShort(book, p.supplier)} {dateDa(p.quote.date)}
+                {p.old ? ' – gammel' : ''}
+              </div>
+            ) : (
+              l.manualPrice !== undefined && <div className="price-date">uden forhandler</div>
+            )}
+          </>
+        )}
+        {!el && !itemQuotes && (
           <>
             <NumberInput
               value={l.manualPrice}
@@ -616,12 +660,14 @@ function FindItemDialog({ line, book, onClose }: { line: MaterialLine; book: Pri
             <table className="grid-table compact">
               <tbody>
                 {results.map((it) => {
-                  const best = Object.entries(it.quotes).sort((a, b) => a[1]!.price - b[1]!.price)[0];
+                  const best = Object.entries(it.quotes)
+                    .filter(([id]) => !book.suppliers.find((s) => s.id === id)?.hidden)
+                    .sort((a, b) => a[1]!.price - b[1]!.price)[0];
                   return (
                     <tr key={it.el} className="clickable" onClick={() => pick(it)}>
                       <td className="nowrap">{formatEl(it.el)}</td>
                       <td>{it.name}</td>
-                      <td className="num nowrap">{best ? `${kr(best[1]!.price)} kr. (${book.suppliers.find((s) => s.id === best[0])?.short})` : '–'}</td>
+                      <td className="num nowrap">{best ? `${kr(best[1]!.price)} kr. (${supplierShort(book, best[0])})` : '–'}</td>
                     </tr>
                   );
                 })}
@@ -669,7 +715,7 @@ function MaterialsPrint({
   book: PriceBook;
   scopeName: string;
 }) {
-  const short = (id: string | null) => book.suppliers.find((s) => s.id === id)?.short ?? '';
+  const short = (id: string | null) => supplierShort(book, id);
   return (
     <div>
       <h1 className="doc-title">Materialeliste – {project.name}</h1>
@@ -726,7 +772,7 @@ function MaterialsPrint({
           <table className="doc-table">
             <tbody>
               {book.suppliers
-                .filter((s) => totals.bySupplier[s.id].lines > 0)
+                .filter((s) => (totals.bySupplier[s.id]?.lines ?? 0) > 0)
                 .map((s) => (
                   <tr key={s.id}>
                     <td>{s.name}</td>

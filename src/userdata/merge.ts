@@ -9,6 +9,7 @@ import { emptyCatalog, parseCatalog, type Catalog } from '../catalog/catalog';
 import { parseKits } from '../assembly/catalog';
 import { kitsIntoCatalog } from '../catalog/unify';
 import { parseSmart, type SmartState } from '../smart/catalog';
+import { mergeCategories } from '../catalog/categories';
 import { DEFAULT_SUPPLIERS, parsePriceBook, type PriceBook, type SupplierId } from '../prices/pricebook';
 import { mergeSender, parseSender, type SenderInfo } from '../quote/sender';
 import type { DataName } from './io';
@@ -139,11 +140,20 @@ export function mergePriceBooks(cur: PriceBook, inc: PriceBook): { result: Price
     if (changed) st.updated++;
     else st.kept++;
   }
-  // Søgeadresser: en rettet adresse i filen bruges, hvis computerens er programmets standard
-  for (const s of out.suppliers) {
-    const def = DEFAULT_SUPPLIERS.find((x) => x.id === s.id);
-    const i = inc.suppliers.find((x) => x.id === s.id);
-    if (def && i && s.urlTemplate === def.urlTemplate && i.urlTemplate && i.urlTemplate !== def.urlTemplate) s.urlTemplate = i.urlTemplate;
+  // Forhandlere: egne forhandlere fra filen kommer med; den senest rettede vinder. Ældre filer uden tidsstempel:
+  // en rettet søgeadresse i filen bruges, hvis computerens er programmets standard.
+  for (const i of inc.suppliers) {
+    const k = out.suppliers.findIndex((x) => x.id === i.id);
+    if (k < 0) {
+      out.suppliers.push(clone(i));
+      continue;
+    }
+    const s = out.suppliers[k];
+    if ((i.changed ?? '') > (s.changed ?? '')) out.suppliers[k] = { ...clone(i), ...(s.custom ? { custom: true } : {}) };
+    else if (!i.changed && !s.changed) {
+      const def = DEFAULT_SUPPLIERS.find((x) => x.id === s.id);
+      if (def && s.urlTemplate === def.urlTemplate && i.urlTemplate && i.urlTemplate !== def.urlTemplate) s.urlTemplate = i.urlTemplate;
+    }
   }
   for (const [sup, m] of Object.entries(inc.mappings) as [SupplierId, PriceBook['mappings'][SupplierId]][]) if (m && !out.mappings[sup]) out.mappings[sup] = clone(m);
   return { result: out, stats: st };
@@ -174,6 +184,7 @@ export function mergeCatalogs(cur: Catalog, inc: Catalog): { result: Catalog; st
   }
   const ids = new Set(out.items.map((x) => x.id));
   for (const [sym, id] of Object.entries(inc.standard)) if ((!out.standard[sym] || !ids.has(out.standard[sym])) && ids.has(id)) out.standard[sym] = id;
+  out.categories = mergeCategories(out.categories ?? [], inc.categories ?? []);
   return { result: out, stats: st };
 }
 

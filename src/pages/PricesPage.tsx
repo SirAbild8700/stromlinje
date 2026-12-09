@@ -3,8 +3,9 @@ import { materialsFor } from '../calc/derived';
 import { openCatalogItem } from '../catalog/actions';
 import { useCatalog } from '../catalog/store';
 import { NumberInput, TextInput } from '../panels/fields';
+import { SupplierDot } from './SuppliersCard';
 import { platform } from '../platform/platform';
-import { formatEl, isOld, kr, normEl, searchItems, supplierLink, type PriceItem, type SupplierId } from '../prices/pricebook';
+import { formatEl, isOld, kr, normEl, searchItems, supplierLink, visibleSuppliers, type PriceItem } from '../prices/pricebook';
 import { readTable, type Table } from '../prices/importFile';
 import { usePrices } from '../prices/store';
 import { useProject } from '../store/projectStore';
@@ -25,89 +26,7 @@ export async function startPriceImport(setImp: (v: { name: string; table: Table 
   }
 }
 
-/** Grossisternes opsætning: søgelinks, advarsel om gamle priser og moms (fælles for Mine varer og Alle priser). */
-export function SuppliersCard({ exampleEl }: { exampleEl?: string }) {
-  const book = usePrices((s) => s.book);
-  const stats = (id: SupplierId) => {
-    let n = 0;
-    let old = 0;
-    for (const it of Object.values(book.items)) {
-      const q = it.quotes[id];
-      if (!q) continue;
-      n++;
-      if (isOld(q, book.settings.maxAgeMonths)) old++;
-    }
-    return { n, old };
-  };
-  return (
-    <section className="card" data-testid="suppliers-card">
-      <h3>Grossister og indstillinger</h3>
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th>Grossist</th>
-            <th className="num">Priser</th>
-            <th className="num">Ældre end {book.settings.maxAgeMonths} mdr.</th>
-            <th>Link til varen (søgning)</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {book.suppliers.map((s) => {
-            const st = stats(s.id);
-            return (
-              <tr key={s.id}>
-                <td>
-                  <b>{s.name}</b>
-                </td>
-                <td className="num">{st.n}</td>
-                <td className={'num' + (st.old ? ' warn-text' : '')}>{st.old}</td>
-                <td style={{ minWidth: 320 }}>
-                  <TextInput
-                    value={s.urlTemplate}
-                    onChange={(v) =>
-                      usePrices.getState().update((b) => {
-                        const x = b.suppliers.find((y) => y.id === s.id);
-                        if (x && v.includes('{elnr}')) x.urlTemplate = v.trim();
-                      })
-                    }
-                  />
-                </td>
-                <td>
-                  <button className="small" onClick={() => platform.openExternal(supplierLink(s, exampleEl ?? '1340003'))} title="Åbn et eksempel i browseren">
-                    Test link
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="muted small">
-        Linkene er et bedste bud på grossisternes søgesider – tjek dem med "Test link". Ændrer en grossist sin hjemmeside, så ret linket; {'{elnr}'}{' '}
-        erstattes med varens EL-nummer.
-      </p>
-      <div className="row-inline">
-        <label className="field">
-          <span className="field-label">Advar om priser ældre end</span>
-          <NumberInput
-            value={book.settings.maxAgeMonths}
-            unit="mdr."
-            min={0}
-            width={110}
-            onChange={(v) => usePrices.getState().update((b) => void (b.settings.maxAgeMonths = v ?? 3))}
-          />
-        </label>
-        <label className="field">
-          <span className="field-label">Moms</span>
-          <NumberInput value={book.settings.vatPct} unit="%" min={0} max={100} width={90} onChange={(v) => usePrices.getState().update((b) => void (b.settings.vatPct = v ?? 25))} />
-        </label>
-      </div>
-    </section>
-  );
-}
-
-/** Varer → Alle priser: prisbogen (priser pr. EL-nr. og grossist) med søgning og manuel indtastning. */
+/** Varer → Alle priser: prisbogen (priser pr. EL-nr. og forhandler) med søgning og manuel indtastning. */
 export function PriceListView() {
   const book = usePrices((s) => s.book);
   const project = useProject((s) => s.project);
@@ -136,7 +55,7 @@ export function PriceListView() {
   };
 
   const exportCsv = async () => {
-    const sup = book.suppliers;
+    const sup = visibleSuppliers(book);
     const rows = [['EL-nr', 'Betegnelse', 'Enhed', ...sup.flatMap((s) => [`${s.name} netto`, `${s.name} dato`])]];
     for (const it of Object.values(book.items))
       rows.push([it.el, it.name, it.unit ?? '', ...sup.flatMap((s) => (it.quotes[s.id] ? [String(it.quotes[s.id]!.price).replace('.', ','), it.quotes[s.id]!.date] : ['', '']))]);
@@ -147,9 +66,9 @@ export function PriceListView() {
   return (
     <div className="prices-page" data-testid="prices-page">
       <p className="muted small">
-        Alle priser pr. EL-nr. og grossist (prisbogen) – fælles for alle projekter. Priserne er nettopriser ekskl. moms. Importér en prisliste,
-        favoritliste eller ordrehistorik fra grossistens webshop (CSV eller Excel), eller skriv priserne ind her eller direkte i materialelisten. Tryk ☆ for
-        at gøre en pris til en vare under Mine varer.
+        Alle priser pr. EL-nr. og forhandler (prisbogen) – fælles for alle projekter. Priserne er nettopriser ekskl. moms. Importér en prisliste,
+        favoritliste eller ordrehistorik fra forhandlerens webshop (CSV eller Excel), eller skriv priserne ind her eller direkte i materialelisten. Tryk ☆ for
+        at gøre en pris til en vare under Mine varer. Skjulte forhandlere vises ikke her.
       </p>
       <section className="card">
         <div className="row-inline">
@@ -176,9 +95,9 @@ export function PriceListView() {
                 <th>EL-nr.</th>
                 <th>Betegnelse</th>
                 <th>Enhed</th>
-                {book.suppliers.map((s) => (
+                {visibleSuppliers(book).map((s) => (
                   <th key={s.id} className="num">
-                    {s.name}
+                    <SupplierDot s={s} /> {s.name}
                   </th>
                 ))}
                 <th />
@@ -213,7 +132,9 @@ function priceToItem(it: PriceItem) {
 function PriceRow({ item: it }: { item: PriceItem }) {
   const book = usePrices((s) => s.book);
   const catItem = useCatalog((s) => s.catalog.items.find((x) => normEl(x.elNumber) === it.el));
-  const cheapest = Object.entries(it.quotes).sort((a, b) => a[1]!.price - b[1]!.price)[0]?.[0];
+  const shown = visibleSuppliers(book);
+  const priced = shown.filter((s) => it.quotes[s.id]);
+  const cheapest = [...priced].sort((a, b) => it.quotes[a.id]!.price - it.quotes[b.id]!.price)[0]?.id;
   return (
     <tr>
       <td className="nowrap">{formatEl(it.el)}</td>
@@ -223,11 +144,11 @@ function PriceRow({ item: it }: { item: PriceItem }) {
       <td style={{ width: 70 }}>
         <TextInput value={it.unit ?? ''} onChange={(v) => usePrices.getState().update((b) => void (b.items[it.el].unit = v.trim() || undefined))} />
       </td>
-      {book.suppliers.map((s) => {
+      {shown.map((s) => {
         const q = it.quotes[s.id];
         const old = q && isOld(q, book.settings.maxAgeMonths);
         return (
-          <td key={s.id} className={'price-cell' + (s.id === cheapest && Object.keys(it.quotes).length > 1 ? ' cheapest' : '')}>
+          <td key={s.id} className={'price-cell' + (s.id === cheapest && priced.length > 1 ? ' cheapest' : '')}>
             <div className="price-edit">
               <NumberInput
                 value={q?.price}
@@ -238,9 +159,11 @@ function PriceRow({ item: it }: { item: PriceItem }) {
                 width={110}
                 onChange={(v) => usePrices.getState().setQuote(it.el, s.id, v ?? null)}
               />
-              <button className="link-btn" title={`Åbn hos ${s.name}`} onClick={() => platform.openExternal(supplierLink(s, it.el))}>
-                ↗
-              </button>
+              {(s.urlTemplate || it.links?.[s.id]) && (
+                <button className="link-btn" title={`Åbn hos ${s.name}`} onClick={() => platform.openExternal(it.links?.[s.id] ?? supplierLink(s, it.el))}>
+                  ↗
+                </button>
+              )}
             </div>
             {q && (
               <div className={'price-date' + (old ? ' old' : '')} title={q.source === 'import' ? 'Importeret' : 'Indtastet'}>

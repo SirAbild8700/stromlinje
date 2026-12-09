@@ -92,10 +92,10 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: 'grossister',
-    title: 'Grossister og priser',
-    keywords: 'lm solar dahl lemvigh pris link ean moms',
+    title: 'Forhandlere og priser',
+    keywords: 'lm solar dahl lemvigh grossist byggemarked forhandler pris link ean moms skjul vis sammenlign',
     text:
-      'Knapperne LM / Solar / Dahl i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres under Indkøb → Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms.',
+      'Knapperne LM / Solar / Dahl (og dine egne forhandlere) i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres under Indkøb → Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms. Under Varer → "Forhandlere …" kan du oprette egne forhandlere (fx et byggemarked) med navn, kort navn, søgeadresse og farve – de bruges præcis som grossisterne. Knapperne "Vis forhandlere" slår en forhandler fra: den vises ikke og bruges ikke som billigste, men priserne gemmes. Varer → Sammenlign viser, hvad projektets materialeliste koster hos hver forhandler, og hvad du sparer ved at købe det billigste hvert sted.',
   },
   {
     id: 'tavledesign',
@@ -142,9 +142,9 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'varer',
     title: 'Varer',
-    keywords: 'katalog mine varer standardsæt el-nr',
+    keywords: 'katalog mine varer standardsæt el-nr kategori mærke felter sortér ret flere ny vare',
     text:
-      'Dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data ligger under Indkøb → Varer → Mine varer, og alle priser under Varer → Alle priser. Det, du retter i materialelisten (navn, EL-nr., pris …), gemmes som vare og gælder alle projekter – vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. En vare kan være standard for sit symbol; er den et sæt af dele, er den symbolets standardsæt ("Gem som standardsæt" under Komponenter). Når du retter en vare, følger symbolerne med; felter rettet på det enkelte symbol bliver, som de er.',
+      'Dine faste varer (afbrydere, stik, sikringer, kabler …) med EL-nr., priser og data ligger under Indkøb → Varer → Mine varer, og alle priser under Varer → Alle priser. Mine varer er en tabel: vælg en kategori i træet til venstre (fx Materiel › Stikkontakter), klik på en overskrift for at sortere, vælg kolonner under "Kolonner …", og skriv priserne direkte i forhandlernes kolonner. Sæt flueben for at rette flere på én gang (kategori, mærke, forhandler, felt) eller træk dem over på en kategori. Kategorier oprettes med "+ Kategori" og rettes med ⚙ – her kan du også lave egne felter (fx farve, lysfarve, IP-klasse), som bliver kolonner, der kan sorteres og filtreres. "+ Ny vare" laver en tom vare i kategorien, en vare ud fra symboler på tegningen eller ud fra prisbogen. Det, du retter i materialelisten (navn, EL-nr., pris …), gemmes som vare og gælder alle projekter – vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. En vare kan være standard for sit symbol; er den et sæt af dele, er den symbolets standardsæt ("Gem som standardsæt" under Komponenter).',
   },
   {
     id: 'mine-data',

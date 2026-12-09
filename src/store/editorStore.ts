@@ -76,6 +76,7 @@ export type Section =
   | 'materialer'
   | 'priser'
   | 'katalog'
+  | 'sammenlign'
   | 'tilbud'
   | 'regler'
   | 'maaleskema'
@@ -172,6 +173,8 @@ interface EditorState {
   activeCatalogId: string | null;
   /** Varen, der er åben på katalogsiden. */
   catalogItemId: string | null;
+  /** Varer: kortet "Forhandlere" er foldet ud (v0.31). */
+  suppliersOpen: boolean;
   /** Materialelistens udsnit: '' = hele projektet, et ark-id eller 'etape:<id>' (v0.28). */
   materialsScope: string;
   /** Kabelvalg (v0.30): valgt gruppe og de tværsnit, der prøves (pr. kabel-id) – huskes, mens programmet kører. */
@@ -279,6 +282,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   showFilter: false,
   activeCatalogId: null,
   catalogItemId: null,
+  suppliersOpen: false,
   materialsScope: '',
   cableChoice: { groupId: '', sizes: {}, mode: 'nyt', extraKr: 0 },
   furnitureKind: 'underskab',

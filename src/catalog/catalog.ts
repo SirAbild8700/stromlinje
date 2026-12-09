@@ -9,6 +9,7 @@
 import { hasAssembly, standardKit } from '../assembly/catalog';
 import { cableSpecLabel } from '../model/catalog';
 import type { AssemblyPart, CatalogItem, CatalogKind, CatalogPropKey, CatalogProtection, Device, Group, Project } from '../model/types';
+import { DEFAULT_CATEGORIES, parseCategories, type CatalogCategory } from './categories';
 
 export interface Catalog {
   format: 'stromlinje-katalog';
@@ -16,16 +17,40 @@ export interface Catalog {
   items: CatalogItem[];
   /** Standardvare pr. symbol: bruges, når symbolet sættes ind. */
   standard: Record<string, string>;
+  /** Kategoritræet (v0.31). Mangler i ældre kataloger → programmets træ. */
+  categories: CatalogCategory[];
 }
 
-export const emptyCatalog = (): Catalog => ({ format: 'stromlinje-katalog', version: 1, items: [], standard: {} });
+export const emptyCatalog = (): Catalog => ({
+  format: 'stromlinje-katalog',
+  version: 1,
+  items: [],
+  standard: {},
+  categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+});
+
+/** Varer uden EL-nr. med én pris og en forhandler (før v0.31) får prisen som forhandlerens pris. */
+function upgradeItem(it: CatalogItem): CatalogItem {
+  if (it.price !== undefined && it.supplier && !it.elNumber?.trim() && !it.parts?.length && !it.quotes) {
+    const date = (it.updatedAt ?? new Date().toISOString()).slice(0, 10);
+    const { price, ...rest } = it;
+    return { ...rest, quotes: { [it.supplier]: { price, date, source: 'manuel' } } };
+  }
+  return it;
+}
 
 export function parseCatalog(text: string | null): Catalog {
   if (!text) return emptyCatalog();
   try {
     const j = JSON.parse(text);
     if (!j || !Array.isArray(j.items)) return emptyCatalog();
-    return { format: 'stromlinje-katalog', version: 1, items: j.items.filter((x: CatalogItem) => x && x.id && x.kind), standard: j.standard ?? {} };
+    return {
+      format: 'stromlinje-katalog',
+      version: 1,
+      items: j.items.filter((x: CatalogItem) => x && x.id && x.kind).map(upgradeItem),
+      standard: j.standard ?? {},
+      categories: parseCategories(j.categories),
+    };
   } catch {
     return emptyCatalog();
   }

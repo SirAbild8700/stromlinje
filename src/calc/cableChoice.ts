@@ -14,7 +14,7 @@ import { allItems, itemForKey, type Catalog } from '../catalog/catalog';
 import { cableSpecLabel } from '../model/catalog';
 import { cableLength } from '../model/cable';
 import type { CableSpec, Group, Project } from '../model/types';
-import { priceFor, type PriceBook, type SupplierId } from '../prices/pricebook';
+import { pickQuote, priceFor, type PriceBook, type SupplierId } from '../prices/pricebook';
 import { BOARD_SYMBOLS, cableIz, groupSheetTree, loadedConductors, overloadOk, phaseCurrent, typicalPowerW, vdropPctFor, type GroupCalc } from './dimension';
 import { CC, CC_KIND_ROW, PARAM, type Tables } from './tables';
 
@@ -290,6 +290,11 @@ export function cablePrice(project: Project, spec: CableSpec, book: PriceBook, C
     const unitMismatch = unit && !['m', 'mtr', 'meter'].includes(unit) ? p.quote?.unit || p.item?.unit || unit : null;
     const perM = p.quote && !unitMismatch ? p.quote.price : null;
     return { key, name, el, perM, source: perM !== null ? 'grossist' : null, supplier: p.supplier, old: perM !== null && p.old, unitMismatch };
+  }
+  // Varen uden EL-nr. med priser pr. forhandler (v0.31)
+  if (o.price === undefined && it?.quotes && Object.keys(it.quotes).length) {
+    const p = pickQuote(book, it.quotes, (o.supplier ?? it.supplier) as SupplierId | undefined);
+    if (p.quote) return { key, name, el: '', perM: p.quote.price, source: 'katalog', supplier: p.supplier, old: p.old, unitMismatch: null };
   }
   const manual = o.price ?? it?.price;
   return {

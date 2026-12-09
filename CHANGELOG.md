@@ -1,5 +1,28 @@
 # Ændringer
 
+## 0.31.0 – varer: kategorier, egne forhandlere og sammenligning
+
+- **Mine varer er nu en tabel** (Indkøb → Varer → Mine varer):
+  - **Kategorier i et træ til venstre:** Materiel (Stikkontakter, Afbrydere, Belysning, Dåser …), Tavle (Automatsikringer, Kombiafbrydere, Fejlstrømsafbrydere …), Kabler, Smarthome, Føringsveje og Andet. Varerne lægges selv i den rigtige kategori ud fra symbolet eller tavlekomponenten, og du kan flytte dem.
+  - **Egne kategorier:** opret med "+ Kategori" (eller "+ Under …" for en underkategori), og ret navn, placering og regler med ⚙. Sletter du en underkategori, flyttes varerne op i hovedkategorien; sletter du en hovedkategori, lægges varerne automatisk igen.
+  - **Sortér** ved at klikke på en overskrift: navn, kategori, mærke, EL-nr., pris, prisen hos hver forhandler eller dine egne felter. Tomme felter står altid sidst.
+  - **Vælg kolonner** under "Kolonner …" – fx forhandlerne, varetype, symbol eller enhed. Valget huskes.
+  - **Skriv priserne direkte** i forhandlernes kolonner. Den billigste er markeret.
+  - **Søg og filtrér** på navn, EL-nr. (med eller uden mellemrum), mærke og felter, og vis kun ét mærke eller fx kun hvide.
+  - **Ret flere på én gang:** sæt flueben og vælg kategori, mærke, foretrukken forhandler, serie eller et felt for dem alle, marker dem som favorit, eller slet dem. Du kan også trække varerne over på en kategori.
+- **Mærke** (producent eller serie) på hver vare, med forslag ud fra de mærker, du allerede har brugt.
+- **Egne felter pr. kategori**, fx Farve (valg på liste), Lysfarve i K og Lysstrøm i lm (tal) eller IP-klasse. Felterne fra hovedkategorien gælder også underkategorierne. De vises i redigeringen og som kolonner, der kan sorteres og filtreres.
+- **Nemmere at oprette varer** med "+ Ny vare":
+  - **Tom vare** i den valgte kategori – varetype, symbol og tavlekomponent sættes ud fra kategorien.
+  - **Fra symbol på tegningen:** symboler i projektet, der ikke er koblet til en vare endnu, samlet pr. slags. Et klik laver varen med symbolets data og kobler symbolerne til den.
+  - **Fra prisbogen:** søg på EL-nr. eller betegnelse og lav en vare med navn, EL-nr., EAN og links.
+  - **Kopiér** en vare (fx samme stikkontakt i en anden farve).
+- **Egne forhandlere** under Varer → "Forhandlere …": fx et byggemarked eller en webshop med navn, kort navn, søgeadresse og farve. De er helt ligestillet med Lemvigh-Müller, Solar og Brdr. Dahl: priser, import af prisfiler, billigste pris, knapper i materialelisten og opdeling af bestillingen. Rækkefølgen kan ændres, og egne forhandlere kan slettes (med deres priser).
+- **Vis forhandlere:** knapperne øverst på Varer og over materialelistens total slår en forhandler til og fra. En skjult forhandler vises ikke og bruges ikke som "billigste", men priserne bliver gemt. Er en linje låst til en skjult forhandler, bruges den stadig.
+- **Priser hos flere forhandlere på varer uden EL-nr.:** fx en spot fra et byggemarked kan have en pris hos hver forhandler, og den billigste bruges i materialelisten. Den gamle pris uden forhandler kan stadig bruges.
+- **Sammenlign** (ny fane under Varer): hvad projektets materialeliste koster, hvis alt købes hos én forhandler, og hvad det koster at købe det billigste hvert sted – for hele projektet eller én etape. Linje for linje ses, hvor forskellen er størst, og hvor mange linjer hver forhandler mangler en pris på.
+- Kategorier og forhandlere gemmes i Mine data og flettes med, når du indlæser en eksport fra en anden computer.
+
 ## 0.30.0 – kabelvalg: større kabel for spændingsfaldet og den spildte strøm
 
 - **Kabelvalg** (ny underfane under Tavle, og knappen "Kabelvalg…" ved hver gruppe i gruppeskemaet): prøv et andet tværsnit – fx 2,5 mm² i stedet for 1,5 mm² – på hele gruppen eller kun på enkelte kabelstykker, og se hvad det giver, før du ændrer noget.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { applyImport, kr, today, type ImportMapping, type ImportResult, type PriceBook, type SupplierId } from '../prices/pricebook';
+import { applyImport, kr, today, type ImportMapping, type ImportResult, type PriceBook, type Supplier, type SupplierId } from '../prices/pricebook';
 import { guessHeaderRow, guessMapping, rowsFromTable, type Table } from '../prices/importFile';
 import { usePrices } from '../prices/store';
 
@@ -14,22 +14,27 @@ const colName = (i: number) => {
   return s;
 };
 
-function guessSupplier(fileName: string): SupplierId {
-  const f = fileName.toLowerCase();
-  if (/solar/.test(f)) return 'solar';
-  if (/dahl/.test(f)) return 'dahl';
-  return 'lm';
+/** Forhandleren ud fra filnavnet (navn, kort navn eller id), ellers den første viste. */
+export function guessSupplier(fileName: string, suppliers: Supplier[]): SupplierId {
+  const norm = (w: string) => w.toLowerCase().replace(/[^a-z0-9æøå]/g, '');
+  const fn = ` ${fileName.toLowerCase().replace(/[^a-z0-9æøå]+/g, ' ')} `;
+  const words = (s: Supplier) =>
+    [s.id.replace(/^f-/, ''), s.short, s.name, s.name.split(/[^a-zA-Z0-9æøåÆØÅ]+/)[0]].map(norm).filter((w) => w.length >= 2);
+  // Korte ord (fx "LM") skal stå for sig selv i navnet; længere må indgå i et ord
+  const hits = (s: Supplier) => words(s).some((w) => (w.length <= 3 ? fn.includes(` ${w} `) : fn.replace(/ /g, '').includes(w)));
+  const order = [...suppliers.filter((s) => !s.hidden), ...suppliers.filter((s) => s.hidden)];
+  return order.find(hits)?.id ?? order[0]?.id ?? 'lm';
 }
 
 /** Vælg kolonner i en prisfil og læg priserne i prisbogen. */
 export function PriceImportDialog({ fileName, table, onClose }: { fileName: string; table: Table; onClose: () => void }) {
   const book = usePrices((s) => s.book);
-  const [supplier, setSupplier] = useState<SupplierId>(guessSupplier(fileName));
+  const [supplier, setSupplier] = useState<SupplierId>(() => guessSupplier(fileName, book.suppliers));
   const initial = useMemo(() => {
     const h = guessHeaderRow(table);
     return { headerRow: h, ...guessMapping(table, h) };
   }, [table]);
-  // Brug den gemte opsætning for grossisten, hvis filen har de samme overskrifter.
+  // Brug den gemte opsætning for forhandleren, hvis filen har de samme overskrifter.
   const remembered = (s: SupplierId) => {
     const m = book.mappings[s];
     if (!m) return null;
@@ -125,18 +130,21 @@ export function PriceImportDialog({ fileName, table, onClose }: { fileName: stri
       <div className="modal wide price-import" role="dialog" aria-label="Importér prisfil" data-testid="import-dialog" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <h3>Importér prisfil: {fileName}</h3>
         <p className="modal-hint">
-          Vælg grossisten og hvilke kolonner der er EL-nr. og nettopris (ekskl. moms). Opsætningen huskes til næste gang, du importerer en fil fra samme
-          grossist.
+          Vælg forhandleren og hvilke kolonner der er EL-nr. og nettopris (ekskl. moms). Opsætningen huskes til næste gang, du importerer en fil fra samme
+          forhandler. En ny forhandler opretter du under Varer → Forhandlere.
         </p>
         <div className="import-grid">
           <label className="field">
-            <span className="field-label">Grossist</span>
-            <select value={supplier} onChange={(e) => changeSupplier(e.target.value as SupplierId)} data-testid="import-supplier">
-              {book.suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
+            <span className="field-label">Forhandler</span>
+            <select value={supplier} onChange={(e) => changeSupplier(e.target.value)} data-testid="import-supplier">
+              {book.suppliers
+                .filter((s) => !s.hidden || s.id === supplier)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {s.hidden ? ' (skjult)' : ''}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="field">

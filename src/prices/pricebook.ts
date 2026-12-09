@@ -1,25 +1,91 @@
 /**
- * Fælles prisbog: nettopriser (ekskl. moms) pr. EL-nr. og grossist med dato.
+ * Fælles prisbog: nettopriser (ekskl. moms) pr. EL-nr. og forhandler med dato.
  * Gemmes på computeren og bruges i alle projekter.
+ *
+ * Forhandlere (v0.31): grossisterne LM, Solar og Dahl er med fra start; ejeren kan oprette egne (byggemarked, webshop …),
+ * og alle er ligestillede: priser, import, "billigste" og ordren pr. forhandler. En skjult forhandler vises ikke og
+ * bruges ikke som billigste – dens priser bevares.
  */
 
-export type SupplierId = 'lm' | 'solar' | 'dahl';
+/** Forhandlerens id ('lm', 'solar', 'dahl' eller et id for en egen forhandler). */
+export type SupplierId = string;
+
+export type SupplierKind = 'grossist' | 'byggemarked' | 'webshop' | 'andet';
+export const SUPPLIER_KINDS: SupplierKind[] = ['grossist', 'byggemarked', 'webshop', 'andet'];
+export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = { grossist: 'Grossist', byggemarked: 'Byggemarked', webshop: 'Webshop', andet: 'Andet' };
 
 export interface Supplier {
   id: SupplierId;
   name: string;
   short: string;
-  /** Link til søgning på varen. {elnr} erstattes med EL-nummeret. */
+  /** Link til søgning på varen. {elnr} erstattes med EL-nummeret (eller EAN/betegnelsen). */
   urlTemplate: string;
+  /** Skjult: vises ikke og bruges ikke som billigste. Priserne bevares. */
+  hidden?: boolean;
+  /** Farve i lister og knapper (#rrggbb). */
+  color?: string;
+  /** Oprettet af ejeren (kan slettes). */
+  custom?: boolean;
+  kind?: SupplierKind;
+  /** Sidst rettet (ISO) – til fletning af Mine data. */
+  changed?: string;
 }
 
-/** Søgeadresserne er et bedste bud – de kan rettes under Varer → Grossister, hvis en grossist ændrer sin hjemmeside. */
+/** Søgeadresserne er et bedste bud – de kan rettes under Varer → Forhandlere, hvis en grossist ændrer sin hjemmeside. */
 export const DEFAULT_SUPPLIERS: Supplier[] = [
-  { id: 'lm', name: 'Lemvigh-Müller', short: 'LM', urlTemplate: 'https://www.lemu.dk/da/search?q={elnr}' },
-  { id: 'solar', name: 'Solar', short: 'Solar', urlTemplate: 'https://www.solar.dk/search/?text={elnr}' },
-  { id: 'dahl', name: 'Brdr. Dahl', short: 'Dahl', urlTemplate: 'https://www.dahl.dk/search?q={elnr}' },
+  { id: 'lm', name: 'Lemvigh-Müller', short: 'LM', urlTemplate: 'https://www.lemu.dk/da/search?q={elnr}', color: '#2f6db5', kind: 'grossist' },
+  { id: 'solar', name: 'Solar', short: 'Solar', urlTemplate: 'https://www.solar.dk/search/?text={elnr}', color: '#d9822b', kind: 'grossist' },
+  { id: 'dahl', name: 'Brdr. Dahl', short: 'Dahl', urlTemplate: 'https://www.dahl.dk/search?q={elnr}', color: '#2f8f5b', kind: 'grossist' },
 ];
-export const SUPPLIER_IDS: SupplierId[] = ['lm', 'solar', 'dahl'];
+
+/** Farver til nye forhandlere (den første, der ikke er brugt). */
+export const SUPPLIER_COLORS = ['#7a4fb5', '#c0392b', '#16879c', '#b5862f', '#5b6b7a', '#c2508a', '#4f8a2f', '#8a5a2f'];
+
+/** Forhandlere, der vises (og bruges som billigste). */
+export const visibleSuppliers = (book: Pick<PriceBook, 'suppliers'>): Supplier[] => book.suppliers.filter((s) => !s.hidden);
+
+export const supplierById = (book: Pick<PriceBook, 'suppliers'>, id: string | null | undefined): Supplier | undefined =>
+  id ? book.suppliers.find((s) => s.id === id) : undefined;
+
+/** Kort navn på en forhandler (også en slettet: id'et). */
+export const supplierShort = (book: Pick<PriceBook, 'suppliers'>, id: string | null | undefined): string => (id ? (supplierById(book, id)?.short ?? id) : '');
+export const supplierName = (book: Pick<PriceBook, 'suppliers'>, id: string | null | undefined): string => (id ? (supplierById(book, id)?.name ?? id) : '');
+
+/** En ny forhandler med et id, der ikke er brugt. */
+export function newSupplier(existing: Supplier[], name: string, now = new Date().toISOString()): Supplier {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/æ/g, 'ae')
+      .replace(/ø/g, 'oe')
+      .replace(/å/g, 'aa')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 20) || 'forhandler';
+  let id = `f-${base}`;
+  for (let i = 2; existing.some((s) => s.id === id); i++) id = `f-${base}-${i}`;
+  const used = new Set(existing.map((s) => s.color));
+  const color = SUPPLIER_COLORS.find((c) => !used.has(c)) ?? SUPPLIER_COLORS[existing.length % SUPPLIER_COLORS.length];
+  const short = name.trim().split(/\s+/)[0]?.slice(0, 10) || 'Ny';
+  return { id, name: name.trim() || 'Ny forhandler', short, urlTemplate: '', color, custom: true, kind: 'byggemarked', changed: now };
+}
+
+/** Læs forhandlerlisten fra en gemt prisbog: gemt rækkefølge og egne forhandlere; grossisterne er der altid. */
+export function parseSuppliers(raw: unknown): Supplier[] {
+  const list = Array.isArray(raw) ? (raw as Partial<Supplier>[]) : [];
+  const out: Supplier[] = [];
+  for (const x of list) {
+    if (!x || typeof x.id !== 'string' || !x.id || out.some((s) => s.id === x.id)) continue;
+    const def = DEFAULT_SUPPLIERS.find((s) => s.id === x.id);
+    if (def) out.push({ ...def, ...x, id: def.id, custom: undefined } as Supplier);
+    else if (typeof x.name === 'string') out.push({ urlTemplate: '', short: x.name.slice(0, 10), ...x, custom: true } as Supplier);
+  }
+  for (const def of DEFAULT_SUPPLIERS) if (!out.some((s) => s.id === def.id)) out.push({ ...def });
+  for (const s of out) if (s.custom === undefined) delete s.custom;
+  return out;
+}
 
 export interface PriceQuote {
   /** Nettopris ekskl. moms pr. enhed (kr.). */
@@ -37,13 +103,13 @@ export interface PriceItem {
   name: string;
   unit?: string;
   quotes: Partial<Record<SupplierId, PriceQuote>>;
-  /** Direkte links til varen hos grossisterne (sat ind af ejeren). */
+  /** Direkte links til varen hos forhandlerne (sat ind af ejeren). */
   links?: Partial<Record<SupplierId, string>>;
   /** EAN-nummer – samme hos alle grossister. */
   ean?: string;
 }
 
-/** Hvilke kolonner i en prisfil der er hvad (huskes pr. grossist). */
+/** Hvilke kolonner i en prisfil der er hvad (huskes pr. forhandler). */
 export interface ImportMapping {
   /** Overskrifterne i filen (til genkendelse). */
   headers: string[];
@@ -72,7 +138,7 @@ export function parsePriceBook(text: string | null): PriceBook {
   if (!text) return def;
   try {
     const d = JSON.parse(text);
-    const suppliers = DEFAULT_SUPPLIERS.map((s) => ({ ...s, ...(Array.isArray(d.suppliers) ? d.suppliers.find((x: Supplier) => x.id === s.id) : {}) }));
+    const suppliers = parseSuppliers(d.suppliers);
     return {
       version: 1,
       items: d.items && typeof d.items === 'object' ? d.items : {},
@@ -134,17 +200,28 @@ export function supplierLink(s: Supplier, el: string): string {
   return s.urlTemplate.replace(/\{elnr\}/g, encodeURIComponent(el));
 }
 
-/** Hvilken grossist hører en vareadresse til? */
-export function supplierFromUrl(url: string): SupplierId | null {
+/** Domænet i en forhandlers søgeadresse uden "www." (fx 'lemu.dk'), ellers tom streng. */
+export function supplierHost(s: Pick<Supplier, 'urlTemplate'>): string {
+  try {
+    return new URL(s.urlTemplate.replace(/\{elnr\}/g, 'x').trim()).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+/** Hvilken forhandler hører en vareadresse til? (ud fra domænet i forhandlernes søgeadresser) */
+export function supplierFromUrl(url: string, suppliers: Supplier[] = DEFAULT_SUPPLIERS): SupplierId | null {
   let host = '';
   try {
     host = new URL(url.trim()).hostname.toLowerCase();
   } catch {
     return null;
   }
-  if (/(^|\.)lemu\.dk$/.test(host) || host.includes('lemvigh')) return 'lm';
-  if (/(^|\.)solar\.dk$/.test(host)) return 'solar';
-  if (/(^|\.)dahl\.dk$/.test(host)) return 'dahl';
+  for (const s of suppliers) {
+    const h = supplierHost(s);
+    if (h && (host === h || host.endsWith('.' + h))) return s.id;
+  }
+  if (host.includes('lemvigh') && suppliers.some((s) => s.id === 'lm')) return 'lm';
   return null;
 }
 
@@ -155,10 +232,10 @@ export function normEan(s: string | null | undefined): string {
 }
 
 /** Find adresser, EAN og EL-nr. i indsat tekst (fx kopieret fra en vareside). LM-nr. er det samme som EL-nr. */
-export function parsePastedRefs(text: string): { links: Partial<Record<SupplierId, string>>; ean: string; el: string } {
+export function parsePastedRefs(text: string, suppliers: Supplier[] = DEFAULT_SUPPLIERS): { links: Partial<Record<SupplierId, string>>; ean: string; el: string } {
   const links: Partial<Record<SupplierId, string>> = {};
   for (const m of text.matchAll(/https?:\/\/[^\s"'<>]+/g)) {
-    const s = supplierFromUrl(m[0]);
+    const s = supplierFromUrl(m[0], suppliers);
     if (s) links[s] = m[0];
   }
   const eanLabel = /EAN[^0-9]{0,12}(\d[\d\s]{6,16}\d)/i.exec(text)?.[1];
@@ -178,10 +255,11 @@ export interface OpenTarget {
   how: 'vare' | 'EL-nr.' | 'EAN' | 'betegnelse';
 }
 
-/** Hvor en grossist-knap skal hen: gemt link → EL-nr. → EAN → betegnelse. */
+/** Hvor en forhandler-knap skal hen: gemt link → EL-nr. → EAN → betegnelse (uden søgeadresse: kun gemt link). */
 export function openTarget(s: Supplier, refs: { el: string; ean?: string; name: string; links?: Partial<Record<SupplierId, string>> }): OpenTarget | null {
   const link = refs.links?.[s.id];
   if (link) return { url: link, how: 'vare' };
+  if (!s.urlTemplate.trim()) return null;
   if (refs.el) return { url: supplierLink(s, refs.el), how: 'EL-nr.' };
   if (refs.ean) return { url: supplierLink(s, refs.ean), how: 'EAN' };
   const q = refs.name.trim();
@@ -191,29 +269,31 @@ export function openTarget(s: Supplier, refs: { el: string; ean?: string; name: 
 export interface LinePrice {
   el: string;
   item: PriceItem | null;
-  /** Valgt grossist (låst eller billigste). */
+  /** Valgt forhandler (låst eller billigste). */
   supplier: SupplierId | null;
   quote: PriceQuote | null;
   locked: boolean;
-  /** Låst til en grossist uden pris. */
+  /** Låst til en forhandler uden pris. */
   lockedMissing: boolean;
   old: boolean;
+  /** Billigste blandt de viste forhandlere. */
   cheapest: SupplierId | null;
 }
 
-/** Find prisen for en vare: den låste grossist, ellers den billigste kendte pris. */
-export function priceFor(book: PriceBook, elNumber: string, lockedSupplier?: SupplierId): LinePrice {
-  const el = normEl(elNumber);
-  const item = el ? (book.items[el] ?? null) : null;
-  const quotes = item ? (Object.entries(item.quotes) as [SupplierId, PriceQuote][]) : [];
+export type Quotes = Partial<Record<SupplierId, PriceQuote>>;
+
+/** Vælg pris blandt en vares priser: den låste forhandler, ellers den billigste blandt de viste forhandlere. */
+export function pickQuote(book: PriceBook, quotes: Quotes | undefined, lockedSupplier?: SupplierId | null): Omit<LinePrice, 'el' | 'item'> {
+  const shown = new Set(visibleSuppliers(book).map((s) => s.id));
   let cheapest: SupplierId | null = null;
-  for (const [id, q] of quotes) if (!cheapest || q.price < item!.quotes[cheapest]!.price) cheapest = id;
+  for (const [id, q] of Object.entries(quotes ?? {}) as [SupplierId, PriceQuote | undefined][]) {
+    if (!q || !shown.has(id)) continue;
+    if (!cheapest || q.price < quotes![cheapest]!.price) cheapest = id;
+  }
   const locked = !!lockedSupplier;
-  const supplier = lockedSupplier ?? cheapest;
-  const quote = supplier && item ? (item.quotes[supplier] ?? null) : null;
+  const supplier = lockedSupplier || cheapest;
+  const quote = supplier ? (quotes?.[supplier] ?? null) : null;
   return {
-    el,
-    item,
     supplier: quote ? supplier : locked ? lockedSupplier! : null,
     quote,
     locked,
@@ -221,6 +301,28 @@ export function priceFor(book: PriceBook, elNumber: string, lockedSupplier?: Sup
     old: quote ? isOld(quote, book.settings.maxAgeMonths) : false,
     cheapest,
   };
+}
+
+/** Find prisen for en vare: den låste forhandler, ellers den billigste kendte pris hos de viste forhandlere. */
+export function priceFor(book: PriceBook, elNumber: string, lockedSupplier?: SupplierId | null): LinePrice {
+  const el = normEl(elNumber);
+  const item = el ? (book.items[el] ?? null) : null;
+  return { el, item, ...pickQuote(book, item?.quotes, lockedSupplier) };
+}
+
+/** Fjern en forhandler og alt, der hører til den, fra prisbogen (ændrer bogen). Grossisterne kan ikke slettes. */
+export function removeSupplier(book: PriceBook, id: SupplierId): boolean {
+  if (DEFAULT_SUPPLIERS.some((s) => s.id === id)) return false;
+  book.suppliers = book.suppliers.filter((s) => s.id !== id);
+  for (const it of Object.values(book.items)) {
+    delete it.quotes[id];
+    if (it.links) {
+      delete it.links[id];
+      if (!Object.keys(it.links).length) delete it.links;
+    }
+  }
+  delete book.mappings[id];
+  return true;
 }
 
 export interface ImportRow {
@@ -233,7 +335,7 @@ export interface ImportRow {
 export interface ImportResult {
   /** Nye varer i prisbogen. */
   added: number;
-  /** Nye priser fra grossisten på varer, der fandtes i forvejen. */
+  /** Nye priser fra forhandleren på varer, der fandtes i forvejen. */
   newPrices: number;
   updated: number;
   unchanged: number;

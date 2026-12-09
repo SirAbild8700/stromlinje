@@ -6,7 +6,7 @@ import { tablesFrom, useTables, type Tables } from './tables';
 import { KIND_LABEL } from '../board/catalog';
 import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
-import type { CatalogItem, SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
+import type { CatalogItem, ItemQuote, SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
 import { allItems, itemForKey, type Catalog } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
 import { getSymbol } from '../symbols/library';
@@ -31,10 +31,14 @@ export interface MaterialLine {
   edited: boolean;
   /** Rettelserne gælder kun dette projekt (ellers ligger de i kataloget). */
   local?: boolean;
-  /** Låst grossist (fase 4). */
+  /** Låst forhandler (fase 4). */
   supplier?: SupplierKey;
-  /** Pris i hånden, når linjen ikke har EL-nr. (kun i projektet). */
+  /** Pris uden forhandler, når linjen ikke har EL-nr. (rettet i projektet eller varens "pris uden forhandler"). */
   manualPrice?: number;
+  /** Priser pr. forhandler fra varen i kataloget (linjer uden EL-nr., v0.31). */
+  quotes?: Partial<Record<SupplierKey, ItemQuote>>;
+  /** Varen, priserne i `quotes` hører til (der rettes de). */
+  quoteItemId?: string;
   /** Direkte varelinks og EAN gemt på linjen (linjer uden EL-nr.). */
   links?: Partial<Record<SupplierKey, string>>;
   ean?: string;
@@ -63,6 +67,8 @@ interface Acc {
   refKeys: Set<string>;
   /** Katalogvarer på de symboler, linjen kommer fra. */
   catIds: Set<string>;
+  /** Linjen har også symboler uden vare (så varens pris gælder ikke hele linjen). */
+  uncat?: boolean;
 }
 
 
@@ -87,6 +93,7 @@ export function buildMaterials(
     a.quantity += qty;
     a.basis.set(basisLabel, (a.basis.get(basisLabel) ?? 0) + 1);
     if (srcCatalogId && from === src) a.catIds.add(srcCatalogId);
+    else if (from === src && src[0]?.kind === 'device') a.uncat = true;
     for (const r of from) {
       const k = `${r.sheetId}|${r.kind}|${r.id}`;
       if (!a.refKeys.has(k)) (a.refKeys.add(k), a.refs.push(r));
@@ -225,16 +232,20 @@ export function buildMaterials(
     const viaDevice = a.catIds.size === 1 ? items.find((x) => x.id === [...a.catIds][0]) : undefined;
     const it = itemForKey(items, a.key) ?? viaDevice ?? (a.elNumber ? items.find((x) => x.elNumber === a.elNumber) : undefined);
     const ci: Partial<CatalogItem> = it && itemForKey(items, a.key) ? it : {};
+    // Prisen: varen via nøglen, ellers symbolernes vare (én vare, ikke et sæt – sættets dele har egne linjer)
+    const pi: Partial<CatalogItem> = ci.id ? ci : viaDevice && !viaDevice.parts?.length && !a.uncat ? viaDevice : {};
     const quantity = a.unit === 'm' ? Math.ceil(a.quantity) : a.quantity;
     const basis = [...a.basis.entries()]
       .map(([k, n]) =>
         a.key.startsWith('ledning:') ? `${n} ${n === 1 ? 'leder' : 'ledere'} i ${k.replace('tavle: ', '')}` : a.key.startsWith('kabel:') ? `${n} ${n === 1 ? 'kabel' : 'kabler'}` : `${n} × ${k}`,
       )
       .join(', ');
+    const elNumber = o.elNumber ?? ci.elNumber ?? a.elNumber;
+    const quotes = o.price === undefined && !elNumber.trim() && pi.quotes && Object.keys(pi.quotes).length ? pi.quotes : undefined;
     return {
       key: a.key,
       category: a.category,
-      elNumber: o.elNumber ?? ci.elNumber ?? a.elNumber,
+      elNumber,
       name: o.name ?? ci.name ?? a.name,
       quantity,
       unit: a.unit,
@@ -242,8 +253,9 @@ export function buildMaterials(
       hidden: !!o.hidden,
       edited: o.elNumber !== undefined || o.name !== undefined,
       ...(o.local ? { local: true } : {}),
-      supplier: o.supplier ?? ci.supplier,
-      manualPrice: o.price ?? ci.price,
+      supplier: o.supplier ?? pi.supplier,
+      manualPrice: o.price ?? pi.price,
+      ...(quotes ? { quotes, quoteItemId: pi.id } : {}),
       links: o.links ?? ci.links,
       ean: o.ean ?? ci.ean,
       refs: a.refs,

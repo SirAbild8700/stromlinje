@@ -54,7 +54,7 @@ export const AREAS: Area[] = [
     title: 'Materialeliste, varer og priser, budget og tilbud',
     pages: [
       { id: 'materialer', label: 'Materialeliste' },
-      { id: 'katalog', label: 'Varer', also: ['priser'], title: 'Mine varer og alle priser' },
+      { id: 'katalog', label: 'Varer', also: ['priser', 'sammenlign'], title: 'Mine varer, alle priser og sammenligning af forhandlerne' },
       { id: 'tilbud', label: 'Budget og tilbud', title: 'Pris pr. etape og tilbud med avance og faste linjer' },
     ],
   },

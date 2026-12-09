@@ -179,7 +179,7 @@ export function App() {
           </HelpScope>
         </div>
       )}
-      {(section === 'priser' || section === 'katalog') && (
+      {(section === 'priser' || section === 'katalog' || section === 'sammenlign') && (
         <div className="main page-wrap">
           <ItemsPage />
         </div>
