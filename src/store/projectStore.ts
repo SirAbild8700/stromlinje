@@ -3,6 +3,7 @@ import { syncAllRoofs } from '../roof/sync';
 import { syncFurnitureDevices } from '../furniture/geometry';
 import { RI, tablesFrom, useTables } from '../calc/tables';
 import { syncCatalogDevices } from '../catalog/catalog';
+import { syncBoardItems } from '../board/parts';
 import { currentCatalog } from '../catalog/store';
 
 /** Symboler ved inventaret: højden følger inventaret. */
@@ -68,6 +69,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     const next = produce(project, (d) => {
       fn(d);
       syncCatalogDevices(d as Project, project, currentCatalog());
+      syncBoardItems(d as Project, currentCatalog());
       syncAllRoofs(d);
       syncAllFurniture(d);
     });
@@ -85,6 +87,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     const next = produce(project, (d) => {
       fn(d);
       syncCatalogDevices(d as Project, project, currentCatalog());
+      syncBoardItems(d as Project, currentCatalog());
       syncAllRoofs(d);
       syncAllFurniture(d);
     });

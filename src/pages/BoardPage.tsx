@@ -24,6 +24,7 @@ import { getSymbol } from '../symbols/library';
 import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
 import { inGroup } from '../assembly/units';
 import { openCableChoice } from './CableChoicePage';
+import { BoardPartsCard } from '../panels/BoardParts';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -92,6 +93,8 @@ export function BoardPage() {
       {project.groups.length > 0 && <SupplyLoadCard project={project} calcs={calcs} />}
 
       <RcdUnits project={project} />
+
+      <BoardPartsCard project={project} />
 
       <section className="card">
         <h3>Gruppefortegnelse og dimensionering</h3>

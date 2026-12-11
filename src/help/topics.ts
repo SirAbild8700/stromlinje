@@ -105,6 +105,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Tavle → Tavledesign: opret tavlen ud fra projektet, træk komponenterne rundt på skinnerne, og tryk "Foreslå ledninger". Vælg lederføring (bundter, kabelkanaler, bag skinnen, buede eller lige), og træk i knækpunkterne. Pladsen og et vejledende varmetab vises til højre. Med 3D ser du tavlen i dybden – gør komponenterne gennemsigtige for at se lederne bag DIN-skinnen.',
   },
   {
+    id: 'tavlekomponenter',
+    title: 'SPD, elmåler, omskifter og klemmeplaner',
+    keywords: 'spd overspænding overspændingsbeskyttelse bimåler elmåler kwh s0 modbus omskifter 1-0-2 generator nødstrøm klemmer klemmeplan datablad',
+    text:
+      'Tavle → Gruppeskema → "Overspænding, målere og omskiftere": opret en SPD, en bimåler (vælg de grupper, den måler) eller en omskifter 1-0-2 til en generator (hele tavlen eller valgte grupper). De sættes i tavledesignet, og "Foreslå ledninger" forbinder dem: SPD\'en med korte ledere fra hovedafbryderen og til jordskinnen, måleren foran grupperne og omskifteren mellem hovedafbryderen og tavlen med forsyning II ind fra toppen. Hver komponent har en klemmeplan – en typisk plan, eller den du taster fra databladet på varen under Indkøb → Varer → Mine varer (kategorierne under Tavle). Hold musen over en klemme i tavledesignet for at se, hvad den er til. Regeltjekket (Tavle og klemmer) finder ledere på forkerte klemmer, SPD uden jord eller med for lange ledere, en måler, der vender forkert, og en omskifter, der kan forbinde nettet og generatoren.',
+  },
+  {
     id: 'samtidighed',
     title: 'Samtidighed',
     keywords: 'effekt typisk maks fase fasefordeling belastning stikledning',

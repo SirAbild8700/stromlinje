@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BoardDesign, Project } from '../model/types';
 import { itemLabel, MODULE_MM, WIRE_COLORS, wireWidthMm } from './catalog';
-import { boardDepths, boardGeom, ductRects, itemRect, routeAll, wire3d, type Point3 } from './layout';
+import { boardDepths, boardGeom, ductRects, itemRect, routeAll, terminalX, wire3d, type Point3 } from './layout';
+import { sideDefs } from './terminals';
 
 export type ComponentMode = 'normal' | 'gennemsigtig' | 'skjult';
 
@@ -30,6 +31,8 @@ const BODY: Record<string, string> = {
   'pe-skinne': '#ddefd7',
   blind: '#e3e5e8',
   andet: '#efefef',
+  måler: '#e6eef8',
+  omskifter: '#f2e6cf',
 };
 
 function labelTexture(text: string, wPx: number): THREE.CanvasTexture {
@@ -251,15 +254,15 @@ export class BoardScene {
         }
         // Klemmeskruer på skuldrene
         if (!tr)
-          for (let p = 0; p < it.poles; p++) {
-            const sx = X(r.x + ((p + 0.5) * r.w) / Math.max(1, it.poles));
-            for (const sy of [cy + 33, cy - 33]) {
+          for (const side of ['top', 'bottom'] as const)
+            sideDefs(it, side).forEach((_, p) => {
+              const sx = X(terminalX(r, it, side, p));
+              const sy = side === 'top' ? cy + 33 : cy - 33;
               const screw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.5, 12), std('#9ca3af', { metalness: 0.7 }));
               screw.rotation.x = Math.PI / 2;
               screw.position.set(sx, sy, D.devBase + 0.6);
               this.root.add(screw);
-            }
-          }
+            });
       }
     // Kamskinner
     for (const bb of b.busbars) {

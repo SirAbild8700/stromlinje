@@ -4,7 +4,7 @@
  */
 import { dcCalcs, groupCalc } from '../calc/cache';
 import { type CheckLevel } from '../calc/dimension';
-import { BH, BL, type Tables } from '../calc/tables';
+import { BH, BL, TT, type Tables } from '../calc/tables';
 import type { BoardDesign, BoardItem, Project } from '../model/types';
 import { itemLabel } from './catalog';
 import { boardGeom, routeAll } from './layout';
@@ -119,6 +119,20 @@ export function boardHeat(board: BoardDesign, project: Project, T: Tables): Boar
       case 'overspænding':
         lossW = it.lossW ?? L(BL.surge);
         break;
+      case 'måler':
+        lossW = it.lossW ?? T.get('tavle-tjek').values[TT.meterW][0];
+        break;
+      case 'omskifter': {
+        // Strømmen gennem omskifteren: hele tavlen eller de valgte grupper.
+        const part = project.boardParts?.find((x) => x.id === it.partId);
+        const ids = part?.groupIds?.length ? part.groupIds : project.groups.map((x) => x.id);
+        const r = perPole(ids);
+        cur = r.i;
+        est = r.est;
+        rating = part?.ratingA ?? it.ratingA ?? 40;
+        lossW = it.lossW !== undefined ? it.lossW * Math.pow(cur / rating, 2) : scaled(T.get('tavle-tjek').values[TT.switchPoleW][0], it.poles, cur, rating);
+        break;
+      }
       case 'stik':
         lossW = it.lossW ?? L(BL.socket);
         break;

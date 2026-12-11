@@ -1,6 +1,7 @@
 /** Komponenter i tavledesigneren: bredder (moduler á 17,5 mm), poler og navne. Bredderne er vejledende. */
-import type { BoardItem, BoardItemKind, BoardWireKind, Group, Project } from '../model/types';
+import type { BoardItem, BoardItemKind, BoardPart, BoardPartKind, BoardWireKind, Group, Project } from '../model/types';
 import { getProduct } from '../smart/catalog';
+import { defAt } from './terminals';
 
 export const MODULE_MM = 17.5;
 
@@ -18,7 +19,15 @@ export const KIND_LABEL: Record<BoardItemKind, string> = {
   'pe-skinne': 'Jordskinne',
   blind: 'Blindmodul',
   andet: 'Andet',
+  måler: 'Elmåler (bimåler)',
+  omskifter: 'Omskifter 1-0-2',
 };
+
+/** Tavlekomponenternes type i tavlen. */
+export const PART_ITEM_KIND: Record<BoardPartKind, BoardItemKind> = { spd: 'overspænding', maaler: 'måler', omskifter: 'omskifter' };
+export const PART_LABEL: Record<BoardPartKind, string> = { spd: 'Overspændingsbeskyttelse (SPD)', maaler: 'Elmåler (bimåler)', omskifter: 'Omskifter 1-0-2' };
+export const PART_SHORT: Record<BoardPartKind, string> = { spd: 'SPD', maaler: 'Elmåler', omskifter: 'Omskifter' };
+export const PART_PREFIX: Record<BoardPartKind, string> = { spd: 'SPD', maaler: 'M', omskifter: 'Q' };
 
 /** Komponenter, der kan tilføjes i hånden (bredde, poler). */
 export const MANUAL_KINDS: { kind: BoardItemKind; width: number; poles: number }[] = [
@@ -34,6 +43,41 @@ export const MANUAL_KINDS: { kind: BoardItemKind; width: number; poles: number }
   { kind: 'blind', width: 1, poles: 0 },
   { kind: 'andet', width: 2, poles: 2 },
 ];
+
+/** Antal poler i tavlen for en tavlekomponent. */
+export function partPoles(p: Pick<BoardPart, 'kind' | 'phases' | 'poles'>): number {
+  if (p.kind === 'omskifter') return Math.max(1, Math.min(4, Math.round(p.poles ?? 2)));
+  return (p.phases ?? 1) === 3 ? 4 : 2;
+}
+
+/** Typisk bredde i moduler. */
+export function partWidth(p: Pick<BoardPart, 'kind' | 'phases' | 'poles' | 'width'>): number {
+  if (p.width) return p.width;
+  if (p.kind === 'omskifter') return Math.max(2, partPoles(p));
+  return (p.phases ?? 1) === 3 ? 4 : 2;
+}
+
+/** Ekstra klemmer i den typiske plan. */
+export function partAux(p: Pick<BoardPart, 'kind' | 'signal' | 'output'>): ('meld' | 'S0' | 'Modbus')[] | undefined {
+  if (p.kind === 'spd') return p.signal ? ['meld'] : undefined;
+  if (p.kind === 'maaler') return p.output === 'S0' || p.output === 'Modbus' ? [p.output] : undefined;
+  return undefined;
+}
+
+/** Navn til materialelisten (uden vare i kataloget). */
+export function partMaterialName(p: BoardPart): string {
+  if (p.kind === 'spd') return `Overspændingsbeskyttelse type ${p.spdType ?? '2'}, ${(p.phases ?? 1) === 3 ? '3+1' : '1+1'}${p.signal ? ', med meldekontakt' : ''}`;
+  if (p.kind === 'maaler')
+    return `Elmåler til DIN-skinne, ${(p.phases ?? 1) === 3 ? '3-faset' : '1-faset'}${p.ratingA ? ` ${p.ratingA} A` : ''}${p.output === 'S0' ? ', S0-udgang' : p.output === 'Modbus' ? ', Modbus' : ''}`;
+  return `Omskifter 1-0-2, ${partPoles(p)}-polet${p.ratingA ? ` ${p.ratingA} A` : ''}`;
+}
+
+/** Kort betegnelse i tavlen, fx "SPD1 T2" eller "M1 kWh". */
+export function partLabel(p: BoardPart): string {
+  if (p.kind === 'spd') return `${p.name} T${p.spdType ?? '2'}`;
+  if (p.kind === 'maaler') return `${p.name} kWh`;
+  return `${p.name} I-0-II`;
+}
 
 /** Vejledende bredder for Shelly Pro-moduler (moduler). */
 const SMART_WIDTH: Record<string, number> = {
@@ -58,19 +102,12 @@ export function psuWidth(watt: number): number {
   return 6;
 }
 
-/** Pol-funktion: hvilken leder sidder på klemmen. */
+/** Pol-funktion: hvilken leder sidder på klemmen (ud fra klemmeplanen; en fri klemme giver gruppens fase). */
 export function poleKind(item: BoardItem, side: 'top' | 'bottom', pole: number, phase?: string): BoardWireKind {
-  if (item.kind === 'n-skinne') return 'N';
-  if (item.kind === 'pe-skinne') return 'PE';
-  if (item.kind === 'psu') return side === 'bottom' ? (pole === 0 ? 'DC+' : 'DC-') : pole === 0 ? 'L' : 'N';
-  if (item.kind === 'smart' || item.kind === 'klemme' || item.kind === 'andet' || item.kind === 'blind') return 'L';
-  const p = item.poles;
-  // Enheder med nul har N på sidste pol (2-polet: L+N, 4-polet: L1 L2 L3 N).
-  const hasN = item.kind === 'rcd' || item.kind === 'rcbo' || item.kind === 'hovedafbryder' || item.kind === 'stik' || item.kind === 'overspænding';
-  if (hasN && pole === p - 1 && p >= 2) return 'N';
-  if (p >= 3) return (['L1', 'L2', 'L3'] as const)[Math.min(pole, 2)];
-  if (phase === 'L1' || phase === 'L2' || phase === 'L3') return phase;
-  return 'L';
+  const fn = defAt(item, side, pole)?.fn;
+  const ph = phase === 'L1' || phase === 'L2' || phase === 'L3' ? phase : null;
+  if (fn && fn !== 'L') return fn;
+  return ph ?? 'L';
 }
 
 export const WIRE_COLORS: Record<BoardWireKind, string> = {
@@ -119,6 +156,10 @@ export function itemLabel(item: BoardItem, project: Project): string {
   if (item.dcSupplyId) {
     const s = project.dcSupplies?.find((x) => x.id === item.dcSupplyId);
     if (s) return `${s.name} ${s.outputV}V`;
+  }
+  if (item.partId) {
+    const p = project.boardParts?.find((x) => x.id === item.partId);
+    if (p) return partLabel(p);
   }
   if (item.smart) {
     const d = project.sheets.flatMap((s) => s.devices).find((x) => x.id === item.smart!.deviceId);

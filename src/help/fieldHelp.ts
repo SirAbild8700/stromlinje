@@ -276,7 +276,8 @@ export const FIELD_HELP: Record<string, string> = {
   'knap:Forbind ledere':
     'Åbner dåsen: se hver leder, og ret, hvor den er forbundet (klemme, samleklemme eller isoleret). Programmet forbinder automatisk; det, du retter, gemmes på symbolet.',
   'knap:Foreslå el': 'Sætter stikkontakter og udtag ind ved inventaret ud fra modulerne (bordplade, hvidevarer, overskabe). Ret eller slet bagefter.',
-  'knap:Foreslå ledninger': 'Trækker lederne i tavlen ud fra projektet: forsyning, fejlstrømsafbrydere med kamskinne, nul-skinner og afgange til grupperne.',
+  'knap:Foreslå ledninger':
+    'Trækker lederne i tavlen ud fra projektet: forsyning, fejlstrømsafbrydere med kamskinne, nul-skinner og afgange til grupperne – og SPD, elmålere og omskiftere efter deres klemmeplan.',
   'knap:Saml til ét symbol':
     'Lægger de valgte symboler i én ramme som ét symbol. Det første bliver hovedsymbolet; de andre bliver indsatser med egne klemmer, så kabler, styring, Shelly-indgange og grupper følger med.',
   'knap:Indsats med funktion':
@@ -328,6 +329,21 @@ export const FIELD_HELP: Record<string, string> = {
   'kabelvalg:Regnes over': 'Antal år, besparelsen lægges sammen over i "Over … år". Står i tabellen "Kabelvalg" og gælder alle projekter.',
   'kabelvalg:Andre udgifter': 'Udgifter ud over kablet, når et trukket kabel skal skiftes ud – fx fuger, maling eller leje af værktøj (inkl. moms).',
   // Gruppefortegnelse (v0.29)
+  'tavle:Vare fra kataloget': 'Varen fra Mine varer (kategorierne under Tavle). Så bruges dens navn, EL-nr., pris og klemmeplan. Uden vare bruges en typisk klemmeplan for komponenten.',
+  'tavle:Måler grupperne': 'De grupper, måleren skal måle. Én gruppe: måleren sættes efter gruppens automatsikring. Flere: foran deres sikringer. Regeltjekket tjekker, at netop disse grupper går gennem måleren.',
+  'tavle:Omskifteren skifter': 'Hele tavlen: omskifteren sidder lige efter hovedafbryderen. Kun valgte grupper: kun de grupper, der skal kunne køre på den anden forsyning (fx fryser, varmepumpe og internet).',
+  'SPD-type': 'Type 1 tåler lynstrøm og bruges fx ved luftledning eller lynafleder. Type 2 er den almindelige i en boligtavle, og type 1+2 er begge dele. Typen giver de mindste tværsnit i regeltjekket.',
+  Beskytter: '3+1: tre faser og nul mod jord (3-faset tavle). 1+1: fase og nul mod jord (1-faset tavle).',
+  'Meldekontakt (11-12-14)': 'En hjælpekontakt, der skifter, når beskyttelsen er brugt op – den kan fx kobles til en Shelly-indgang. Giver klemmerne 11, 12 og 14 i tavlen.',
+  'Faser (elmåler)': '1-faset måler til én fase og nul, 3-faset til tre faser og nul. Den skal passe til de grupper, den måler.',
+  'Største strøm (Imax)': 'Den største strøm, måleren tåler – den står på måleren (fx 5(45) A). Regeltjekket sammenligner med sikringen på de grupper, den måler.',
+  'Udgang til aflæsning': 'S0 giver impulser (fx 1000 pr. kWh) til en Shelly eller en anden tæller. Modbus kan læses af en styring. Udgangen giver ekstra klemmer i tavlen.',
+  'Poler (omskifter)': 'Antal poler, omskifteren skifter: 2-polet = fase og nul, 4-polet = tre faser og nul. Nullen skal også skiftes, så de to forsyninger ikke hænger sammen.',
+  'Poler (tavlekomponent)': 'Antal poler. Bruges til den typiske klemmeplan, når du ikke har tastet klemmerne fra databladet.',
+  'Mærkestrøm (In)': 'Den strøm, komponenten er lavet til (fra databladet). En omskifter skal mindst kunne tage sikringen foran det, den skifter. Bruges også i varmeberegningen.',
+  'Forsyning II': 'Navnet på den anden forsyning, fx Generator eller Batteri. Står ved lederne ind i toppen af tavlen og i regeltjekket.',
+  'Effekttab ved mærkestrøm': 'Effekttabet ved mærkestrøm fra databladet (W). Bruges i tavlens varmeberegning; tom = værdien fra Tabelværdier.',
+  'katalog:Komponent': 'Hvad varen er i tavlen: et værn til grupperne (automatsikring, kombiafbryder, fejlstrømsafbryder, sikring) eller en anden tavlekomponent (SPD, elmåler, omskifter, klemrække …).',
   'tavle:Papir': 'A4 eller A3 på langs. Er en skinne længere end papiret, deles strimlen ved en grænse mellem to komponenter.',
   'tavle:Strimlens højde': 'Højden på strimlen i mm. Mål pladsen over komponenterne i din tavle. Under 9 mm vises kun navnet.',
   'tavle:Tavle': 'Tavledesignet, strimlerne laves ud fra.',

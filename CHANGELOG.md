@@ -1,5 +1,26 @@
 # Ændringer
 
+## 0.32.0 – SPD, elmåler og omskifter i tavlen med rigtige klemmer
+
+- **Nye tavlekomponenter** under Tavle → Gruppeskema → "Overspænding, målere og omskiftere" (og i tavledesignets palet):
+  - **Overspændingsbeskyttelse (SPD)** type 1, 1+2 eller 2, til 3+1 eller 1+1, evt. med meldekontakt (11-12-14).
+  - **Elmåler (bimåler) på DIN-skinne**, fx til varmepumpe eller elbillader: 1- eller 3-faset, største strøm (Imax), S0- eller Modbus-udgang, og hvilke grupper den måler.
+  - **Omskifter 1-0-2** mellem nettet og en generator eller et batteri: 2- eller 4-polet, mærkestrøm, navn på forsyning II og om den skifter hele tavlen eller kun valgte grupper.
+  - De kommer med i tavledesignet (også i 3D), i varmeberegningen og i materialelisten.
+- **Klemmeplaner:** hver komponent i tavlen har nu sine rigtige klemmer – fx 1/3/5/N foroven og 2/4/6/N forneden, måleren med ind foroven og ud forneden, omskifteren med forsyning I og II foroven og den fælles udgang forneden. Klemmerne står på komponenterne i tavledesignet; hold musen over en klemme for at se, hvad den er til. Under Egenskaber ses klemmerne med farve efter lederen, og en leder på en forkert klemme bliver rød.
+- **Klemmer fra databladet:** på en vare i Mine varer (kategorierne under Tavle) kan du taste klemmerne præcis, som de står på komponenten: nummer, leder, rolle, hvilke klemmer der hænger sammen igennem, og største tværsnit. Start fra den typiske plan og ret til. Komponenter i tavlen med den vare bruger så den klemmeplan.
+- **Tilføj fra Mine varer** i tavledesignet: vælg en tavlevare (fx en klemrække eller en måler) under "Fra Mine varer …".
+- **Nye kategorier** under Tavle i Mine varer: Overspænding, Elmålere og Omskiftere og hovedafbrydere. De lægges også ind i et katalog fra en ældre udgave.
+- **"Foreslå ledninger"** forbinder nu også de nye komponenter efter klemmeplanen: SPD'en med korte, buede ledere fra hovedafbryderen og til jordskinnen (med de tværsnit tabellen kræver), måleren efter gruppens automatsikring (én gruppe) eller foran grupperne (flere), og omskifteren mellem hovedafbryderen og tavlen eller de valgte grupper med forsyning II ind fra toppen. Kamskinnen fødes nu med hver fase til en automatsikring på den fase.
+- **Regeltjek af tavlen** (nyt område "Tavle og klemmer"):
+  - **Ledere på de rigtige klemmer:** fx en nul på en faseklemme, jord på en målerklemme eller en leder, der er grovere end klemmen tager.
+  - **SPD:** forbundet til jord og til faserne/nullen, tilslutningslederne under ca. 0,5 m tilsammen (målt i tavledesignet), mindste tværsnit til jord og faser, og om den sidder efter en fejlstrømsafbryder.
+  - **Elmåler:** vender den rigtigt (forsyningen ind på indgangen), kan strømmen gå uden om den, passer faserne og Imax til grupperne, og går netop de valgte grupper gennem den.
+  - **Omskifter:** skifter den også nullen, kan nettet og forsyning II komme i forbindelse med hinanden (også via en leder uden om omskifteren), og passer mærkestrømmen.
+  - "Vis i tavlen" ved et fund åbner tavledesignet og markerer komponenten eller lederen.
+  - Grænserne står i den nye tabel "Tavle: SPD, målere og omskiftere" under Tabelværdier (ikke verificeret).
+- **Tjeklisten** har nye punkter for SPD'ens data og for omskifteren (0-stilling, fejlbeskyttelse ved drift på generator og mærkning).
+
 ## 0.31.0 – varer: kategorier, egne forhandlere og sammenligning
 
 - **Mine varer er nu en tabel** (Indkøb → Varer → Mine varer):

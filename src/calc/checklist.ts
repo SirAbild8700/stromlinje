@@ -36,6 +36,7 @@ const hasLv = (p: Project) => (p.dcSupplies?.length ?? 0) > 0 || p.sheets.some((
 const hasRoof = (p: Project) => p.sheets.some((s) => !!s.roof);
 const hasTrussBoxes = (p: Project) => p.sheets.some((s) => s.devices.some((d) => d.roofMount === 'underflange' || d.roofMount === 'overflange'));
 const hasSoffit = (p: Project) => p.sheets.some((s) => s.devices.some((d) => d.roofMount === 'udhæng'));
+const hasPart = (p: Project, kind: string) => (p.boardParts ?? []).some((x) => x.kind === kind);
 const hasSmart = (p: Project) => p.sheets.some((s) => s.devices.some((d) => (d.smart?.length ?? 0) > 0 || d.symbolId.startsWith('smart-')));
 
 export const CHECKLIST: ChecklistItem[] = [
@@ -46,6 +47,10 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: 'adskillelse', area: 'Tavle og mærkning', text: 'Hele installationen og hver strømkreds kan afbrydes og adskilles fra alle spændingsførende ledere.', ref: 'BEK 1082 § 33; DS/HD 60364-4-46' },
   { id: 'advarselsskilte', area: 'Tavle og mærkning', text: 'Der er opsat advarselsskilte, hvor det er nødvendigt af sikkerhedsgrunde.', ref: 'BEK 1082 § 36, stk. 1' },
   { id: 'tn-c', area: 'Tavle og mærkning', text: 'Efter første tavle/fordelingspunkt er PE og N adskilt (ikke TN-C i bygningen).', ref: 'BEK 1082 § 28' },
+  { id: 'tavle-spd-data', area: 'Tavle og mærkning', text: "Overspændingsbeskyttelsens data passer til installationen: spændingen den tåler (Uc), beskyttelsesniveauet (Up) og den forsikring, databladet kræver foran den.", ref: 'DS/HD 60364-5-534, 534.4.4 og 534.4.5', when: (p) => hasPart(p, 'spd') },
+  { id: 'tavle-omskifter-type', area: 'Tavle og mærkning', text: 'Omskifteren mellem nettet og den anden forsyning bryder, før den slutter (0-stilling mellem I og II), eller er tvangskoblet, så forsyningerne aldrig kan komme i parallel.', ref: 'DS/HD 60364-5-551, 551.6.1; DS/HD 60364-4-46, 463.1.4', when: (p) => hasPart(p, 'omskifter') },
+  { id: 'tavle-generator-jord', area: 'Tavle og mærkning', text: 'Ved drift fra den anden forsyning (fx generator) er der stadig fejlbeskyttelse: nul og jord er forbundet som planlagt, og fejlstrømsafbryderne virker – også uden falske udkoblinger fra parallelle nul-jord-forbindelser.', ref: 'DS/HD 60364-5-551, 551.4 og 551.6.2', when: (p) => hasPart(p, 'omskifter') },
+  { id: 'tavle-omskifter-maerkning', area: 'Tavle og mærkning', text: 'Omskifterens stillinger er mærket (I = nettet, 0 = fra, II = den anden forsyning), og der er skilt om, at tavlen kan have spænding fra to forsyninger.', ref: 'DS/HD 60364-5-51, 514.1; BEK 1082 § 36, stk. 1', when: (p) => hasPart(p, 'omskifter') },
 
   // Kabler og fastgørelse
   { id: 'fast-understoettet', area: 'Kabler og fastgørelse', text: 'Kabler, der ikke er understøttet i hele længden, er fastgjort med passende mellemrum efter producentens anvisning, så de ikke beskadiges af egen vægt.', ref: 'DS/HD 60364-5-52, 522.8.4; BEK 1082 § 18, stk. 2' },

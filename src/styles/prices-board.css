@@ -339,3 +339,119 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* Tavlekomponenter og klemmeplaner (v0.32) */
+.term-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0;
+}
+.term-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.term-row > .muted:first-child {
+  width: 62px;
+  flex: none;
+}
+.term-chip {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 5px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--panel);
+}
+.term-chip.src2 {
+  border-style: dashed;
+}
+.term-chip.bad {
+  background: #fde2e1;
+  color: #9b1c1c;
+}
+.part-editor {
+  max-width: 720px;
+}
+.part-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.part-groups .check {
+  margin: 0;
+}
+.part-groups .check span {
+  white-space: nowrap;
+}
+.term-editor {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.term-editor th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+.term-editor td {
+  padding: 1px 3px;
+}
+.term-editor input,
+.term-editor select {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.term-editor-wrap {
+  overflow-x: auto;
+}
+.term-editor {
+  min-width: 360px;
+  table-layout: fixed;
+}
+.term-editor th:nth-child(1) {
+  width: 14%;
+}
+.term-editor th:nth-child(2) {
+  width: 19%;
+}
+.term-editor th:nth-child(3) {
+  width: 29%;
+}
+.term-editor th:nth-child(4),
+.term-editor th:nth-child(5) {
+  width: 9%;
+}
+.term-editor th:nth-child(6) {
+  width: 88px;
+}
+.term-side-row td {
+  padding-top: 6px;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--muted);
+}
+.term-btns {
+  white-space: nowrap;
+}
+.term-btns button {
+  padding: 0 4px;
+  min-width: 20px;
+  font-size: 11px;
+  line-height: 18px;
+}
+.term-preview {
+  display: block;
+  max-width: 100%;
+  background: #f6f7f9;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 6px 0;
+}

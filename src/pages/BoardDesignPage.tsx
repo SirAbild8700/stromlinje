@@ -3,12 +3,18 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { redo, undo } from '../app/commands';
 import { addMissing, canPlace, findFree, newBoard, orphanItems, suggestWiring } from '../board/autoplace';
 import { BoardSvg, termKey, type BoardSel } from '../board/BoardSvg';
-import { itemLabel, KIND_LABEL, MANUAL_KINDS, MODULE_MM, poleKind, WIRE_COLORS, WIRE_KIND_LABEL } from '../board/catalog';
+import { itemLabel, KIND_LABEL, MANUAL_KINDS, MODULE_MM, PART_ITEM_KIND, PART_SHORT, poleKind, WIRE_COLORS, WIRE_KIND_LABEL } from '../board/catalog';
+import { applyCatalogToPart, boardItemCatalog, newPart, placePart } from '../board/parts';
+import { defAt, fitsTerminal, sideDefs, terminalText } from '../board/terminals';
+import { allItems } from '../catalog/catalog';
+import { useCatalog } from '../catalog/store';
+import { addPart, BoardPartEditor } from '../panels/BoardParts';
+import { useEditor } from '../store/editorStore';
 import { boardHeat, boardSpace } from '../board/heat';
 import { boardGeom, dragCorner, routeAll, terminalPos } from '../board/layout';
-import { tablesFrom, useTables } from '../calc/tables';
+import { tablesFrom, TT, useTables } from '../calc/tables';
 import { newId } from '../model/ids';
-import type { BoardDesign, BoardItem, BoardTerminal, BoardWireKind, BoardWireStyle, Point, Project } from '../model/types';
+import type { BoardDesign, BoardItem, BoardPartKind, BoardTerminal, BoardWireKind, BoardWireStyle, CatalogItem, Point, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
 import { useProject } from '../store/projectStore';
@@ -101,6 +107,21 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
   const heat = useMemo(() => boardHeat(board, project, T), [board, project, T]);
   const space = boardSpace(board);
   const orphans = useMemo(() => orphanItems(board, project), [board, project]);
+  const catalog = useCatalog((s) => s.catalog);
+  const boardCatalog = useMemo(() => allItems(catalog, project).filter((x) => x.board?.kind && !x.protection), [catalog, project]);
+
+  // Hop hertil fra regeltjekket ("Vis i tavlen")
+  const focus = useEditor((s) => s.boardFocus);
+  useEffect(() => {
+    if (!focus) return;
+    if (focus.boardId !== board.id) {
+      if (boards.some((b) => b.id === focus.boardId)) setBoardId(focus.boardId);
+      return;
+    }
+    setTool('vælg');
+    setSel(focus.wireId ? { kind: 'wire', id: focus.wireId } : focus.itemId ? { kind: 'item', id: focus.itemId } : null);
+    useEditor.setState({ boardFocus: null });
+  }, [focus, board.id, boards, setBoardId]);
 
   // Størrelse og tilpasning
   useEffect(() => {
@@ -300,9 +321,41 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
     setSel({ kind: 'item', id: it.id });
   };
 
+  const addPartHere = (kind: BoardPartKind) => {
+    const r = addPart(kind, board.id);
+    if (r.itemId) setSel({ kind: 'item', id: r.itemId });
+    else void confirmDialog('Ingen plads', `${PART_SHORT[kind]} er oprettet under Tavle, men der er ikke plads på skinnerne. Tilføj en række, eller gør rækkerne længere.`, 'OK');
+  };
+
+  /** Sæt en vare fra Mine varer i tavlen (SPD/måler/omskifter bliver en tavlekomponent i projektet). */
+  const addCatalogItem = (ci: CatalogItem) => {
+    const spec = ci.board!;
+    const partKind = (Object.keys(PART_ITEM_KIND) as BoardPartKind[]).find((k) => PART_ITEM_KIND[k] === spec.kind);
+    if (partKind) {
+      const p = newPart(partKind, project);
+      applyCatalogToPart(p, ci);
+      let itemId: string | null = null;
+      useProject.getState().mutate((d) => {
+        (d.boardParts ??= []).push(p);
+        itemId = placePart(d as Project, board.id, p.id);
+      });
+      if (itemId) setSel({ kind: 'item', id: itemId });
+      else void confirmDialog('Ingen plads', `${ci.name} er oprettet under Tavle, men der er ikke plads på skinnerne.`, 'OK');
+      return;
+    }
+    const width = spec.width ?? MANUAL_KINDS.find((k) => k.kind === spec.kind)?.width ?? 2;
+    const at = findFree(board, width);
+    if (!at) return void confirmDialog('Ingen plads', 'Der er ikke plads på skinnerne. Tilføj en række, eller gør rækkerne længere.', 'OK');
+    const poles = spec.poles ?? MANUAL_KINDS.find((k) => k.kind === spec.kind)?.poles ?? 2;
+    const it: BoardItem = { id: newId('tk'), kind: spec.kind, width, poles, label: ci.name, catalogId: ci.id, ...at, ...(spec.lossW !== undefined ? { lossW: spec.lossW } : {}), ...(spec.ratingA ? { ratingA: spec.ratingA } : {}) };
+    upBoard(board.id, (b) => void b.items.push(it));
+    setSel({ kind: 'item', id: it.id });
+  };
+
   const suggest = async () => {
     if (board.wires.length && !(await confirmDialog('Foreslå ledninger', 'De nuværende ledere og kamskinner erstattes af et nyt forslag. Fortsæt?', 'Erstat'))) return;
-    const s = suggestWiring(board, project);
+    const v = (i: number) => T.get('tavle-tjek').values[i][0];
+    const s = suggestWiring(board, project, { line1: v(TT.spdLine1), pe1: v(TT.spdPe1), line2: v(TT.spdLine2), pe2: v(TT.spdPe2) });
     upBoard(board.id, (b) => {
       b.wires = s.wires;
       b.busbars = s.busbars;
@@ -394,12 +447,27 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
         <div className="bd-section">
           <h4>Tilføj komponent</h4>
           <div className="bd-palette">
-            {MANUAL_KINDS.map((k) => (
+            {(['spd', 'maaler', 'omskifter'] as const).map((k) => (
+              <button key={k} className="small" onClick={() => addPartHere(k)} data-testid={`bd-add-${k}`}>
+                {k === 'omskifter' ? 'Omskifter 1-0-2' : k === 'spd' ? 'Overspænding (SPD)' : 'Elmåler'}
+              </button>
+            ))}
+            {MANUAL_KINDS.filter((k) => k.kind !== 'overspænding').map((k) => (
               <button key={k.kind} className="small" onClick={() => addManual(k)}>
                 {KIND_LABEL[k.kind]}
               </button>
             ))}
           </div>
+          {boardCatalog.length > 0 && (
+            <select value="" onChange={(e) => { const ci = boardCatalog.find((x) => x.id === e.target.value); if (ci) addCatalogItem(ci); }} data-testid="bd-add-catalog">
+              <option value="">Fra Mine varer …</option>
+              {boardCatalog.map((ci) => (
+                <option key={ci.id} value={ci.id}>
+                  {ci.name} ({KIND_LABEL[ci.board!.kind].toLowerCase()})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="bd-section">
           <h4>Ledere</h4>
@@ -616,7 +684,8 @@ function SelectionProps({ board, sel, heatItem, route, onDelete }: { board: Boar
   if (sel.kind === 'item') {
     const it = board.items.find((i) => i.id === sel.id);
     if (!it) return null;
-    const linked = !!(it.groupId || it.rcdUnitId || it.dcSupplyId || it.smart);
+    const part = it.partId ? project.boardParts?.find((x) => x.id === it.partId) : undefined;
+    const linked = !!(it.groupId || it.rcdUnitId || it.dcSupplyId || it.smart || part);
     const up = (fn: (x: Draft<BoardItem>) => void) =>
       upBoard(board.id, (b) => {
         const x = b.items.find((i) => i.id === it.id);
@@ -630,30 +699,39 @@ function SelectionProps({ board, sel, heatItem, route, onDelete }: { board: Boar
             Slet
           </button>
         </div>
-        {linked ? (
-          <p className="note">{itemLabel(it, project)} – hentet fra projektet.</p>
+        {part ? (
+          <BoardPartEditor part={part} showPlan={false} />
         ) : (
-          <Field label="Betegnelse">
-            <TextInput value={it.label} onChange={(v) => up((x) => void (x.label = v))} />
-          </Field>
+          <>
+            {linked ? (
+              <p className="note">{itemLabel(it, project)} – hentet fra projektet.</p>
+            ) : (
+              <Field label="Betegnelse">
+                <TextInput value={it.label} onChange={(v) => up((x) => void (x.label = v))} />
+              </Field>
+            )}
+            {!linked && <ItemCatalogField item={it} onChange={(id) => up((x) => void (id ? (x.catalogId = id) : delete x.catalogId))} />}
+            <div className="row2">
+              <Field label="Bredde">
+                <NumberInput
+                  value={it.width}
+                  unit="mod."
+                  min={1}
+                  max={24}
+                  onChange={(v) => {
+                    const w = Math.round(v ?? it.width);
+                    if (canPlace(board, it.id, it.row, it.pos, w)) up((x) => void (x.width = w));
+                  }}
+                />
+              </Field>
+              {!it.terminals?.length && (
+                <Field label="Poler/klemmer">
+                  <NumberInput value={it.poles} min={0} max={24} onChange={(v) => up((x) => void (x.poles = Math.round(v ?? it.poles)))} />
+                </Field>
+              )}
+            </div>
+          </>
         )}
-        <div className="row2">
-          <Field label="Bredde">
-            <NumberInput
-              value={it.width}
-              unit="mod."
-              min={1}
-              max={24}
-              onChange={(v) => {
-                const w = Math.round(v ?? it.width);
-                if (canPlace(board, it.id, it.row, it.pos, w)) up((x) => void (x.width = w));
-              }}
-            />
-          </Field>
-          <Field label="Poler/klemmer">
-            <NumberInput value={it.poles} min={0} max={24} onChange={(v) => up((x) => void (x.poles = Math.round(v ?? it.poles)))} />
-          </Field>
-        </div>
         <div className="row2">
           {!linked && (
             <Field label="Mærkestrøm">
@@ -670,6 +748,7 @@ function SelectionProps({ board, sel, heatItem, route, onDelete }: { board: Boar
             {heatItem.currentA !== null && heatItem.ratingA ? ` ved ${fmt(heatItem.currentA)} A af ${fmt(heatItem.ratingA)} A${heatItem.estimated ? ' (anslået)' : ''}` : ''}
           </p>
         )}
+        <ItemTerminals board={board} item={it} project={project} />
       </>
     );
   }
@@ -740,6 +819,66 @@ function SelectionProps({ board, sel, heatItem, route, onDelete }: { board: Boar
         <p className="muted small">Træk i de firkantede punkter for at ændre føringen.</p>
       )}
     </>
+  );
+}
+
+/** Vare fra kataloget til en komponent, der er sat i hånden. */
+function ItemCatalogField({ item, onChange }: { item: BoardItem; onChange: (id: string | null) => void }) {
+  const project = useProject((s) => s.project);
+  const catalog = useCatalog((s) => s.catalog);
+  const choices = useMemo(() => allItems(catalog, project).filter((x) => x.board?.kind === item.kind), [catalog, project, item.kind]);
+  if (!choices.length && !item.catalogId) return null;
+  return (
+    <Field label="Vare fra kataloget" helpKey="tavle:Vare fra kataloget">
+      <select value={item.catalogId ?? ''} onChange={(e) => onChange(e.target.value || null)} data-testid="item-catalog">
+        <option value="">(ingen – typisk klemmeplan)</option>
+        {choices.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+/** Komponentens klemmer med de ledere, der sidder på dem (rød = forkert leder på klemmen). */
+function ItemTerminals({ board, item, project }: { board: BoardDesign; item: BoardItem; project: Project }) {
+  const catalog = useCatalog((s) => s.catalog);
+  const ci = useMemo(() => boardItemCatalog(project, item, allItems(catalog, project)), [project, item, catalog]);
+  const at = (side: 'top' | 'bottom', i: number) =>
+    board.wires.filter((w) => [w.from, w.to].some((t) => 'itemId' in t && t.itemId === item.id && t.side === side && t.pole === i));
+  const sides = (['top', 'bottom'] as const).map((side) => ({ side, defs: sideDefs(item, side) }));
+  if (!sides.some((x) => x.defs.length)) return null;
+  return (
+    <section className="section" data-testid="item-terminals">
+      <div className="section-head">
+        <h4>Klemmer {item.terminals?.length && ci ? `(fra ${ci.name})` : '(typisk plan)'}</h4>
+      </div>
+      <div className="term-plan">
+        {sides.map(({ side, defs }) => (
+          <div key={side} className="term-row">
+            <span className="muted small">{side === 'top' ? 'Foroven' : 'Forneden'}</span>
+            {defs.map((d, i) => {
+              const ws = at(side, i);
+              const bad = ws.some((w) => !fitsTerminal(defAt(item, side, i), w.kind));
+              return (
+                <span
+                  key={i}
+                  className={'term-chip' + (bad ? ' bad' : '') + (d.role === 'kilde2' ? ' src2' : '')}
+                  title={`${terminalText(d)}${ws.length ? ` – ${ws.map((w) => WIRE_KIND_LABEL[w.kind]).join(', ')}` : ' – ingen leder'}`}
+                  style={{ borderColor: d.fn ? WIRE_COLORS[d.fn] : undefined, opacity: ws.length ? 1 : 0.6 }}
+                  data-testid={`term-${side}-${i}`}
+                >
+                  {d.label}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="muted small">Hold musen over en klemme for at se, hvad den er til, og hvilke ledere der sidder på den. Halvgennemsigtig = ingen leder.</p>
+    </section>
   );
 }
 

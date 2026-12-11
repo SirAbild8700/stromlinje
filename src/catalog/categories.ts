@@ -67,6 +67,9 @@ export const DEFAULT_CATEGORIES: CatalogCategory[] = [
   { id: 'k-rcbo', name: 'Kombiafbrydere', parentId: 'k-tavle', auto: ['prot:RCBO'] },
   { id: 'k-rcd', name: 'Fejlstrømsafbrydere', parentId: 'k-tavle', auto: ['prot:RCD'] },
   { id: 'k-sikring', name: 'Sikringer og motorværn', parentId: 'k-tavle', auto: ['prot:smeltesikring', 'prot:motorværn'] },
+  { id: 'k-spd', name: 'Overspænding', parentId: 'k-tavle', auto: ['board:overspænding'] },
+  { id: 'k-maaler', name: 'Elmålere', parentId: 'k-tavle', auto: ['board:måler'] },
+  { id: 'k-omskifter', name: 'Omskiftere og hovedafbrydere', parentId: 'k-tavle', auto: ['board:omskifter', 'board:hovedafbryder'] },
   { id: 'k-kabel', name: 'Kabler', kind: 'kabel', auto: ['kind:kabel'] },
   { id: 'k-smart', name: 'Smarthome', kind: 'smart', auto: ['kind:smart', 'symcat:Smarthome'] },
   { id: 'k-foering', name: 'Føringsveje og fastgørelse', kind: 'foering', auto: ['kind:foering'] },
@@ -75,8 +78,24 @@ export const DEFAULT_CATEGORIES: CatalogCategory[] = [
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
+/** Kategoritræets udgave: kategorier, programmet er kommet med senere, lægges ind én gang (v0.32: tavlekomponenter). */
+export const CATEGORY_VERSION = 2;
+const ADDED_IN: Record<number, string[]> = { 2: ['k-spd', 'k-maaler', 'k-omskifter'] };
+
+/** Læg nye standardkategorier ind i et ældre træ (kun hvis hovedkategorien findes, og id'et er ledigt). */
+export function upgradeCategories(cats: CatalogCategory[], from: number): CatalogCategory[] {
+  const out = [...cats];
+  for (let v = from + 1; v <= CATEGORY_VERSION; v++)
+    for (const id of ADDED_IN[v] ?? []) {
+      const c = DEFAULT_CATEGORIES.find((x) => x.id === id);
+      if (!c || out.some((x) => x.id === id) || (c.parentId && !out.some((x) => x.id === c.parentId))) continue;
+      out.push(clone(c));
+    }
+  return out;
+}
+
 /** Læs kategorierne fra kataloget; mangler de (ældre katalog), bruges programmets træ. */
-export function parseCategories(raw: unknown): CatalogCategory[] {
+export function parseCategories(raw: unknown, version = CATEGORY_VERSION): CatalogCategory[] {
   if (!Array.isArray(raw)) return clone(DEFAULT_CATEGORIES);
   const out: CatalogCategory[] = [];
   for (const x of raw as Partial<CatalogCategory>[]) {
@@ -89,7 +108,7 @@ export function parseCategories(raw: unknown): CatalogCategory[] {
     const p = c.parentId ? out.find((x) => x.id === c.parentId) : undefined;
     if (c.parentId && (!p || p.parentId)) delete c.parentId;
   }
-  return out;
+  return version < CATEGORY_VERSION ? upgradeCategories(out, version) : out;
 }
 
 export const topCategories = (cats: CatalogCategory[]) => cats.filter((c) => !c.parentId);
@@ -114,18 +133,19 @@ export function categoryPath(cats: CatalogCategory[], id: string | null | undefi
 }
 
 /** Varens kendetegn til de automatiske regler. */
-function itemTokens(it: Pick<CatalogItem, 'kind' | 'symbolId' | 'protection'>): Map<string, number> {
+function itemTokens(it: Pick<CatalogItem, 'kind' | 'symbolId' | 'protection' | 'board'>): Map<string, number> {
   const t = new Map<string, number>([[`kind:${it.kind}`, 1]]);
   if (it.symbolId) {
     t.set(`sym:${it.symbolId}`, 3);
     t.set(`symcat:${getSymbol(it.symbolId).category}`, 2);
   }
   if (it.protection) t.set(`prot:${it.protection.type}`, 2);
+  else if (it.board?.kind) t.set(`board:${it.board.kind}`, 2);
   return t;
 }
 
 /** Den kategori, der passer bedst til varen (ud fra symbol, værn og type). */
-export function autoCategory(it: Pick<CatalogItem, 'kind' | 'symbolId' | 'protection'>, cats: CatalogCategory[]): CatalogCategory | undefined {
+export function autoCategory(it: Pick<CatalogItem, 'kind' | 'symbolId' | 'protection' | 'board'>, cats: CatalogCategory[]): CatalogCategory | undefined {
   const tokens = itemTokens(it);
   let best: CatalogCategory | undefined;
   let bestScore = 0;
@@ -232,6 +252,19 @@ export function templateFor(cats: CatalogCategory[], id: string | null | undefin
     return { ...base, symbolId, favorite: true };
   }
   if (kind === 'tavle') {
+    // Tavlekomponent uden værn (v0.32): SPD, elmåler, omskifter …
+    const boardKind = auto.find((a) => a.startsWith('board:'))?.slice(6) as NonNullable<CatalogItem['board']>['kind'] | undefined;
+    if (boardKind) {
+      const spec: NonNullable<CatalogItem['board']> =
+        boardKind === 'overspænding'
+          ? { kind: boardKind, width: 4, poles: 4, spdType: '2' }
+          : boardKind === 'måler'
+            ? { kind: boardKind, width: 2, poles: 2, ratingA: 45, aux: ['S0'] }
+            : boardKind === 'omskifter'
+              ? { kind: boardKind, width: 2, poles: 2, ratingA: 40 }
+              : { kind: boardKind, width: 4, poles: 4 };
+      return { ...base, board: spec };
+    }
     const type = (auto.find((a) => a.startsWith('prot:'))?.slice(5) ?? 'MCB') as NonNullable<CatalogItem['protection']>['type'];
     const protection: NonNullable<CatalogItem['protection']> =
       type === 'RCD'

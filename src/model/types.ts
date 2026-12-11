@@ -42,6 +42,8 @@ export interface Project {
   dcSupplies?: DcSupply[];
   /** Tavledesign: opbygning, ledere og varme (v0.9). */
   boards?: BoardDesign[];
+  /** Tavlekomponenter: SPD, bimålere og omskiftere (v0.32). */
+  boardParts?: BoardPart[];
   /** Kopi af de katalogvarer, projektet bruger – så filen kan åbnes på en anden computer (v0.18). */
   catalogCopy?: CatalogItem[];
   /** Etaper (v0.28): projektet delt op i omgange, fx "1: Køkken" og "2: Bad". */
@@ -236,7 +238,30 @@ export interface CatalogItem {
   protection?: CatalogProtection;
   /** Smarthome: produktet i smarthome-kataloget. */
   smartProductId?: string;
+  /** Tavle: komponenten på DIN-skinnen og klemmeplanen fra databladet (v0.32). */
+  board?: CatalogBoardSpec;
   updatedAt?: string;
+}
+
+/** En tavlevares komponent og klemmer (v0.32). */
+export interface CatalogBoardSpec {
+  kind: BoardItemKind;
+  /** Bredde i moduler á 17,5 mm. */
+  width?: number;
+  /** Antal poler (til den typiske klemmeplan). */
+  poles?: number;
+  /** Klemmeplanen fra databladet. Tom = programmets typiske plan. */
+  terminals?: BoardTerminalDef[];
+  /** SPD: type. */
+  spdType?: '1' | '1+2' | '2';
+  /** Måler: Imax. Omskifter: In. */
+  ratingA?: number;
+  /** Måler/SPD: faser. */
+  phases?: 1 | 3;
+  /** Ekstra klemmer i den typiske plan. */
+  aux?: BoardAux[];
+  /** Effekttab (W) ved mærkestrøm fra databladet. */
+  lossW?: number;
 }
 
 // --- Tavledesign -------------------------------------------------------------------
@@ -254,7 +279,29 @@ export type BoardItemKind =
   | 'n-skinne'
   | 'pe-skinne'
   | 'blind'
-  | 'andet';
+  | 'andet'
+  | 'måler'
+  | 'omskifter';
+
+/** Klemmens rolle i komponenten (v0.32). */
+export type BoardTermRole = 'ind' | 'ud' | 'kilde1' | 'kilde2' | 'fælles' | 'signal' | 'jord' | 'skinne';
+
+/** Én klemme i komponentens klemmeplan (v0.32): påtrykt nummer/navn, side og hvilken leder der hører til. */
+export interface BoardTerminalDef {
+  /** Påtrykt nummer eller navn, fx '1', 'N', 'PE', '11', 'S0+'. */
+  label: string;
+  side: 'top' | 'bottom';
+  /** Lederen, der hører til ('L' = en vilkårlig fase). Tom = hvad som helst (fx klemrække). */
+  fn?: BoardWireKind;
+  role?: BoardTermRole;
+  /** Klemmer med samme forbindelse hænger sammen gennem komponenten, når den er slået til (fx 'p0' = pol 1 ind og ud). */
+  link?: string;
+  /** Største tværsnit, klemmen tager (mm²). */
+  maxMm2?: number;
+}
+
+/** Ekstra klemmer: meldekontakt (11-12-14), S0-udgang eller Modbus. */
+export type BoardAux = 'meld' | 'S0' | 'Modbus';
 
 /** Komponent på en DIN-skinne i tavlen. */
 export interface BoardItem {
@@ -278,6 +325,49 @@ export interface BoardItem {
   ratingA?: number;
   /** Effekttab (W) ved mærkestrøm – overstyrer tabelværdien. */
   lossW?: number;
+  /** Tavlekomponent i projektet (SPD, bimåler eller omskifter, v0.32). */
+  partId?: Id;
+  /** Varen i kataloget, valgt i hånden i tavledesigneren (v0.32). */
+  catalogId?: Id;
+  /** Klemmeplanen fra varen i kataloget (kopi, holdes ajour automatisk). Mangler = programmets typiske plan. */
+  terminals?: BoardTerminalDef[];
+  /** Ekstra klemmer i den typiske plan (følger tavlekomponenten). */
+  aux?: BoardAux[];
+}
+
+/** Tavlekomponenter, der ikke er grupper eller fejlstrømsafbrydere (v0.32). */
+export type BoardPartKind = 'spd' | 'maaler' | 'omskifter';
+
+/**
+ * En tavlekomponent i projektet (v0.32): overspændingsbeskyttelse (SPD), bimåler på DIN-skinne eller
+ * omskifter 1-0-2 mellem to forsyninger. Sættes i tavlen som en komponent med `partId`.
+ */
+export interface BoardPart {
+  id: Id;
+  kind: BoardPartKind;
+  /** Betegnelse i tavlen, fx "SPD1", "M1", "Q1". */
+  name: string;
+  /** Varen i kataloget (navn, EL-nr., pris og klemmeplan). */
+  catalogId?: Id;
+  /** Bredde i moduler (mangler = typisk bredde). */
+  width?: number;
+  /** SPD: 1 = 1+1 (L+N), 3 = 3+1 (L1–L3+N). Måler: 1- eller 3-faset. */
+  phases?: 1 | 3;
+  /** SPD: type 1, 1+2 eller 2. */
+  spdType?: '1' | '1+2' | '2';
+  /** SPD: meldekontakt (11-12-14). */
+  signal?: boolean;
+  /** Måler: største strøm (Imax, A). Omskifter: mærkestrøm (In, A). */
+  ratingA?: number;
+  /** Måler: udgang til aflæsning. */
+  output?: 'S0' | 'Modbus' | 'ingen';
+  /** Måler: de grupper, den måler. Omskifter: grupperne på forsyning II (tom = hele tavlen). */
+  groupIds?: Id[];
+  /** Omskifter: antal poler (2 = L+N, 4 = 3 faser + N). */
+  poles?: number;
+  /** Omskifter: navnet på forsyning II, fx "Generator" eller "Batteri/inverter". */
+  source2?: string;
+  notes?: string;
 }
 
 export type BoardWireStyle = 'kanal' | 'bundt' | 'bag' | 'bue' | 'lige';

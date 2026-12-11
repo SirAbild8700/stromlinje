@@ -151,6 +151,8 @@ interface EditorState {
   showWhatsNew: boolean;
   /** Noget, søgningen har bedt en side om at vise (regel, tabel eller hjælpeemne): rul hen til det og fold det ud. */
   focusTarget: { kind: 'rule' | 'table' | 'help'; id: string } | null;
+  /** Vis en komponent eller leder i tavledesigneren (fra regeltjekket, v0.32). */
+  boardFocus: { boardId: string; itemId?: string; wireId?: string } | null;
   showPrint: boolean;
   viewMode: ViewMode;
   view3d: View3DOptions;
@@ -270,6 +272,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   showSearch: false,
   showWhatsNew: false,
   focusTarget: null,
+  boardFocus: null,
   showPrint: false,
   viewMode: '2d',
   section: 'tegning',

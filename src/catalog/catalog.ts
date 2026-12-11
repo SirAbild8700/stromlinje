@@ -9,7 +9,7 @@
 import { hasAssembly, standardKit } from '../assembly/catalog';
 import { cableSpecLabel } from '../model/catalog';
 import type { AssemblyPart, CatalogItem, CatalogKind, CatalogPropKey, CatalogProtection, Device, Group, Project } from '../model/types';
-import { DEFAULT_CATEGORIES, parseCategories, type CatalogCategory } from './categories';
+import { CATEGORY_VERSION, DEFAULT_CATEGORIES, parseCategories, type CatalogCategory } from './categories';
 
 export interface Catalog {
   format: 'stromlinje-katalog';
@@ -19,6 +19,8 @@ export interface Catalog {
   standard: Record<string, string>;
   /** Kategoritræet (v0.31). Mangler i ældre kataloger → programmets træ. */
   categories: CatalogCategory[];
+  /** Kategoritræets udgave (v0.32): nye standardkategorier lægges ind én gang. */
+  catVersion?: number;
 }
 
 export const emptyCatalog = (): Catalog => ({
@@ -27,6 +29,7 @@ export const emptyCatalog = (): Catalog => ({
   items: [],
   standard: {},
   categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+  catVersion: CATEGORY_VERSION,
 });
 
 /** Varer uden EL-nr. med én pris og en forhandler (før v0.31) får prisen som forhandlerens pris. */
@@ -49,7 +52,8 @@ export function parseCatalog(text: string | null): Catalog {
       version: 1,
       items: j.items.filter((x: CatalogItem) => x && x.id && x.kind).map(upgradeItem),
       standard: j.standard ?? {},
-      categories: parseCategories(j.categories),
+      categories: parseCategories(j.categories, typeof j.catVersion === 'number' ? j.catVersion : 1),
+      catVersion: CATEGORY_VERSION,
     };
   } catch {
     return emptyCatalog();
@@ -311,6 +315,11 @@ export function usedItems(project: Project, cat: Catalog, materialKeys: string[]
       const it = resolveItem(cat, project, d.catalogId);
       if (it) out.set(it.id, it);
     }
+  // Tavlekomponenter og komponenter i tavlen med en vare (v0.32)
+  for (const id of [...(project.boardParts ?? []).map((p) => p.catalogId), ...(project.boards ?? []).flatMap((b) => b.items.map((i) => i.catalogId))]) {
+    const it = resolveItem(cat, project, id);
+    if (it) out.set(it.id, it);
+  }
   const items = allItems(cat, project);
   for (const k of materialKeys) {
     const it = itemForKey(items, k);

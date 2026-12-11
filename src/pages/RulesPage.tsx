@@ -40,6 +40,13 @@ export function showFinding(f: Finding, ruleId?: string) {
   }, 60);
 }
 
+/** Hop til tavledesigneren og markér komponenten eller lederen (v0.32). */
+export function showBoardFinding(f: Finding) {
+  if (!f.board) return;
+  useEditor.setState({ boardFocus: f.board });
+  useEditor.getState().set({ section: 'tavledesign' });
+}
+
 function useRuleRuns(): { runs: RuleRun[]; unverified: number } {
   const project = useProject((s) => s.project);
   const values = useTables((s) => s.values);
@@ -222,6 +229,11 @@ function RuleCard({ run, onlyProblems }: { run: RuleRun; onlyProblems: boolean }
                   {f.items.length > 0 && (
                     <button className="small" onClick={() => showFinding(f, run.rule.id)}>
                       Vis
+                    </button>
+                  )}
+                  {f.board && (
+                    <button className="small" data-testid="show-in-board" onClick={() => showBoardFinding(f)}>
+                      Vis i tavlen
                     </button>
                   )}
                 </li>

@@ -328,7 +328,7 @@ export function verifyFacts(p: Project, scopeId: string, groups: Group[], rcds: 
   const cables = p.sheets.flatMap((s, i) => s.cables.filter((c) => inScope(i, c.id, 'c')));
   const extraSpd = (p.materials?.extra ?? []).some((e) => /overspænd|\bspd\b/i.test(e.name));
   return {
-    hasSpd: (p.boards ?? []).some((b) => b.items.some((i) => i.kind === 'overspænding')) || extraSpd,
+    hasSpd: (p.boardParts ?? []).some((x) => x.kind === 'spd') || (p.boards ?? []).some((b) => b.items.some((i) => i.kind === 'overspænding')) || extraSpd,
     hasBath: rooms.some((r) => r.type === 'baderum' || r.type === 'vådrum' || r.type === 'badekar' || r.type === 'brusebassin'),
     hasOutdoor:
       rooms.some((r) => r.type === 'udendørs') ||

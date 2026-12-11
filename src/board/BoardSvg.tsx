@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import type { BoardDesign, BoardItem, BoardTerminal, BoardWire, Point, Project } from '../model/types';
 import { itemLabel, MODULE_MM, WIRE_COLORS, wireWidthMm } from './catalog';
-import { BODY_H, ductRects, itemRect, terminalPos, type BoardGeom, type WireRoute } from './layout';
+import { BODY_H, ductRects, itemRect, terminalPos, terminalX, type BoardGeom, type WireRoute } from './layout';
+import { sideDefs, terminalText } from './terminals';
 
 const BODY_FILL: Record<string, string> = {
   hovedafbryder: '#f1e6d6',
@@ -18,6 +19,8 @@ const BODY_FILL: Record<string, string> = {
   'pe-skinne': '#e3f3dd',
   blind: '#e8eaed',
   andet: '#f3f3f3',
+  måler: '#eef3fa',
+  omskifter: '#f6ecd9',
 };
 
 export type BoardSel = { kind: 'item' | 'wire' | 'busbar'; id: string } | null;
@@ -96,19 +99,90 @@ function ItemShape({ it, label, x, y, selected, ghost, ok, onDown, print }: { it
       <text x={x + w / 2} y={y + 31.5} fontSize={fs} textAnchor="middle" dominantBaseline="central" fill="#111827" style={{ fontFamily: 'system-ui, sans-serif', fontWeight: 600 }}>
         {label}
       </text>
-      {/* Klemmeskruer */}
-      {Array.from({ length: it.poles }, (_, p) => {
-        const cx = x + ((p + 0.5) * w) / Math.max(1, it.poles);
-        return (
-          <g key={p}>
-            <circle cx={cx} cy={y + BODY_H / 2 - 36} r={2} fill="#d1d5db" stroke="#6b7280" strokeWidth={0.4} />
-            <circle cx={cx} cy={y + BODY_H / 2 + 36} r={2} fill="#d1d5db" stroke="#6b7280" strokeWidth={0.4} />
-          </g>
-        );
+      {it.kind === 'måler' && (
+        <>
+          <rect x={x + w / 2 - Math.min(12, w / 2 - 3)} y={y + 43} width={Math.min(24, w - 6)} height={9} rx={1} fill="#9fb8a0" stroke="#4b5563" strokeWidth={0.4} />
+          <text x={x + w / 2} y={y + 47.7} fontSize={4.2} textAnchor="middle" dominantBaseline="central" fill="#1f2937" style={{ fontFamily: 'monospace' }}>
+            kWh
+          </text>
+          <text x={x + w / 2} y={y + 58} fontSize={4} textAnchor="middle" fill="#4b5563" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            ↓ ind · ud ↓
+          </text>
+        </>
+      )}
+      {it.kind === 'omskifter' && (
+        <>
+          <circle cx={x + w / 2} cy={y + 52} r={Math.min(8, w / 2 - 2)} fill="#fff" stroke="#6b7280" strokeWidth={0.5} />
+          <rect x={x + w / 2 - 1.6} y={y + 52 - Math.min(7, w / 2 - 3)} width={3.2} height={2 * Math.min(7, w / 2 - 3)} rx={1.2} fill="#b91c1c" />
+          <text x={x + w / 2 - Math.min(10, w / 2 - 1)} y={y + 42} fontSize={3.6} fill="#374151" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            I
+          </text>
+          <text x={x + w / 2} y={y + 42} fontSize={3.6} textAnchor="middle" fill="#374151" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            0
+          </text>
+          <text x={x + w / 2 + Math.min(10, w / 2 - 1)} y={y + 42} fontSize={3.6} textAnchor="end" fill="#374151" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            II
+          </text>
+        </>
+      )}
+      {it.kind === 'overspænding' && <rect x={x + w / 2 - 3} y={y + 46} width={6} height={6} rx={1} fill="#22a046" stroke="#14532d" strokeWidth={0.4} />}
+      {/* Klemmeskruer med påtrykt nummer */}
+      {(['top', 'bottom'] as const).flatMap((side) => {
+        const defs = sideDefs(it, side);
+        const sy = y + BODY_H / 2 + (side === 'top' ? -36 : 36);
+        const step = w / Math.max(1, defs.length);
+        const fsT = Math.max(2.2, Math.min(3.6, step * 0.42));
+        // Omskifter: forsyning I og II markeres over klemmerne.
+        const groups = side === 'top' ? groupSpans(defs.map((d) => (d.role === 'kilde1' ? 'I' : d.role === 'kilde2' ? 'II' : ''))) : [];
+        return [
+          ...defs.map((d, p) => {
+            const cx = terminalX({ x, w }, it, side, p);
+            return (
+              <g key={side + p}>
+                <circle cx={cx} cy={sy} r={2} fill="#d1d5db" stroke="#6b7280" strokeWidth={0.4} />
+                {!isBar && it.kind !== 'blind' && (
+                  <text x={cx} y={sy + (side === 'top' ? 5.6 : -3.6)} fontSize={fsT} textAnchor="middle" fill="#374151" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                    {d.label}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+          ...groups.map((gr) => (
+            <g key={side + 'g' + gr.from}>
+              <line x1={x + gr.from * step + 1} x2={x + (gr.to + 1) * step - 1} y1={sy + 8.6} y2={sy + 8.6} stroke="#9ca3af" strokeWidth={0.4} />
+              <text x={x + ((gr.from + gr.to + 1) / 2) * step} y={sy + 12} fontSize={3} textAnchor="middle" fill="#6b7280" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                {gr.label}
+              </text>
+            </g>
+          )),
+        ];
       })}
       {print && null}
     </g>
   );
+}
+
+/** Én komponent alene (forhåndsvisning af en vares klemmeplan i Mine varer). */
+export function ItemPreview({ item, label, scale = 2.6 }: { item: BoardItem; label: string; scale?: number }) {
+  const w = item.width * MODULE_MM;
+  return (
+    <svg className="term-preview" viewBox={`-4 -4 ${w + 8} ${BODY_H + 8}`} width={(w + 8) * scale} height={(BODY_H + 8) * scale} data-testid="term-preview">
+      <ItemShape it={item} label={label} x={0} y={0} selected={false} />
+    </svg>
+  );
+}
+
+/** Sammenhængende klemmer med samme mærke (fx forsyning I og II på en omskifter). */
+function groupSpans(marks: string[]): { label: string; from: number; to: number }[] {
+  const out: { label: string; from: number; to: number }[] = [];
+  marks.forEach((m, i) => {
+    if (!m) return;
+    const last = out[out.length - 1];
+    if (last && last.label === m && last.to === i - 1) last.to = i;
+    else out.push({ label: m, from: i, to: i });
+  });
+  return out;
 }
 
 export function BoardSvg(props: BoardSvgProps): ReactNode {
@@ -279,28 +353,33 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
       {/* Klemmer, når der tegnes ledere */}
       {props.showTerminals &&
         b.items.flatMap((it) =>
-          Array.from({ length: it.poles * 2 }, (_, k) => {
-            const t: BoardTerminal = { itemId: it.id, side: k < it.poles ? 'top' : 'bottom', pole: k % it.poles };
-            const p = terminalPos(b, g, t)!.p;
-            const key = termKey(t);
-            const hot = props.hoverTerminal === key;
-            return (
-              <circle
-                key={key}
-                cx={p.x}
-                cy={p.y}
-                r={hot ? 4.2 : 3.2}
-                fill={hot ? '#ff7a00' : '#ffffff'}
-                stroke="#ff7a00"
-                strokeWidth={1}
-                style={{ cursor: 'crosshair' }}
-                onPointerDown={(e) => props.onTerminal?.(e, t)}
-                onPointerEnter={() => props.onTerminalHover?.(key)}
-                onPointerLeave={() => props.onTerminalHover?.(null)}
-                data-term={key}
-              />
-            );
-          }),
+          (['top', 'bottom'] as const).flatMap((side) =>
+            sideDefs(it, side).map((d, pole) => {
+              const t: BoardTerminal = { itemId: it.id, side, pole };
+              const p = terminalPos(b, g, t)!.p;
+              const key = termKey(t);
+              const hot = props.hoverTerminal === key;
+              const r = Math.min(3.2, (it.width * MODULE_MM) / Math.max(1, sideDefs(it, side).length) / 2 - 0.3);
+              return (
+                <circle
+                  key={key}
+                  cx={p.x}
+                  cy={p.y}
+                  r={hot ? r + 1 : r}
+                  fill={hot ? '#ff7a00' : '#ffffff'}
+                  stroke="#ff7a00"
+                  strokeWidth={1}
+                  style={{ cursor: 'crosshair' }}
+                  onPointerDown={(e) => props.onTerminal?.(e, t)}
+                  onPointerEnter={() => props.onTerminalHover?.(key)}
+                  onPointerLeave={() => props.onTerminalHover?.(null)}
+                  data-term={key}
+                >
+                  <title>{terminalText(d)}</title>
+                </circle>
+              );
+            }),
+          ),
         )}
       {props.draft && props.draft.length > 1 && (
         <polyline points={props.draft.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#ff7a00" strokeWidth={1.5} strokeDasharray="4 3" pointerEvents="none" />

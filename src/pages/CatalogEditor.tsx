@@ -10,7 +10,26 @@ import { autoCategory, brandsOf, categoryById, categoryPath, itemFields, type Ca
 import { useCatalog } from '../catalog/store';
 import { usedPrice } from '../catalog/table';
 import { CABLE_PRESETS, cableSpecLabel } from '../model/catalog';
-import type { AssemblyPart, AssemblyRole, CatalogItem, CatalogProtection, InsertFace, InsertFn, MountKind, SeriesId, SupplierKey } from '../model/types';
+import type {
+  AssemblyPart,
+  AssemblyRole,
+  BoardItemKind,
+  BoardTerminalDef,
+  BoardTermRole,
+  BoardWireKind,
+  CatalogBoardSpec,
+  CatalogItem,
+  CatalogProtection,
+  InsertFace,
+  InsertFn,
+  MountKind,
+  SeriesId,
+  SupplierKey,
+} from '../model/types';
+import { KIND_LABEL as BOARD_KIND_LABEL, MANUAL_KINDS } from '../board/catalog';
+import { ItemPreview } from '../board/BoardSvg';
+import { defaultTerminals, FN_LABEL as TERM_FN_LABEL, planProblems, ROLE_LABEL as TERM_ROLE_LABEL } from '../board/terminals';
+import { TerminalPlan } from '../panels/BoardParts';
 import { faceFromFn, FN_LABEL, FNS, newUid } from '../assembly/units';
 import { Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { setItemQuote } from '../prices/actions';
@@ -37,7 +56,8 @@ export function itemSummary(it: CatalogItem): string {
     return bits.join(' · ');
   }
   if (it.kind === 'kabel' && it.cable) return `${cableSpecLabel(it.cable)}${it.cable.outerDiameterMm ? ` · Ø ${String(it.cable.outerDiameterMm).replace('.', ',')} mm` : ''}`;
-  if (it.kind === 'tavle' && it.protection) return protectionLabelOf(it.protection);
+  if (it.kind === 'tavle' && it.protection) return protectionLabelOf(it.protection) + (it.board?.terminals?.length ? ' · klemmeplan' : '');
+  if (it.kind === 'tavle' && it.board) return `${BOARD_KIND_LABEL[it.board.kind]}${it.board.width ? ` · ${it.board.width} mod.` : ''}${it.board.terminals?.length ? ' · klemmeplan' : ''}`;
   if (it.kind === 'smart' && it.smartProductId) return SMART_PRODUCTS.find((p) => p.id === it.smartProductId)?.name ?? it.smartProductId;
   return it.matchLabel ? `bruges til: ${it.matchLabel}` : itemKeys(it).length ? `${itemKeys(it).length} materialelinjer` : 'ikke koblet til en materialelinje';
 }
@@ -218,7 +238,7 @@ export function ItemEditor({ it, catalog, book, used, onClose }: { it: CatalogIt
 
       {it.kind === 'materiel' && <MaterielEditor it={it} up={up} std={std} setStd={setStd} book={book} priceSupplier={priceSupplier} used={used} />}
       {it.kind === 'kabel' && <CableEditor it={it} up={up} />}
-      {it.kind === 'tavle' && <ProtectionEditor it={it} up={up} />}
+      {it.kind === 'tavle' && <TavleEditor it={it} up={up} />}
       {it.kind === 'smart' && (
         <div className="catalog-sub">
           <h4>Smarthome-produkt</h4>
@@ -554,28 +574,11 @@ function ProtectionEditor({ it, up }: { it: CatalogItem; up: (p: Partial<Catalog
   return (
     <div className="catalog-sub">
       <h4>Tavledata – {protectionLabelOf(p)}</h4>
-      <div className="row2">
-        <Field label="Komponent">
-          <Select
-            value={p.type}
-            options={[
-              { value: 'MCB', label: 'Automatsikring (MCB)' },
-              { value: 'RCBO', label: 'Kombiafbryder (RCBO)' },
-              { value: 'RCD', label: 'Fejlstrømsafbryder (RCD)' },
-              { value: 'smeltesikring', label: 'Smeltesikring' },
-              { value: 'motorværn', label: 'Motorværn' },
-            ]}
-            onChange={(v) => set({ type: v, ...(v === 'RCD' ? { curve: undefined } : {}) })}
-          />
+      {p.type !== 'RCD' && (
+        <Field label="Karakteristik">
+          <Select value={p.curve ?? 'B'} options={['B', 'C', 'D', 'gG', 'aM'].map((c) => ({ value: c, label: c }))} onChange={(v) => set({ curve: v })} />
         </Field>
-        {p.type !== 'RCD' ? (
-          <Field label="Karakteristik">
-            <Select value={p.curve ?? 'B'} options={['B', 'C', 'D', 'gG', 'aM'].map((c) => ({ value: c, label: c }))} onChange={(v) => set({ curve: v })} />
-          </Field>
-        ) : (
-          <div />
-        )}
-      </div>
+      )}
       <div className="row2">
         <Field label="Mærkestrøm">
           <NumberInput value={p.ratingA} allowEmpty unit="A" onChange={(v) => set({ ratingA: v })} />
@@ -596,6 +599,263 @@ function ProtectionEditor({ it, up }: { it: CatalogItem; up: (p: Partial<Catalog
       )}
       <p className="muted small">
         Varen kan vælges under Grupper ("Vare fra kataloget"), og alle grupper med {protectionLabelOf(p)} får varens navn, EL-nr. og pris i materialelisten.
+      </p>
+    </div>
+  );
+}
+
+const PROT_TYPES: { value: CatalogProtection['type']; label: string }[] = [
+  { value: 'MCB', label: 'Automatsikring (MCB)' },
+  { value: 'RCBO', label: 'Kombiafbryder (RCBO)' },
+  { value: 'RCD', label: 'Fejlstrømsafbryder (RCD)' },
+  { value: 'smeltesikring', label: 'Smeltesikring' },
+  { value: 'motorværn', label: 'Motorværn' },
+];
+/** Tavlekomponenter uden værn (v0.32). */
+const BOARD_ONLY: BoardItemKind[] = ['overspænding', 'måler', 'omskifter', 'hovedafbryder', 'psu', 'stik', 'klemme', 'n-skinne', 'pe-skinne', 'andet'];
+/** Komponenten i tavlen for et værn. */
+const protKind = (t: CatalogProtection['type']): BoardItemKind => (t === 'MCB' ? 'mcb' : t === 'RCBO' ? 'rcbo' : t === 'RCD' ? 'rcd' : 'andet');
+const protPoles = (p: CatalogProtection) => (p.type === 'RCBO' ? (p.poles ?? 1) + 1 : (p.poles ?? (p.type === 'RCD' ? 2 : 1)));
+const DEFAULT_SPEC: Partial<Record<BoardItemKind, Partial<CatalogBoardSpec>>> = {
+  overspænding: { width: 4, poles: 4, spdType: '2' },
+  måler: { width: 2, poles: 2, ratingA: 45, aux: ['S0'] },
+  omskifter: { width: 2, poles: 2, ratingA: 40 },
+};
+
+/** Tavlevarer: værn eller anden tavlekomponent, data og klemmeplan fra databladet (v0.32). */
+function TavleEditor({ it, up }: { it: CatalogItem; up: (p: Partial<CatalogItem>) => void }) {
+  const value = it.protection ? it.protection.type : it.board?.kind ? `b:${it.board.kind}` : 'MCB';
+  const change = (v: string) => {
+    if (v.startsWith('b:')) {
+      const kind = v.slice(2) as BoardItemKind;
+      const m = MANUAL_KINDS.find((k) => k.kind === kind);
+      up({ protection: undefined, board: { kind, width: m?.width ?? 2, poles: m?.poles ?? 2, ...DEFAULT_SPEC[kind] } });
+    } else {
+      const t = v as CatalogProtection['type'];
+      const prot: CatalogProtection = { ...(it.protection ?? { type: t, curve: 'B', ratingA: 13, poles: 1 }), type: t, ...(t === 'RCD' ? { curve: undefined } : {}) };
+      up({ protection: clean(prot), board: it.board?.terminals?.length ? { ...it.board, kind: protKind(t) } : undefined });
+    }
+  };
+  return (
+    <>
+      <div className="catalog-sub">
+        <Field label="Komponent" helpKey="katalog:Komponent">
+          <select value={value} onChange={(e) => change(e.target.value)} data-testid="catalog-board-kind">
+            <optgroup label="Værn til grupper">
+              {PROT_TYPES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Andre tavlekomponenter">
+              {BOARD_ONLY.map((k) => (
+                <option key={k} value={`b:${k}`}>
+                  {BOARD_KIND_LABEL[k]}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </Field>
+      </div>
+      {it.protection || !it.board ? <ProtectionEditor it={it} up={up} /> : null}
+      <BoardSpecEditor it={it} up={up} />
+    </>
+  );
+}
+
+/** Varens komponent i tavlen: bredde, data og klemmeplanen fra databladet. */
+function BoardSpecEditor({ it, up }: { it: CatalogItem; up: (p: Partial<CatalogItem>) => void }) {
+  const prot = it.protection ?? (it.board ? undefined : ({ type: 'MCB', curve: 'B', ratingA: 13, poles: 1 } as CatalogProtection));
+  const kind: BoardItemKind = prot ? protKind(prot.type) : it.board!.kind;
+  const spec: CatalogBoardSpec = { ...(it.board ?? {}), kind };
+  const set = (x: Partial<CatalogBoardSpec>) => up({ board: clean({ ...spec, ...x }) });
+  const poles = prot ? protPoles(prot) : (spec.poles ?? 2);
+  const typical = defaultTerminals({ kind, poles, aux: spec.aux });
+  const defs = spec.terminals ?? [];
+  const problems = planProblems(defs);
+  const aux = new Set(spec.aux ?? []);
+  const toggleAux = (a: 'meld' | 'S0' | 'Modbus', on: boolean) => {
+    const next = new Set(aux);
+    if (on) next.add(a);
+    else next.delete(a);
+    set({ aux: next.size ? [...next] : undefined });
+  };
+  const width = spec.width ?? (prot ? (prot.type === 'RCBO' && (prot.poles ?? 1) === 1 ? 1 : Math.max(1, poles)) : 2);
+  const setDefs = (next: BoardTerminalDef[]) => set({ terminals: next.length ? next : undefined });
+  const upDef = (i: number, x: Partial<BoardTerminalDef>) => setDefs(defs.map((d, j) => (j === i ? (clean({ ...d, ...x }) as BoardTerminalDef) : d)));
+  const move = (i: number, dir: -1 | 1) => {
+    // Flyt inden for samme side
+    const side = defs[i].side;
+    const idx = defs.map((d, j) => ({ d, j })).filter((x) => x.d.side === side).map((x) => x.j);
+    const k = idx.indexOf(i) + dir;
+    if (k < 0 || k >= idx.length) return;
+    const next = [...defs];
+    [next[i], next[idx[k]]] = [next[idx[k]], next[i]];
+    setDefs(next);
+  };
+  const preview = { id: 'preview', kind, row: 0, pos: 0, width, poles, label: '', ...(defs.length ? { terminals: defs } : {}), ...(spec.aux ? { aux: spec.aux } : {}) };
+  const FNS_T: (BoardWireKind | '')[] = ['', 'L', 'L1', 'L2', 'L3', 'N', 'PE', 'DC+', 'DC-', 'styring'];
+  const ROLES: (BoardTermRole | '')[] = ['', 'ind', 'ud', 'kilde1', 'kilde2', 'fælles', 'signal', 'jord', 'skinne'];
+  return (
+    <div className="catalog-sub" data-testid="catalog-board">
+      <h4>I tavlen – {BOARD_KIND_LABEL[kind].toLowerCase()}</h4>
+      <div className="row2">
+        <Field label="Bredde" helpKey="tavledesign:Bredde" hint="Moduler á 17,5 mm">
+          <NumberInput value={spec.width} placeholder={String(width)} allowEmpty unit="mod." min={1} max={24} onChange={(v) => set({ width: v ? Math.round(v) : undefined })} />
+        </Field>
+        {!prot && (
+          <Field label="Poler" helpKey="Poler (tavlekomponent)" hint="Til den typiske klemmeplan">
+            <NumberInput value={spec.poles} placeholder={String(poles)} allowEmpty min={1} max={24} onChange={(v) => set({ poles: v ? Math.round(v) : undefined })} />
+          </Field>
+        )}
+      </div>
+      {kind === 'overspænding' && (
+        <div className="row2">
+          <Field label="SPD-type">
+            <Select value={spec.spdType ?? '2'} options={(['1', '1+2', '2'] as const).map((v) => ({ value: v, label: `Type ${v}` }))} onChange={(v) => set({ spdType: v })} />
+          </Field>
+          <Field label="Meldekontakt" helpKey="Meldekontakt (11-12-14)">
+            <Select value={aux.has('meld') ? 'ja' : 'nej'} options={[{ value: 'nej', label: 'Nej' }, { value: 'ja', label: 'Ja (11-12-14)' }]} onChange={(v) => toggleAux('meld', v === 'ja')} />
+          </Field>
+        </div>
+      )}
+      {kind === 'måler' && (
+        <div className="row2">
+          <Field label="Største strøm (Imax)">
+            <NumberInput value={spec.ratingA} allowEmpty unit="A" onChange={(v) => set({ ratingA: v })} />
+          </Field>
+          <Field label="Udgang til aflæsning">
+            <Select
+              value={aux.has('Modbus') ? 'Modbus' : aux.has('S0') ? 'S0' : 'ingen'}
+              options={[
+                { value: 'S0', label: 'S0-impulser' },
+                { value: 'Modbus', label: 'Modbus (RS485)' },
+                { value: 'ingen', label: 'Ingen' },
+              ]}
+              onChange={(v) => set({ aux: v === 'ingen' ? undefined : [v as 'S0' | 'Modbus'] })}
+            />
+          </Field>
+        </div>
+      )}
+      {kind === 'omskifter' && (
+        <Field label="Mærkestrøm (In)">
+          <NumberInput value={spec.ratingA} allowEmpty unit="A" onChange={(v) => set({ ratingA: v })} />
+        </Field>
+      )}
+      <Field label="Effekttab ved mærkestrøm" hint="Fra databladet – tom = tabelværdi">
+        <NumberInput value={spec.lossW} allowEmpty unit="W" decimals={2} onChange={(v) => set({ lossW: v })} />
+      </Field>
+      <h4>Klemmeplan {defs.length ? 'fra databladet' : '(typisk)'}</h4>
+      {defs.length === 0 ? (
+        <>
+          <TerminalPlan defs={typical} testId="catalog-typical-terminals" />
+          <button className="small" onClick={() => setDefs(typical.map((d) => ({ ...d })))} data-testid="terminals-from-typical">
+            Tast klemmerne fra databladet …
+          </button>
+          <p className="muted small">Knappen kopierer den typiske plan, så du kan rette numre og rækkefølge til, som det står på komponenten.</p>
+        </>
+      ) : (
+        <>
+          <div className="term-editor-wrap">
+            <table className="term-editor" data-testid="terminal-editor">
+              <thead>
+                <tr>
+                  <th title="Klemmens nummer eller navn på komponenten">Nr.</th>
+                  <th>Leder</th>
+                  <th>Rolle</th>
+                  <th title="Klemmer med samme forbindelse hænger sammen gennem komponenten">Forb.</th>
+                  <th title="Største tværsnit, klemmen tager">mm²</th>
+                  <th />
+                </tr>
+              </thead>
+              {(['top', 'bottom'] as const).map((side) => (
+                <tbody key={side}>
+                  <tr className="term-side-row">
+                    <td colSpan={6}>{side === 'top' ? 'Foroven (venstre mod højre)' : 'Forneden (venstre mod højre)'}</td>
+                  </tr>
+                  {defs.map((d, i) =>
+                    d.side !== side ? null : (
+                      <tr key={i} data-testid={`term-def-${i}`}>
+                        <td>
+                          <input value={d.label} onChange={(e) => upDef(i, { label: e.target.value })} onKeyDown={(e) => e.stopPropagation()} aria-label="Klemmens nummer eller navn" />
+                        </td>
+                        <td>
+                          <select value={d.fn ?? ''} onChange={(e) => upDef(i, { fn: (e.target.value || undefined) as BoardWireKind | undefined })} aria-label="Leder">
+                            {FNS_T.map((f) => (
+                              <option key={f} value={f}>
+                                {f ? TERM_FN_LABEL[f] : 'fri'}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <select value={d.role ?? ''} onChange={(e) => upDef(i, { role: (e.target.value || undefined) as BoardTermRole | undefined })} aria-label="Rolle">
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {r ? TERM_ROLE_LABEL[r] : '–'}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <input value={d.link ?? ''} onChange={(e) => upDef(i, { link: e.target.value || undefined })} onKeyDown={(e) => e.stopPropagation()} aria-label="Forbindelse" />
+                        </td>
+                        <td>
+                          <input
+                            value={d.maxMm2 ?? ''}
+                            inputMode="decimal"
+                            aria-label="Maks. tværsnit"
+                            onChange={(e) => {
+                              const n = parseFloat(e.target.value.replace(',', '.'));
+                              upDef(i, { maxMm2: Number.isFinite(n) && n > 0 ? n : undefined });
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          />
+                        </td>
+                        <td className="term-btns">
+                          <button onClick={() => move(i, -1)} title="Flyt til venstre">
+                            ←
+                          </button>
+                          <button onClick={() => move(i, 1)} title="Flyt til højre">
+                            →
+                          </button>
+                          <button onClick={() => upDef(i, { side: side === 'top' ? 'bottom' : 'top' })} title={side === 'top' ? 'Flyt ned forneden' : 'Flyt op foroven'} data-testid={`term-flip-${i}`}>
+                            {side === 'top' ? '↓' : '↑'}
+                          </button>
+                          <button className="danger" onClick={() => setDefs(defs.filter((_, j) => j !== i))} title="Slet klemmen">
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              ))}
+            </table>
+          </div>
+          <div className="btn-row">
+            <button className="small" onClick={() => setDefs([...defs, { label: String(defs.filter((d) => d.side === 'top').length * 2 + 1), side: 'top' }])} data-testid="term-add-top">
+              + Klemme foroven
+            </button>
+            <button className="small" onClick={() => setDefs([...defs, { label: String(defs.filter((d) => d.side === 'bottom').length * 2 + 2), side: 'bottom' }])} data-testid="term-add-bottom">
+              + Klemme forneden
+            </button>
+            <button className="small" onClick={() => setDefs([])}>
+              Brug den typiske plan
+            </button>
+          </div>
+          {problems.map((m) => (
+            <p key={m} className="bd-warn">
+              {m}
+            </p>
+          ))}
+        </>
+      )}
+      <ItemPreview item={preview} label={it.name.slice(0, 14)} />
+      <p className="muted small">
+        Klemmerne står fra venstre mod højre set forfra. Komponenter i tavlen, der bruger varen, får klemmeplanen med det samme
+        {prot ? ' – også grupper med samme værn' : ''}. Leder = hvilken leder der skal sidde på klemmen (regeltjekket melder fejl, hvis en anden leder sidder der).
       </p>
     </div>
   );

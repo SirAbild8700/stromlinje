@@ -17,6 +17,7 @@ import { smartRules } from './ruleset/smart';
 import { componentsRules } from './ruleset/components';
 import { roofRules } from './ruleset/roof';
 import { lowvoltRules } from './ruleset/lowvolt';
+import { boardRules } from './ruleset/board';
 export { ipWater, roomOf } from './ruleset/helpers';
 
 export type RuleArea =
@@ -31,7 +32,8 @@ export type RuleArea =
   | 'Lavvolt (SELV/PELV)'
   | 'Komponenter'
   | 'Tag og udhæng'
-  | 'Ledere og forbindelser';
+  | 'Ledere og forbindelser'
+  | 'Tavle og klemmer';
 
 export const RULE_AREAS: RuleArea[] = [
   'Beskyttelse og RCD',
@@ -46,6 +48,7 @@ export const RULE_AREAS: RuleArea[] = [
   'Komponenter',
   'Tag og udhæng',
   'Ledere og forbindelser',
+  'Tavle og klemmer',
 ];
 
 export interface RuleDef {
@@ -68,6 +71,8 @@ export interface Finding {
   message: string;
   items: FindingItem[];
   groupId?: string;
+  /** Fund i et tavledesign (v0.32): "Vis i tavlen" markerer komponenten eller lederen. */
+  board?: { boardId: string; itemId?: string; wireId?: string };
 }
 
 export interface RuleRun {
@@ -262,6 +267,38 @@ export const RULES: RuleDef[] = [
       'Alle ledere skal være forbundet eller isoleret som reserve. Gul/grøn må kun bruges som beskyttelsesleder, blå er forbeholdt nul (brugt som andet skal den ommærkes). Afbrydere til lys skal bryde fasen, ikke nullen. Hver gruppe har sin egen nul, og stikkontakter skal have jord og rigtig polaritet. Tjekket bruger lederne, som de er forbundet (automatisk eller rettet i hånden), med alle afbrydere slået fra.',
   },
   {
+    id: 'board-terminals',
+    area: 'Tavle og klemmer',
+    title: 'Ledere på de rigtige klemmer i tavlen',
+    ref: 'DS/HD 60364-5-51, 510.3 og 514.3; DS/HD 60364-5-52, 526.1; komponentens datablad',
+    about:
+      'Hver klemme i tavlen har en funktion efter komponentens klemmeplan: fase, nul, jord, plus/minus eller styring. En leder må kun sidde på en klemme til samme slags leder, og den må ikke være grovere, end klemmen er lavet til. Klemmeplanen kommer fra varen i Mine varer (tastet fra databladet) eller fra en typisk plan for komponenten. Tjekket bruger lederne i tavledesignet.',
+  },
+  {
+    id: 'board-spd',
+    area: 'Tavle og klemmer',
+    title: 'Overspændingsbeskyttelse (SPD) i tavlen',
+    ref: 'DS/HD 60364-5-534, 534.4.7, 534.4.8 og 534.4.10',
+    about:
+      "SPD'en skal være forbundet til jord og til de ledere, den beskytter. Tilslutningslederne skal være så korte og lige som muligt – tilsammen (til faserne/nullen og til jord) højst ca. 0,5 m. Jordlederen og lederne til faserne skal have et mindste tværsnit, som er større for type 1 end for type 2. Sidder SPD'en efter en fejlstrømsafbryder, skal fejlstrømsafbryderen kunne tåle stødstrømme (fx type S), og en type 1 bør sidde før fejlstrømsafbryderen. Grænserne står i tabellen 'Tavle: SPD, målere og omskiftere'.",
+  },
+  {
+    id: 'board-meter',
+    area: 'Tavle og klemmer',
+    title: 'Bimåler vender rigtigt og passer til grupperne',
+    ref: 'DS/HD 60364-5-51, 510.3 (valg og montage efter producentens anvisning); målerens datablad',
+    about:
+      'En bimåler skal have forsyningen på indgangen og grupperne på udgangen – ellers måler den forkert eller slet ikke. Den skal have lige så mange faser som de grupper, den måler, og tåle gruppernes sikring. Tjekket følger lederne i tavledesignet fra måleren og op til forsyningen.',
+  },
+  {
+    id: 'board-changeover',
+    area: 'Tavle og klemmer',
+    title: 'Omskifter mellem to forsyninger (1-0-2)',
+    ref: 'DS/HD 60364-4-46, 463.1.4; DS/HD 60364-5-551, 551.6.1 og 551.6.2',
+    about:
+      'En omskifter mellem nettet og en anden forsyning (fx en generator) skal afbryde alle spændingsførende ledere, også nullen, og de to forsyninger må aldrig kunne komme i forbindelse med hinanden – heller ikke gennem en leder uden om omskifteren. En omskifter med 0-stilling, som bryder før den slutter, gør det. Mærkestrømmen skal passe til det, den skifter. Tjekket følger lederne i tavledesignet med omskifteren i 0-stilling.',
+  },
+  {
     id: 'roof-outdoor',
     area: 'Tag og udhæng',
     title: 'Spots, lamper og udstyr i og under udhænget',
@@ -414,6 +451,7 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
   componentsRules(ctx);
   roofRules(ctx);
   lowvoltRules(ctx);
+  boardRules(ctx);
 
   return runs;
 }

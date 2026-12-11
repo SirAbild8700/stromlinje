@@ -9,9 +9,10 @@
  */
 import type { BoardDesign, BoardItem, BoardTerminal, BoardWire, BoardWireStyle, Point } from '../model/types';
 import { MODULE_MM, wireWidthMm } from './catalog';
+import { sideDefs } from './terminals';
 
 export const BODY_H = 90;
-const TERM_OFF = 36;
+export const TERM_OFF = 36;
 const WALL = 8;
 
 export interface BoardGeom {
@@ -54,21 +55,25 @@ export function terminalPos(b: BoardDesign, g: BoardGeom, t: BoardTerminal): { p
   if ('edge' in t) return t.edge === 'top' ? { p: { x: t.x, y: 0 }, dir: 1, gap: 0 } : { p: { x: t.x, y: g.H }, dir: -1, gap: b.rows };
   const it = b.items.find((x) => x.id === t.itemId);
   if (!it) return null;
-  const r = itemRect(g, it);
-  const n = Math.max(1, it.poles);
-  const x = r.x + ((Math.min(t.pole, n - 1) + 0.5) * r.w) / n;
+  const x = terminalX(itemRect(g, it), it, t.side, t.pole);
   const y = g.railY(it.row) + (t.side === 'top' ? -TERM_OFF : TERM_OFF);
   return t.side === 'top' ? { p: { x, y }, dir: -1, gap: it.row } : { p: { x, y }, dir: 1, gap: it.row + 1 };
+}
+
+/** Klemmens x: jævnt fordelt over komponentens bredde efter klemmeplanen for siden. */
+export function terminalX(r: { x: number; w: number }, it: BoardItem, side: 'top' | 'bottom', index: number): number {
+  const n = Math.max(1, sideDefs(it, side).length);
+  return r.x + ((Math.max(0, Math.min(index, n - 1)) + 0.5) * r.w) / n;
 }
 
 /** Alle klemmer på en komponent. */
 export function itemTerminals(b: BoardDesign, g: BoardGeom, it: BoardItem): { t: BoardTerminal; p: Point }[] {
   const out: { t: BoardTerminal; p: Point }[] = [];
   for (const side of ['top', 'bottom'] as const)
-    for (let pole = 0; pole < it.poles; pole++) {
+    sideDefs(it, side).forEach((_, pole) => {
       const t: BoardTerminal = { itemId: it.id, side, pole };
       out.push({ t, p: terminalPos(b, g, t)!.p });
-    }
+    });
   return out;
 }
 

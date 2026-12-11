@@ -455,10 +455,33 @@ const CABLE_CHOICE: NumTable = {
   values: [[1500], [800], [600], [1000], [2000], [500], [2.5], [30], [25]],
 };
 export const CC = { hoursFirst: 0, price: 6, years: 7, vat: 8 } as const;
+
+/** Tavlens forbindelser (v0.32): SPD, bimålere og omskiftere. */
+const BOARD_CHECK: NumTable = {
+  id: 'tavle-tjek',
+  title: 'Tavle: SPD, målere og omskiftere',
+  source: `DS/HD 60364-5-534, 534.4.8 (ledningslængde) og 534.4.10 (tværsnit) i ${DS183}. Effekttab er egne vejledende værdier. Producentens datablad går forud.`,
+  checked: 'Tallene for SPD er sammenholdt med DS-håndbog 183:2019 (nov. 2026).',
+  description:
+    'Bruges i regeltjekket af tavlen (område "Tavle og klemmer") og i varmeberegningen. Ledningslængden er summen af lederen fra fasen/nullen til SPD\'en og lederen fra SPD\'en til jordskinnen, målt i tavledesigneren.',
+  rowLabel: 'Parameter',
+  rows: [
+    'SPD: højst samlet længde af tilslutningslederne (m)',
+    'SPD type 1: mindste tværsnit til jord (mm² Cu)',
+    'SPD type 2: mindste tværsnit til jord (mm² Cu)',
+    'SPD type 1: mindste tværsnit til faser og nul (mm² Cu)',
+    'SPD type 2: mindste tværsnit til faser og nul (mm² Cu)',
+    'Elmåler: effekttab (fast, W)',
+    'Omskifter: effekttab pr. pol ved In (W)',
+  ],
+  cols: ['Værdi'],
+  values: [[0.5], [16], [6], [6], [2.5], [1], [1.5]],
+};
+export const TT = { spdLeadM: 0, spdPe1: 1, spdPe2: 2, spdLine1: 3, spdLine2: 4, meterW: 5, switchPoleW: 6 } as const;
 /** Rækken med driftstimer for en kredsart. */
 export const CC_KIND_ROW: Record<string, number> = { belysning: 0, stikkontakter: 1, 'fast tilslutning': 2, motor: 3, varme: 4, andet: 5 };
 
-export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS, VERIFY_PARAMS, CABLE_CHOICE];
+export const DEFAULT_TABLES: NumTable[] = [...IZ_TABLES, TEMP_AIR, TEMP_GROUND, GROUPING, PARAMS, RULE_PARAMS, I2, MCB_IA, GG_IA, LV_PARAMS, LV_IZ, BOARD_LOSS, BOARD_HEAT, ASSEMBLY_DIMS, ROOF_PARAMS, TYPICAL_POWER, ROUTE_PARAMS, FURNITURE_PARAMS, VERIFY_PARAMS, CABLE_CHOICE, BOARD_CHECK];
 
 export const PARAM = {
   rhoCuVd: 0,

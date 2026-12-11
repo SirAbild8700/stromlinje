@@ -3,11 +3,11 @@ import { cableLength } from '../model/cable';
 import { hasAssembly, ROLE_LABEL } from '../assembly/catalog';
 import { clipCount, conduitFor, ductPlan, RF, trayPlan } from './routes';
 import { tablesFrom, useTables, type Tables } from './tables';
-import { KIND_LABEL } from '../board/catalog';
+import { KIND_LABEL, partMaterialName } from '../board/catalog';
 import { boardGeom, ductRects, routeAll } from '../board/layout';
 import { cableSpecLabel } from '../model/catalog';
 import type { CatalogItem, ItemQuote, SupplierKey, ExtraMaterial, MaterialLineOverride, Project } from '../model/types';
-import { allItems, itemForKey, type Catalog } from '../catalog/catalog';
+import { allItems, itemForKey, resolveItem, type Catalog } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
 import { getSymbol } from '../symbols/library';
 import { getProduct } from '../smart/catalog';
@@ -204,14 +204,23 @@ export function buildMaterials(
         add(`kam:${bb.phases}:${n}`, 'Tavle', `Kamskinne ${bb.phases === 3 ? '3-faset' : '1-faset'}, ${n} moduler`, 1, 'stk', basis);
       }
       for (const it of b.items) {
-        if (it.groupId || it.rcdUnitId || it.dcSupplyId || it.smart) continue;
+        if (it.groupId || it.rcdUnitId || it.dcSupplyId || it.smart || it.partId) continue;
+        if (it.kind === 'mcb' || it.kind === 'rcbo' || it.kind === 'rcd') continue; // kommer fra grupperne
+        // Valgt vare i tavledesigneren (v0.32): navn og EL-nr. fra varen
+        const ci = resolveItem(C, project, it.catalogId);
+        if (ci) {
+          const el = ci.elNumber?.trim() ?? '';
+          srcCatalogId = ci.id;
+          add(el ? `el:${el}` : `tk:vare:${ci.id}`, 'Tavle', ci.name, 1, 'stk', basis, el);
+          srcCatalogId = undefined;
+          continue;
+        }
         const name =
           it.kind === 'hovedafbryder'
             ? `Hovedafbryder ${it.poles}-polet${it.ratingA ? ` ${it.ratingA} A` : ''}`
             : it.kind === 'n-skinne' || it.kind === 'pe-skinne'
               ? `${KIND_LABEL[it.kind]} til DIN-skinne, ${it.poles} klemmer`
               : it.label || KIND_LABEL[it.kind];
-        if (it.kind === 'mcb' || it.kind === 'rcbo' || it.kind === 'rcd') continue; // kommer fra grupperne
         add(`tk:${it.kind}:${name}`, 'Tavle', name, 1, 'stk', basis);
       }
       if (b.ducts) {
@@ -222,6 +231,16 @@ export function buildMaterials(
     }
     for (const r of project.rcdUnits ?? []) {
       add(`rcd:${r.ratingA}:${r.ratingMa}:${r.type}:${r.poles}`, 'Tavle', `Fejlstrømsafbryder ${r.ratingA} A ${r.ratingMa} mA type ${r.type} ${r.poles}-polet`, 1, 'stk', 'fejlstrømsafbryder');
+    }
+    // Tavlekomponenter (v0.32): SPD, bimålere og omskiftere – med varen fra kataloget, når den er valgt.
+    const PART_BASIS = { spd: 'overspændingsbeskyttelse', maaler: 'bimåler', omskifter: 'omskifter' } as const;
+    for (const p of project.boardParts ?? []) {
+      const ci = resolveItem(C, project, p.catalogId);
+      const el = ci?.elNumber?.trim() ?? '';
+      const name = ci?.name ?? partMaterialName(p);
+      srcCatalogId = ci?.id;
+      add(el ? `el:${el}` : ci ? `tk:vare:${ci.id}` : `tk:${p.kind}:${name}`, 'Tavle', name, 1, 'stk', PART_BASIS[p.kind], el);
+      srcCatalogId = undefined;
     }
   }
   const overrides = project.materials?.overrides ?? {};

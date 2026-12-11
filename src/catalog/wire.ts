@@ -2,12 +2,16 @@
 import { useProject } from '../store/projectStore';
 import type { Project } from '../model/types';
 import { syncCatalogDevices } from './catalog';
+import { syncBoardItems } from '../board/parts';
 import { useCatalog } from './store';
 
 /** Hent katalogets data ind i projektet (ved åbning: uden at markere projektet som ændret). */
 export function syncProjectToCatalog(markDirty: boolean) {
   const cat = useCatalog.getState().catalog;
-  useProject.getState().syncExternal((d) => syncCatalogDevices(d as Project, null, cat), markDirty);
+  useProject.getState().syncExternal((d) => {
+    syncCatalogDevices(d as Project, null, cat);
+    syncBoardItems(d as Project, cat);
+  }, markDirty);
 }
 
 let installed = false;
