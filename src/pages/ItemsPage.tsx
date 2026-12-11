@@ -14,6 +14,7 @@ import { DataLink } from './DataPage';
 import { PriceImportDialog } from './PriceImportDialog';
 import { PriceListView, startPriceImport } from './PricesPage';
 import { SupplierChips, SuppliersCard } from './SuppliersCard';
+import { AutoPricesCard } from './AutoPricesCard';
 import { HelpScope } from '../help/HelpTip';
 
 export function ItemsPage() {
@@ -61,6 +62,7 @@ export function ItemsPage() {
       </div>
       <SupplierChips />
       {setup && <SuppliersCard />}
+      {setup && <AutoPricesCard />}
       <HelpScope place="katalog">
         {view === 'katalog' ? <CatalogView /> : view === 'priser' ? <PriceListView /> : <CompareView />}
       </HelpScope>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AutoPricesNotice } from './AutoPricesDialog';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditor, type Section } from '../store/editorStore';
@@ -78,6 +79,8 @@ export function MenuBar() {
         <span>Søg …</span>
         <kbd>Ctrl+K</kbd>
       </button>
+      {/* Automatiske priser (v0.34): hentes i baggrunden på alle sider, så beskeden står i menulinjen. */}
+      <AutoPricesNotice />
       <div className="doc-title">
         {name}
         {dirty ? ' •' : ''}

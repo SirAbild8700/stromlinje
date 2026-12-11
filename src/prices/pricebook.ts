@@ -27,6 +27,10 @@ export interface Supplier {
   /** Oprettet af ejeren (kan slettes). */
   custom?: boolean;
   kind?: SupplierKind;
+  /** Hent priser automatisk fra butikkens offentlige hjemmeside (v0.34; kun byggemarkeder/webshops – aldrig grossisterne). */
+  autoPrices?: boolean;
+  /** Varelinks på søgesiden indeholder denne tekst (fx "/p/"); tom = gæt ud fra adressen. */
+  productPattern?: string;
   /** Sidst rettet (ISO) – til fletning af Mine data. */
   changed?: string;
 }
@@ -92,7 +96,8 @@ export interface PriceQuote {
   price: number;
   /** Dato for prisen (ÅÅÅÅ-MM-DD). */
   date: string;
-  source: 'manuel' | 'import';
+  /** 'auto' = hentet automatisk fra butikkens hjemmeside (v0.34). */
+  source: 'manuel' | 'import' | 'auto';
   /** Grossistens enhed, hvis den er kendt (fx STK, M, RL). */
   unit?: string;
 }
@@ -120,16 +125,110 @@ export interface ImportMapping {
   price: number;
 }
 
+/** Hvordan en automatisk kontrol af én vare hos én butik gik (v0.34). */
+export type AutoStatus = 'ny' | 'ændret' | 'uændret' | 'forslag' | 'ikke-fundet' | 'afviger' | 'blokeret' | 'robots' | 'fejl';
+
+export interface AutoEntry {
+  itemId: string;
+  /** Varens navn (som det var ved kontrollen). */
+  name: string;
+  supplier: SupplierId;
+  status: AutoStatus;
+  /** Ekskl. moms. */
+  from?: number;
+  to?: number;
+  /** Butikkens pris inkl. moms. */
+  shopPrice?: number;
+  url?: string;
+  /** Kort forklaring (fx "stor ændring – tjek varen"). */
+  note?: string;
+}
+
+/** Fundet på navn (ikke på EAN) – ejeren godkender, før prisen og linket gemmes. */
+export interface AutoSuggestion {
+  /** '<vare-id>|<butik>'. */
+  key: string;
+  itemId: string;
+  supplier: SupplierId;
+  url: string;
+  foundName: string;
+  /** Inkl. moms. */
+  shopPrice: number;
+  /** Ekskl. moms. */
+  price: number;
+  /** Hvor godt navnet passer (0–1). */
+  score: number;
+  date: string;
+}
+
+export interface AutoRun {
+  started: string;
+  finished?: string;
+  stopped?: boolean;
+  /** "Opdater nu" (alle varer) i stedet for kun dem, der var forfaldne. */
+  forced?: boolean;
+  entries: AutoEntry[];
+  /** Varer, der ikke kontrolleres: sæt (prisen er summen af delene) og metervarer. */
+  skipped: { sets: number; meters: number };
+  /** Ejeren har set oversigten. */
+  seen?: boolean;
+}
+
+/** Automatiske priser fra byggemarkeder (v0.34). */
+export interface AutoPriceState {
+  /** Hent ved start, når det er tid. */
+  enabled: boolean;
+  intervalDays: number;
+  /** Pause mellem to sider hos samme butik (sekunder). */
+  pauseSec: number;
+  /** '<vare-id>|<butik>' → dato for sidste kontrol (ÅÅÅÅ-MM-DD). */
+  checked: Record<string, string>;
+  /** Butik → dato, hvor den blokerede (springes over i 3 dage). */
+  blocked: Record<SupplierId, string>;
+  suggestions: AutoSuggestion[];
+  /** '<vare-id>|<butik>' → afviste forslag (adresser). */
+  rejected: Record<string, string[]>;
+  last?: AutoRun;
+}
+
+export const emptyAutoState = (): AutoPriceState => ({ enabled: false, intervalDays: 14, pauseSec: 4, checked: {}, blocked: {}, suggestions: [], rejected: {} });
+
+export function parseAutoState(raw: unknown): AutoPriceState {
+  const d = emptyAutoState();
+  if (!raw || typeof raw !== 'object') return d;
+  const r = raw as Partial<AutoPriceState>;
+  const obj = <T>(v: unknown, def: T): T => (v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : def);
+  return {
+    enabled: !!r.enabled,
+    intervalDays: typeof r.intervalDays === 'number' && r.intervalDays >= 1 ? r.intervalDays : d.intervalDays,
+    pauseSec: typeof r.pauseSec === 'number' && r.pauseSec >= 0 ? r.pauseSec : d.pauseSec,
+    checked: obj(r.checked, {}),
+    blocked: obj(r.blocked, {}),
+    suggestions: Array.isArray(r.suggestions) ? r.suggestions : [],
+    rejected: obj(r.rejected, {}),
+    ...(r.last && typeof r.last === 'object' && Array.isArray(r.last.entries) ? { last: r.last } : {}),
+  };
+}
+
 export interface PriceBook {
   version: 1;
   items: Record<string, PriceItem>;
   suppliers: Supplier[];
   settings: { maxAgeMonths: number; vatPct: number };
   mappings: Partial<Record<SupplierId, ImportMapping>>;
+  /** Automatiske priser fra byggemarkeder (v0.34). */
+  auto: AutoPriceState;
 }
 
 export function emptyPriceBook(): PriceBook {
-  return { version: 1, items: {}, suppliers: DEFAULT_SUPPLIERS.map((s) => ({ ...s })), settings: { maxAgeMonths: 3, vatPct: 25 }, mappings: {} };
+  return {
+    version: 1,
+    items: {},
+    suppliers: DEFAULT_SUPPLIERS.map((s) => ({ ...s })),
+    settings: { maxAgeMonths: 3, vatPct: 25 },
+    mappings: {},
+    auto: emptyAutoState(),
+  };
 }
 
 /** Læs en gemt prisbog og udfyld manglende felter. */
@@ -145,6 +244,7 @@ export function parsePriceBook(text: string | null): PriceBook {
       suppliers,
       settings: { ...def.settings, ...(d.settings ?? {}) },
       mappings: d.mappings && typeof d.mappings === 'object' ? d.mappings : {},
+      auto: parseAutoState(d.auto),
     };
   } catch {
     return def;

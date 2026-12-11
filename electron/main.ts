@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'elec
 import fsSync, { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { mergePdfs, pageCount } from './pdfMerge';
+import { closeSlot, fetchText, snapshotPage } from './pageFetch';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 
@@ -95,9 +96,18 @@ function createWindow() {
     });
     mainWindow.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
-        const ok = await mainWindow!.webContents.executeJavaScript(
+        const ui = await mainWindow!.webContents.executeJavaScript(
           "!!document.querySelector('[data-testid=canvas]') && document.querySelectorAll('.palette-item').length > 10",
         );
+        // Automatiske priser (v0.34): det skjulte vindue kan hente en side og læse varedata.
+        const page =
+          '<html><head><title>Test</title><script type="application/ld+json">{"@type":"Product","name":"Test","offers":{"price":"99.95"}}</script></head>' +
+          '<body><a href="https://example.com/p/vare-123456">Vare</a> EAN 5703302460016</body></html>';
+        const snap = await snapshotPage('data:text/html;charset=utf-8,' + encodeURIComponent(page), 'selftest', true);
+        closeSlot();
+        const prices = snap.jsonld.some((j) => j.includes('99.95')) && snap.links.length === 1 && snap.text.includes('5703302460016');
+        if (!prices) errors.push('prischeck: ' + JSON.stringify(snap).slice(0, 300));
+        const ok = ui && prices;
         console.log(JSON.stringify({ selftest: ok ? 'ok' : 'fejl', errors }));
         app.exit(ok ? 0 : 1);
       }, 4000);
@@ -111,6 +121,8 @@ function createWindow() {
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
+    // De skjulte prisvinduer må ikke holde programmet i live.
+    closeSlot();
   });
 }
 
@@ -627,6 +639,10 @@ ipcMain.handle('app:initial-file', () => {
   return f;
 });
 ipcMain.handle('app:version', () => app.getVersion());
+// Automatiske priser fra byggemarkeder (v0.34): offentlige sider i et skjult vindue, én butik pr. "slot".
+ipcMain.handle('prices:page', (_e, url: string, slot: string) => snapshotPage(String(url), String(slot || 'standard').slice(0, 40)));
+ipcMain.handle('prices:text', (_e, url: string) => fetchText(String(url)));
+ipcMain.handle('prices:done', (_e, slot?: string) => closeSlot(slot ? String(slot) : undefined));
 ipcMain.handle('app:open-external', async (_e, url: string) => {
   if (/^https?:\/\//.test(url)) await shell.openExternal(url);
 });

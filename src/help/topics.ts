@@ -105,6 +105,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Knapperne LM / Solar / Dahl (og dine egne forhandlere) i materialelisten åbner varen i din browser (gemt link, EL-nr., EAN eller betegnelse). Med 🔗 kan du sætte adressen og teksten fra en vareside ind, så går knappen direkte til varen. Priser kan skrives i listen eller importeres under Indkøb → Varer → Alle priser; materialelisten viser beløb og total ekskl. og inkl. moms. Under Varer → "Forhandlere …" kan du oprette egne forhandlere (fx et byggemarked) med navn, kort navn, søgeadresse og farve – de bruges præcis som grossisterne. Knapperne "Vis forhandlere" slår en forhandler fra: den vises ikke og bruges ikke som billigste, men priserne gemmes. Varer → Sammenlign viser, hvad projektets materialeliste koster hos hver forhandler, og hvad du sparer ved at købe det billigste hvert sted.',
   },
   {
+    id: 'byggemarkeder',
+    title: 'Automatiske priser fra byggemarkeder',
+    keywords: 'byggemarked bauhaus silvan stark harald nyborg lavprisel webshop automatisk pris hent opdater 14 dage ean varelink forslag robots',
+    text:
+      'Under Indkøb → Varer → "Forhandlere …" findes kortet "Automatiske priser fra byggemarkeder". Tilføj Bauhaus, Silvan, STARK, Harald Nyborg og Lavprisel.dk med én knap, og slå "Hent automatisk ved start" til. Programmet besøger butikkernes offentlige hjemmesider og finder varerne fra Mine varer: på EAN-nummeret (sikkert) eller på navnet (så får du et forslag, du skal godkende). Priserne gemmes ekskl. moms med dagens dato – en vare med EL-nr. i prisbogen, ellers på varen. Hver vare kontrolleres igen, når der er gået 14 dage (kan ændres). Sæt og metervarer springes over. Efter hentningen viser oversigten nye og ændrede priser, forslag og varer, der ikke blev fundet – her kan du sætte varelinket ind, så hentes prisen fra den side fremover. Brug "Test" ved hver butik for at se, om søgeadressen virker. Det virker kun i programmet på Windows, og grossisterne hentes ikke automatisk.',
+  },
+  {
     id: 'tavledesign',
     title: 'Tavledesign',
     keywords: 'tavle din skinne ledninger varme effekttab kabelkanal',

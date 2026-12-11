@@ -33,4 +33,7 @@ contextBridge.exposeInMainWorld('stromlinje', {
   retireData: (name: string) => ipcRenderer.invoke('userdata:retire', name),
   openDataBundle: () => ipcRenderer.invoke('userdata:open-bundle'),
   openDataFile: () => ipcRenderer.invoke('data:open'),
+  pricePage: (url: string, slot: string) => ipcRenderer.invoke('prices:page', url, slot),
+  priceText: (url: string) => ipcRenderer.invoke('prices:text', url),
+  priceDone: (slot?: string) => ipcRenderer.invoke('prices:done', slot),
 });

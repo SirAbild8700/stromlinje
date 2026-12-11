@@ -110,6 +110,14 @@ function pageEntries(): SearchEntry[] {
       keywords: 'grossister lemvigh solar dahl byggemarked webshop søgelink farve vis skjul ny forhandler',
       run: () => ed().set({ section: 'katalog', suppliersOpen: true }),
     },
+    {
+      id: 'side:byggemarkeder',
+      kind: 'side',
+      label: 'Automatiske priser fra byggemarkeder',
+      detail: 'Indkøb → Varer → Forhandlere',
+      keywords: 'bauhaus silvan stark harald nyborg lavprisel byggemarked hent priser automatisk opdater nu 14 dage forslag',
+      run: () => ed().set({ section: 'katalog', suppliersOpen: true }),
+    },
   );
   const tabs: [RightPanelTab, string, string][] = [
     ['egenskaber', 'Egenskaber', 'det valgte på tegningen'],

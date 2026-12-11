@@ -24,4 +24,8 @@ import { loadProjectIntoEditor } from './app/commands';
 import { cacheStats } from './calc/cache';
 import { useSender } from './quote/sender';
 import { usePrices } from './prices/store';
-(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, usePrices, useKits, useSender, loadProjectIntoEditor, useWhatsNew, initWhatsNew, cacheStats };
+import * as autoPrices from './prices/autoRun';
+(window as any).__strl = { useProject, useEditor, useTables, userdata, useCatalog, usePrices, useKits, useSender, loadProjectIntoEditor, useWhatsNew, initWhatsNew, cacheStats, autoPrices };
+
+// Automatiske priser fra byggemarkeder (v0.34): hent de forfaldne i baggrunden, hvis det er slået til.
+autoPrices.initAutoPrices();

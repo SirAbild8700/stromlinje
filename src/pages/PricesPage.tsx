@@ -166,7 +166,7 @@ function PriceRow({ item: it }: { item: PriceItem }) {
               )}
             </div>
             {q && (
-              <div className={'price-date' + (old ? ' old' : '')} title={q.source === 'import' ? 'Importeret' : 'Indtastet'}>
+              <div className={'price-date' + (old ? ' old' : '')} title={q.source === 'import' ? 'Importeret' : q.source === 'auto' ? 'Hentet automatisk fra butikkens hjemmeside' : 'Indtastet'}>
                 {dateDa(q.date)}
                 {old ? ' – gammel' : ''}
               </div>

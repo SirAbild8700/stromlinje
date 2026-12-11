@@ -31,6 +31,7 @@ import { SearchPalette } from './panels/SearchPalette';
 import { WhatsNewDialog } from './panels/WhatsNewDialog';
 import { PlanRoomDialog } from './panels/PlanRoomDialog';
 import { BuilderDialog } from './panels/BuilderDialog';
+import { AutoPricesDialog } from './panels/AutoPricesDialog';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolPalette } from './panels/SymbolPalette';
 import { Toolbar } from './panels/Toolbar';
@@ -244,6 +245,7 @@ export function App() {
       {section === 'tegning' && <StatusBar />}
       <PlanRoomDialog />
       <BuilderDialog />
+      <AutoPricesDialog />
       <DialogHost />
       <HelpDialog />
       <SearchPalette />

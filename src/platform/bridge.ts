@@ -54,6 +54,12 @@ export interface StromlinjeBridge {
   retireData(name: string): Promise<void>;
   openDataBundle(): Promise<{ name: string; content: string } | null>;
   openDataFile(): Promise<{ name: string; ext: string; data: Uint8Array } | null>;
+  /** Automatiske priser (v0.34): hent en offentlig side i et skjult vindue (ét pr. butik) og giv et øjebliksbillede. */
+  pricePage(url: string, slot: string): Promise<import('../prices/scrape').PageSnapshot>;
+  /** Hent tekst (robots.txt) med samme User-Agent. */
+  priceText(url: string): Promise<{ status: number; text: string; error?: string }>;
+  /** Luk de skjulte vinduer (alle eller én butiks). */
+  priceDone(slot?: string): Promise<void>;
 }
 
 declare global {

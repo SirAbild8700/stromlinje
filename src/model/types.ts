@@ -471,7 +471,7 @@ export interface ItemQuote {
   price: number;
   /** ÅÅÅÅ-MM-DD. */
   date: string;
-  source: 'manuel' | 'import';
+  source: 'manuel' | 'import' | 'auto';
   unit?: string;
 }
 

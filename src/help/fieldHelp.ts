@@ -369,6 +369,14 @@ export const FIELD_HELP: Record<string, string> = {
   'værktøj:Stik/afbryder (byg sammen)':
     'Klik på væggen, hvor komponenten skal sidde, og byg den: komponenter fag for fag, montage og serie. Programmet finder delene (indsatser, tangenter, ramme, dåse, teknikramme) – fra Mine varer, når de findes der. Den sidste kombination huskes: Enter sætter den ind igen, og Shift+klik springer dialogen over.',
 
+  // --- Automatiske priser fra byggemarkeder (v0.34) ------------------------------------
+  'Hent priser automatisk':
+    'Når programmet starter, og der er gået det valgte antal dage siden sidste kontrol af en vare, henter det priserne i baggrunden fra de butikker, der er slået til. Du kan arbejde videre imens; en besked i menulinjen viser, hvor langt det er, og åbner oversigten bagefter. "Opdater nu" henter alle varer med det samme.',
+  'Pause mellem sider':
+    'Hvor længe programmet venter mellem to sider hos samme butik (mindst 2 sekunder). Butikkerne hentes samtidig, men hver for sig kun én side ad gangen. Beder butikken om en længere pause i robots.txt, bruges den.',
+  'Varelinks indeholder':
+    'Tom: programmet gætter, hvilke links på søgesiden der er varer (fx /p/ eller et varenummer i adressen). Finder "Test" ingen eller forkerte varelinks, så skriv en tekst, som butikkens varelinks altid indeholder – fx /p/ eller /produkt/.',
+
   // --- Værktøjslinjen -----------------------------------------------------------
   'værktøj:Indvendige mål': 'Tegn rummets inderside; væggene lægges udenom, når figuren lukkes. Så passer målene med det, du måler op indvendigt.',
   'værktøj:Hus':

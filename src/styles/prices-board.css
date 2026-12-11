@@ -455,3 +455,51 @@
   border-radius: 6px;
   margin: 6px 0;
 }
+
+/* Automatiske priser fra byggemarkeder (v0.34) */
+.auto-card .row-inline {
+  flex-wrap: wrap;
+}
+.auto-table td {
+  vertical-align: top;
+}
+.auto-test-result {
+  margin: 4px 0 0;
+  max-width: 460px;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 11px;
+  background: var(--bg, #f4f5f7);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.auto-dialog {
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+.auto-dialog h4 {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.auto-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.auto-table .price-up {
+  color: #b42318;
+}
+.auto-table .price-down {
+  color: #1e7a3c;
+}
+.auto-spin {
+  display: inline-block;
+  animation: auto-spin 1.2s linear infinite;
+}
+@keyframes auto-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

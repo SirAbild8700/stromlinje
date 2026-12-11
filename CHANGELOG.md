@@ -1,5 +1,19 @@
 # Ændringer
 
+## 0.34.0 – automatiske priser fra byggemarkeder
+
+- **Priser hentes selv:** programmet kan nu hente priserne på dine varer i Mine varer fra byggemarkedernes offentlige hjemmesider – Bauhaus, Silvan, STARK, Harald Nyborg og Lavprisel.dk – så priserne holder sig opdaterede.
+  - Opsætningen ligger under Indkøb → Varer → "Forhandlere …" i kortet **"Automatiske priser fra byggemarkeder"**. Én knap tilføjer de fem butikker, og hver butik kan slås til og fra.
+  - **Hver 14. dag ved start:** med "Hent automatisk ved start" slået til, kontrolleres varerne i baggrunden, når der er gået 14 dage (kan ændres). Du kan arbejde videre imens; en besked i menulinjen viser, hvor langt det er, og kan stoppe hentningen. **"Opdater nu"** henter alle varer med det samme.
+  - **Varen findes på EAN-nummeret,** og prisen gemmes kun, når EAN'en passer. Har varen ingen EAN – eller viser butikken den ikke – søges der på navnet, og så får du et **forslag**, som du godkender eller afviser.
+  - **Priserne gemmes ekskl. moms** (butikkens pris ÷ 1,25) med dagens dato. Butikkens pris inkl. moms står i oversigten. En vare med EL-nr. får prisen i prisbogen, ellers gemmes den på varen.
+  - **Varelinket huskes:** når en vare er fundet, går programmet direkte til den side næste gang.
+  - **Oversigt efter hver hentning:** nye og ændrede priser (store ændringer markeres, så du kan tjekke pakningsstørrelsen), forslag, varer der ikke blev fundet, og fejl. **Kunne en vare ikke findes, kan du sætte varelinket ind** direkte i oversigten – så hentes prisen med det samme og fremover fra den side.
+  - **"Test"** ved hver butik prøver en søgning (fx på et EAN-nummer) og viser, hvad programmet kan finde. Søgeadresserne er et bedste bud og kan rettes i forhandlertabellen; findes varelinkene ikke, kan du skrive en tekst, som butikkens varelinks indeholder.
+  - Sæt (prisen er summen af delene) og metervarer kontrolleres ikke.
+- **Hensynsfuldt:** programmet henter kun offentlige sider, én side ad gangen pr. butik med en pause imellem (mindst 2 sekunder), følger butikkens robots.txt og præsenterer sig ærligt. Afviser en butik hentningen, prøves den først igen efter nogle dage. Grossisterne (LM, Solar og Dahl) hentes stadig ikke automatisk.
+- Det virker kun i programmet på Windows (ikke i en almindelig browser).
+
 ## 0.33.0 – byg stikkontakt/afbryder sammen
 
 - **Ny knap "Stik/afbryder"** i værktøjslinjen (tast **B**): klik på væggen, hvor komponenten skal sidde, så åbner et vindue, hvor du bygger den – i stedet for at skulle finde den rigtige kombination i paletten.
