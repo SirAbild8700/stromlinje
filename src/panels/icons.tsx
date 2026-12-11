@@ -21,6 +21,13 @@ export const ICONS: Record<string, ReactNode> = {
     </>
   ),
   device: P('M6 15a6 6 0 0 1 12 0M12 15v6M6 9h12'),
+  builder: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2.5" fill="currentColor" opacity={0.12} />
+      {P('M7.5 3h9A2.5 2.5 0 0 1 19 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3zM8 6.5h8v3H8zM10 15h0M14 15h0')}
+      <circle cx="12" cy="15" r="3" fill="none" stroke="currentColor" strokeWidth={1.4} />
+    </>
+  ),
   cable: P('M4 18c3 0 4-12 8-12s5 12 8 12M4 18h0M20 18h0'),
   text: P('M5 6h14M12 6v13M9 19h6'),
   furniture: (

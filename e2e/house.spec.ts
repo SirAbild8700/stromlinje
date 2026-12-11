@@ -7,7 +7,7 @@ const mode = (page: import('@playwright/test').Page) =>
   });
 
 test('værktøjet Hus: fem måder, genvejstaster og den sidst brugte måde', async ({ page, errors: _ }) => {
-  await expect(page.locator('.toolbar .tool-btn')).toHaveText(['Vælg', 'Panorér', 'Hus', 'Dør', 'Vindue', 'Symbol', 'Inventar', 'Kabel', 'Tekst', 'Mål']);
+  await expect(page.locator('.toolbar .tool-btn')).toHaveText(['Vælg', 'Panorér', 'Hus', 'Dør', 'Vindue', 'Symbol', 'Stik/afbryder', 'Inventar', 'Kabel', 'Tekst', 'Mål']);
   await page.click('[data-tool=house]');
   await expect(page.locator('[data-testid=house-bar]')).toBeVisible();
   for (const [m, tool] of [

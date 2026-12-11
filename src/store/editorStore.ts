@@ -10,6 +10,7 @@ export type ToolId =
   | 'window'
   | 'room'
   | 'device'
+  | 'builder'
   | 'cable'
   | 'text'
   | 'dimension'

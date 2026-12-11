@@ -78,6 +78,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Stikkontakter og afbrydere får automatisk et standardsæt af dele (indsats, tangent, ramme og underlag), som vises i 3D. Ret delene under Egenskaber → Komponenter – fx panelunderlag i stedet for indmuringsdåse – og gem dem som dit standardsæt. Flere funktioner i én ramme er altid ét symbol: brug "+ Indsats med funktion" (fx en afbryder eller trykknap i samme ramme som en stikkontakt), eller vælg flere symboler på tegningen og tryk "Saml til ét symbol". Hver indsats får egne klemmer, kan styre sine egne lamper og kan få sin egen gruppe; "Gør til eget symbol" deler den ud igen. Modulerne sidder under hinanden som efter dansk standard (kan ændres). Mangler en del, bliver komponenten rød i 3D og får et rødt "!" i 2D.',
   },
   {
+    id: 'bygger',
+    title: 'Byg stikkontakt/afbryder',
+    keywords: 'stik afbryder kombination fag modul 2½ indmuringsdåse forfradåse hulmursdåse panelunderlag teknikramme ramme blindafdækning byg sammen',
+    text:
+      'Knappen "Stik/afbryder" (B) bygger en komponent sammen med dig: klik på væggen, hvor den skal sidde, og vælg komponenterne fag for fag – fx en 1 modul afbryder over en 1½ modul stikkontakt i ét fag (2½ modul), eller flere fag ved siden af eller under hinanden. Vælg derefter montagen (indmuringsdåse, forfradåse, hulmursdåse eller panelunderlag, med eller uden teknikramme) og serien. Programmet finder selv delene: indsatser, tangenter, blindafdækning, ramme, dåse og teknikramme – og tager EL-nr. fra Mine varer, når de findes der. Mangler en del, kan du skrive EL-nr. direkte i dialogen; det huskes til næste gang. Resultatet er ét symbol, hvor hver ekstra afbryder eller stikkontakt har egne klemmer. Den sidste kombination huskes: Enter sætter den ind igen, Shift+klik sætter den ind uden dialog, og de seneste kombinationer kan vælges øverst i dialogen.',
+  },
+  {
     id: 'smarthome',
     title: 'Smarthome',
     keywords: 'shelly zigbee hue ikea modul',
@@ -229,6 +236,7 @@ export const KEYS: [string, string][] = [
   ['U', 'Hus → Rum (klik i rummet, eller rum i fri hånd)'],
   ['P', 'Hus → Indvendige mål (rumplan) – klik ved siden af et rum for at tilføje det næste'],
   ['S', 'Symbol (vælg i paletten)'],
+  ['B', 'Stik/afbryder – klik på væggen og byg komponenten (Enter = samme som sidst, Shift+klik = uden dialog)'],
   ['I', 'Inventar – klik start og slut langs væggen (række) eller ét klik pr. modul'],
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],

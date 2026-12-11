@@ -2,7 +2,7 @@
 import { linkDevice, resolveItem } from '../../catalog/catalog';
 import { currentCatalog } from '../../catalog/store';
 import { newId } from '../../model/ids';
-import type { Device, Point } from '../../model/types';
+import type { Device, DeviceAssembly, Point } from '../../model/types';
 import { attachToWall, nearestWall } from '../../model/walls';
 import { getSymbol } from '../../symbols/library';
 import { standardKit } from '../../assembly/catalog';
@@ -13,10 +13,14 @@ import { furnitureHeight, placeOptions } from '../../furniture/geometry';
 import type { PointerInfo, ToolController } from '../controller';
 import { defaultDcSupply } from './cables';
 
-export function devicePlacement(tc: ToolController, cursor: Point): Device {
+/**
+ * Symbolet, som det sættes ind ved musen: på nærmeste væg, under taget eller ved inventaret. `opts.symbolId` og
+ * `opts.assembly` bruges af "Byg stikkontakt/afbryder" (v0.33): så kobles ingen vare fra kataloget på.
+ */
+export function devicePlacement(tc: ToolController, cursor: Point, opts: { symbolId?: string; assembly?: DeviceAssembly } = {}): Device {
   const ed = tc.ed;
   const settings = tc.proj.settings;
-  const sym = getSymbol(ed.activeSymbolId);
+  const sym = getSymbol(opts.symbolId ?? ed.activeSymbolId);
   const sheet = tc.sheet!;
   let x = cursor.x;
   let y = cursor.y;
@@ -59,7 +63,7 @@ export function devicePlacement(tc: ToolController, cursor: Point): Device {
     mirrored: false,
     groupId: sym.lowVoltage ? undefined : (ed.activeGroupId ?? undefined),
     dcSupplyId: sym.lowVoltage ? defaultDcSupply(tc) : undefined,
-    assembly: standardKit(sym.id),
+    assembly: opts.assembly ?? standardKit(sym.id),
     label: '',
     props: {
       mountingHeightMm: roofHeight ?? sym.defaults?.mountingHeightMm,
@@ -73,7 +77,7 @@ export function devicePlacement(tc: ToolController, cursor: Point): Device {
   const cat = currentCatalog();
   const chosen = ed.activeCatalogId ? resolveItem(cat, tc.proj, ed.activeCatalogId) : undefined;
   const item = chosen?.symbolId === sym.id ? chosen : resolveItem(cat, tc.proj, cat.standard[sym.id]);
-  if (item && (!item.symbolId || item.symbolId === sym.id)) linkDevice(dev, item, !roofHeight);
+  if (!opts.assembly && item && (!item.symbolId || item.symbolId === sym.id)) linkDevice(dev, item, !roofHeight);
   // Ved inventaret: fx stik over bordpladen – højden følger inventaret.
   if (!roofMount && sheet.furniture?.length) {
     const { def } = placeOptions(sheet, dev, settings);

@@ -12,6 +12,8 @@ import { useCatalog } from '../catalog/store';
 import { AutoHelp } from '../help/HelpTip';
 import { HOUSE_LABEL, HOUSE_MODES } from './Toolbar';
 import { importUnderlayCmd } from '../app/commands';
+import { useBuilder } from '../canvas/tools/builder';
+import { configSummary } from '../assembly/builder';
 
 export function ToolOptions() {
   const tool = useEditor((s) => s.tool);
@@ -243,6 +245,15 @@ export function ToolOptions() {
       );
       break;
     }
+    case 'builder':
+      content = (
+        <>
+          {groupSelect}
+          <BuilderLast />
+          <span className="opt-hint">Klik på væggen, hvor den skal sidde – så bygger du den · Shift+klik sætter det samme ind igen · R drejer</span>
+        </>
+      );
+      break;
     case 'furniture': {
       const k = FURNITURE_KINDS[furn.kind];
       content = (
@@ -374,6 +385,16 @@ function ViewSwitch() {
           {o.label}
         </button>
       ))}
+    </span>
+  );
+}
+
+/** Sidst byggede stik/afbryder (Shift+klik sætter den ind igen). */
+function BuilderLast() {
+  const last = useBuilder((s) => s.last);
+  return (
+    <span className="opt" data-testid="builder-last" title="Sidst byggede – dialogen starter med den">
+      Sidst: {configSummary(last)}
     </span>
   );
 }

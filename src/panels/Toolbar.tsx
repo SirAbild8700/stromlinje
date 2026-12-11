@@ -11,6 +11,7 @@ export const TOOLS: { id: ToolId; label: string; key: string }[] = [
   { id: 'room', label: 'Rum', key: 'U' },
   { id: 'plan', label: 'Rumplan (indvendige mål)', key: 'P' },
   { id: 'device', label: 'Symbol', key: 'S' },
+  { id: 'builder', label: 'Stik/afbryder (byg sammen)', key: 'B' },
   { id: 'furniture', label: 'Inventar (skabe og bordplader)', key: 'I' },
   { id: 'cable', label: 'Kabel', key: 'K' },
   { id: 'text', label: 'Tekst', key: 'T' },

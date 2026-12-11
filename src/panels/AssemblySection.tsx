@@ -42,10 +42,11 @@ const NEW_PART: Record<AssemblyRole, AssemblyPart> = {
   ramme: { role: 'ramme', name: 'Ramme 1½ modul', modules: 1.5, positions: 1 },
   underlag: { role: 'underlag', name: 'Indmuringsdåse', mount: 'indmuring', positions: 1 },
   blind: { role: 'blind', name: 'Blindafdækning ½ modul', modules: 0.5 },
+  teknik: { role: 'teknik', name: 'Teknikramme 1½ modul', modules: 1.5 },
 };
 
 /** Forsidevisning: ramme og indsatser (mm-tegning skaleret ind i feltet). */
-function FrontPreview({ f, problem, mount }: { f: FrontLayout; problem: boolean; mount: MountKind | null }) {
+export function FrontPreview({ f, problem, mount }: { f: FrontLayout; problem: boolean; mount: MountKind | null }) {
   const pad = 6;
   return (
     <div className="asm-front" data-testid="asm-front">

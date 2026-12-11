@@ -897,8 +897,10 @@ export interface CableCore {
 export type SeriesId = 'fuga' | 'opus' | 'elko' | 'exxact' | 'generisk';
 /** En indsats' funktion med egne klemmer (v0.19): afbrydere og stikkontakter i en samlet komponent. */
 export type InsertFn = 'switch1' | 'switch2pol' | 'korr' | 'kryds' | 'krone' | 'push' | 'dimmer' | 'pir' | 'socket' | 'socket-noearth';
-export type AssemblyRole = 'indsats' | 'tangent' | 'ramme' | 'underlag' | 'blind';
-export type MountKind = 'indmuring' | 'hulmur' | 'panel' | 'påvæg';
+/** Dele i en komponent. 'teknik' = teknikramme mellem dåse og indsatser (v0.33). */
+export type AssemblyRole = 'indsats' | 'tangent' | 'ramme' | 'underlag' | 'blind' | 'teknik';
+/** Underlag/dåse. 'forfra' = forfradåse til montering forfra i en eksisterende væg (v0.33). */
+export type MountKind = 'indmuring' | 'forfra' | 'hulmur' | 'panel' | 'påvæg';
 export type InsertFace = 'stik' | 'stik-jord' | 'stik-usb' | 'stik-ip44' | 'shaver' | 'afbryder' | 'tryk' | 'dæmper' | 'data' | 'antenne' | 'andet';
 
 export interface AssemblyPart {

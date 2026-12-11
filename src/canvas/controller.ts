@@ -17,6 +17,7 @@ import { openingPreview, openingClick } from './tools/openings';
 import { roomPreview, roomClick, commitRoom, commitRoomPoints, nameRoom } from './tools/rooms';
 import { furniturePreview, furnitureClick } from './tools/furniture';
 import { devicePreview, deviceClick } from './tools/devices';
+import { builderClick, builderPreview } from './tools/builder';
 import { cablePreview, cableClick, commitCable } from './tools/cables';
 import { textClick, dimensionPreview, dimensionClick, calibratePreview, calibrateClick } from './tools/annotate';
 
@@ -214,6 +215,8 @@ export class ToolController {
         return roomClick(this, e);
       case 'device':
         return deviceClick(this, e);
+      case 'builder':
+        return builderClick(this, e);
       case 'cable':
         return cableClick(this, e);
       case 'text':
@@ -249,6 +252,8 @@ export class ToolController {
         return roomPreview(this, e.world);
       case 'device':
         return devicePreview(this, e.world);
+      case 'builder':
+        return builderPreview(this, e.world);
       case 'cable':
         return cablePreview(this, e.world);
       case 'dimension':
@@ -397,9 +402,9 @@ export class ToolController {
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       const k = e.key.toLowerCase();
-      if (tool === 'device' && k === 'r') {
+      if ((tool === 'device' || tool === 'builder') && k === 'r') {
         this.previewRotation = (this.previewRotation + (e.shiftKey ? -90 : 90) + 360) % 360;
-        if (this.lastCursor) devicePreview(this, this.lastCursor);
+        if (this.lastCursor) (tool === 'builder' ? builderPreview : devicePreview)(this, this.lastCursor);
         return true;
       }
       if ((tool === 'door' || tool === 'window') && k === 'f') {

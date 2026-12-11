@@ -1,5 +1,16 @@
 # Ændringer
 
+## 0.33.0 – byg stikkontakt/afbryder sammen
+
+- **Ny knap "Stik/afbryder"** i værktøjslinjen (tast **B**): klik på væggen, hvor komponenten skal sidde, så åbner et vindue, hvor du bygger den – i stedet for at skulle finde den rigtige kombination i paletten.
+  - **Komponenter fag for fag:** vælg fx en 1 modul afbryder og en 1½ modul stikkontakt i samme fag (2½ modul), eller læg flere fag ved siden af eller under hinanden. Afbrydere, korrespondance, kryds, krone, trykknap, lysdæmper, stikkontakter (med/uden jord, med USB), data- og antennestik samt blindafdækning. Afbrydere kan vælges som 1 eller 1½ modul. ↑/↓ flytter en indsats – også over i nabofaget.
+  - **Montage:** indmuringsdåse, forfradåse, hulmursdåse eller panelunderlag – med eller uden teknikramme – og serien (LK FUGA, Opus 66, ELKO Plus, Exxact eller generisk).
+  - **Delene findes automatisk:** indsatser, tangenter, blindafdækning til ledig plads, ramme, dåse/underlag og teknikramme. Forsiden vises med det samme, og listen viser hver del med EL-nr., når det findes i Mine varer (dine standardsæt og sæt i samme serie, eller varer koblet til delen i materialelisten).
+  - **Mangler en del et EL-nr.,** kan du skrive det direkte i vinduet. Det gemmes i Mine varer og bruges automatisk næste gang – i alle projekter.
+  - **Ét symbol:** komponenten bliver ét symbol på tegningen, hvor hver ekstra afbryder eller stikkontakt har egne klemmer (som "Saml til ét symbol"). To eller tre stikkontakter med jord bliver en dobbelt/tredobbelt stikkontakt.
+  - **Husker den sidste:** næste gang starter vinduet med samme kombination, så Enter sætter den ind igen. **Shift+klik** sætter den ind uden vinduet, og de seneste kombinationer kan vælges øverst i vinduet.
+- **Forfradåse og teknikramme** kan nu også vælges under Egenskaber → Komponenter på alle stikkontakter og afbrydere.
+
 ## 0.32.0 – SPD, elmåler og omskifter i tavlen med rigtige klemmer
 
 - **Nye tavlekomponenter** under Tavle → Gruppeskema → "Overspænding, målere og omskiftere" (og i tavledesignets palet):

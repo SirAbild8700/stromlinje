@@ -30,6 +30,7 @@ import { RightPanel } from './panels/RightPanel';
 import { SearchPalette } from './panels/SearchPalette';
 import { WhatsNewDialog } from './panels/WhatsNewDialog';
 import { PlanRoomDialog } from './panels/PlanRoomDialog';
+import { BuilderDialog } from './panels/BuilderDialog';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolPalette } from './panels/SymbolPalette';
 import { Toolbar } from './panels/Toolbar';
@@ -242,6 +243,7 @@ export function App() {
       </div>
       {section === 'tegning' && <StatusBar />}
       <PlanRoomDialog />
+      <BuilderDialog />
       <DialogHost />
       <HelpDialog />
       <SearchPalette />

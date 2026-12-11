@@ -20,10 +20,12 @@ export const ROLE_LABEL: Record<AssemblyRole, string> = {
   ramme: 'Ramme',
   underlag: 'Underlag/dåse',
   blind: 'Blindafdækning',
+  teknik: 'Teknikramme',
 };
 
 export const MOUNT_LABEL: Record<MountKind, string> = {
   indmuring: 'Indmuringsdåse',
+  forfra: 'Forfradåse',
   hulmur: 'Hulmursdåse',
   panel: 'Panelunderlag',
   påvæg: 'Påvægsunderlag',

@@ -4,6 +4,7 @@ import { useProject } from '../store/projectStore';
 import { setRightHidden, useEditor } from '../store/editorStore';
 import { isDialogOpen } from '../ui/dialogs';
 import { isPlanDialogOpen } from '../plan/actions';
+import { isBuilderOpen } from '../canvas/tools/builder';
 import {
   copySelection,
   cutSelection,
@@ -31,7 +32,7 @@ function isTyping(e: KeyboardEvent): boolean {
 export function installKeyboard(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
     const ed = useEditor.getState();
-    if (isDialogOpen() || isPlanDialogOpen() || ed.showPrint || ed.showSearch) return;
+    if (isDialogOpen() || isPlanDialogOpen() || isBuilderOpen() || ed.showPrint || ed.showSearch) return;
     if (ed.showHelp) {
       if (e.key === 'Escape' || e.key === 'F1') ed.set({ showHelp: false });
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

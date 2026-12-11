@@ -30,7 +30,8 @@ export type HelpPlace =
   | 'tilbud'
   | 'maaleskema'
   | 'dokumentation'
-  | 'kabelvalg';
+  | 'kabelvalg'
+  | 'bygger';
 
 /** Stedets navn i søgningen. */
 export const PLACE_LABEL: Record<HelpPlace, string> = {
@@ -57,6 +58,7 @@ export const PLACE_LABEL: Record<HelpPlace, string> = {
   maaleskema: 'Måleskema',
   dokumentation: 'Dokumentation',
   kabelvalg: 'Kabelvalg',
+  bygger: 'Byg stik/afbryder',
 };
 
 const IZ = 'Strømværdien Iz er det, kablet må belastes med uden at blive for varmt.';
@@ -356,6 +358,16 @@ export const FIELD_HELP: Record<string, string> = {
   'dokumentation:Kontakt ved fejl': 'Hvem beboerne skal kontakte ved fejl. Tomt = navn og telefon fra Mine oplysninger.',
   'oplysninger:Betingelser': 'Standardbetingelser nederst i nye tilbud, én pr. linje. Kan rettes i hvert tilbud.',
   'oplysninger:Indledning': 'Tekst øverst i nye tilbud. Kan rettes i hvert tilbud.',
+
+  // --- Byg stikkontakt/afbryder (v0.33) ---------------------------------------------
+  'bygger:Fag':
+    'Et fag er én dåse i rammen. Indsatserne i et fag sidder under hinanden (fx 1 modul afbryder over 1½ modul stikkontakt = 2½ modul). Med flere fag bliver de lige store, og ledig plads lukkes med blindafdækning. ↑/↓ flytter en indsats – også over i nabofaget.',
+  'bygger:Montage':
+    'Hvad komponenten sidder i: indmuringsdåse (ny væg/mur), forfradåse (monteres forfra i en eksisterende væg), hulmursdåse (gips/hulmur) eller panelunderlag (uden på væggen/panelet). Dåsens navn følger fagenes antal og størrelse.',
+  'bygger:Teknikramme':
+    'Teknikrammen sidder mellem dåsen og indsatserne. Sæt hak, hvis din serie og dåse skal bruge den – så kommer der én pr. fag med i materialelisten.',
+  'værktøj:Stik/afbryder (byg sammen)':
+    'Klik på væggen, hvor komponenten skal sidde, og byg den: komponenter fag for fag, montage og serie. Programmet finder delene (indsatser, tangenter, ramme, dåse, teknikramme) – fra Mine varer, når de findes der. Den sidste kombination huskes: Enter sætter den ind igen, og Shift+klik springer dialogen over.',
 
   // --- Værktøjslinjen -----------------------------------------------------------
   'værktøj:Indvendige mål': 'Tegn rummets inderside; væggene lægges udenom, når figuren lukkes. Så passer målene med det, du måler op indvendigt.',
