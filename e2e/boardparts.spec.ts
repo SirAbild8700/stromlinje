@@ -118,3 +118,45 @@ test('klemmeplan fra databladet på en vare bruges af omskifteren i tavlen', asy
   await page.click('[data-section=materialer]');
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Omskifter 1-0-2 2P 40A'))).toBe(true);
 });
+
+test('færdige varer: SPD fra "Ny vare" og omskifter direkte fra tavlekomponenten', async ({ page, errors: _ }) => {
+  await loadBoardProject(page);
+  await page.click('[data-area=indkoeb]');
+  await page.click('[data-section=katalog]');
+  await page.click('[data-testid=catalog-new]');
+  await page.click('[data-testid=new-item-faerdig]');
+  await expect(page.getByTestId('ready-schneider-iprd40r-3pn')).toContainText('iPRD 40r');
+  await page.click('[data-testid=ready-add-schneider-iprd40r-3pn]');
+  await expect(page.getByTestId('catalog-editor')).toContainText('iPRD 40r');
+  await expect(page.locator('[data-testid^=term-def-]')).toHaveCount(8);
+  const spd = await state(page, (s) => s.useCatalog.getState().catalog.items.find((x: any) => x.readyId === 'schneider-iprd40r-3pn'));
+  expect(spd.elNumber).toBe('3368162001');
+  // Anden gang findes den allerede
+  await page.click('[data-testid=catalog-new]');
+  await page.click('[data-testid=new-item-faerdig]');
+  await expect(page.getByTestId('ready-open-schneider-iprd40r-3pn')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Tavlekomponenterne
+  await page.click('[data-area=tavle]');
+  await page.click('[data-section=tavle]');
+  await page.click('[data-testid=part-add-spd]');
+  await page.selectOption('[data-testid=part-catalog]', spd.id);
+  await page.click('[data-testid=part-add-omskifter]');
+  const sel = page.locator('[data-testid=part-catalog]').last();
+  await sel.selectOption('ready:abb-ot63f4c');
+  const ot = await state(page, (s) => s.useCatalog.getState().catalog.items.find((x: any) => x.readyId === 'abb-ot63f4c'));
+  expect(ot.board.width).toBe(8);
+  const part = await state(page, (s) => s.useProject.getState().project.boardParts.find((p: any) => p.kind === 'omskifter'));
+  expect(part.catalogId).toBe(ot.id);
+  expect(part.poles).toBe(4);
+  expect(part.ratingA).toBe(63);
+  // Tavledesign: komponenterne har varernes bredde og klemmeplan
+  await page.click('[data-section=tavledesign]');
+  if (await page.getByTestId('board-create').count()) await page.click('[data-testid=board-create]');
+  const items = await state(page, (s) => {
+    const p = s.useProject.getState().project;
+    return p.boards[0].items.filter((i: any) => i.partId).map((i: any) => ({ w: i.width, n: i.terminals?.length }));
+  });
+  expect(items).toEqual(expect.arrayContaining([{ w: 4, n: 8 }, { w: 8, n: 16 }]));
+});

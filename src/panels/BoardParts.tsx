@@ -9,6 +9,8 @@ import { applyCatalogToPart, catalogChoicesFor, newPart, placePart, removePart, 
 import { defaultTerminals, terminalText } from '../board/terminals';
 import { allItems } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
+import { findReady, readyItems } from '../catalog/ready';
+import { addReadyItem } from '../catalog/actions';
 import type { BoardPart, BoardPartKind, BoardTerminalDef, Project } from '../model/types';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
@@ -97,7 +99,13 @@ export function BoardPartEditor({ part, showPlan = true }: { part: BoardPart; sh
   const catalog = useCatalog((s) => s.catalog);
   const choices = useMemo(() => catalogChoicesFor(allItems(catalog, project), PART_ITEM_KIND[part.kind]), [catalog, project, part.kind]);
   const ci = choices.find((x) => x.id === part.catalogId);
+  // Færdige varer, der ikke er lagt i Mine varer endnu (v0.35).
+  const ready = useMemo(() => readyItems(PART_ITEM_KIND[part.kind]).filter((r) => !findReady(catalog.items, r)), [catalog, part.kind]);
   const up = (fn: (p: Draft<BoardPart>) => void) => updatePart(part.id, fn);
+  const pick = (v: string) => {
+    const it = v.startsWith('ready:') ? addReadyItem(v.slice(6)) : choices.find((c) => c.id === v);
+    up((x) => applyCatalogToPart(x as BoardPart, it));
+  };
   const plan = ci?.board?.terminals?.length ? ci.board.terminals : defaultTerminals({ kind: PART_ITEM_KIND[part.kind], poles: partPoles(part), aux: partAux(part) });
   return (
     <div className="part-editor" data-testid={`part-editor-${part.id}`}>
@@ -108,7 +116,7 @@ export function BoardPartEditor({ part, showPlan = true }: { part: BoardPart; sh
         <Field label="Vare fra kataloget" helpKey="tavle:Vare fra kataloget">
           <select
             value={part.catalogId ?? ''}
-            onChange={(e) => up((x) => applyCatalogToPart(x as BoardPart, choices.find((c) => c.id === e.target.value)))}
+            onChange={(e) => pick(e.target.value)}
             data-testid="part-catalog"
           >
             <option value="">(ingen – typisk klemmeplan)</option>
@@ -118,6 +126,15 @@ export function BoardPartEditor({ part, showPlan = true }: { part: BoardPart; sh
                 {c.elNumber ? ` (${c.elNumber})` : ''}
               </option>
             ))}
+            {ready.length > 0 && (
+              <optgroup label="Færdige varer (lægges i Mine varer)">
+                {ready.map((r) => (
+                  <option key={r.id} value={`ready:${r.id}`}>
+                    {r.item.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </Field>
       </div>

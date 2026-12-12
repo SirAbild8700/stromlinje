@@ -8,6 +8,8 @@ import { applyCatalogToPart, boardItemCatalog, newPart, placePart } from '../boa
 import { defAt, fitsTerminal, sideDefs, terminalText } from '../board/terminals';
 import { allItems } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
+import { findReady, READY_ITEMS } from '../catalog/ready';
+import { addReadyItem } from '../catalog/actions';
 import { addPart, BoardPartEditor } from '../panels/BoardParts';
 import { useEditor } from '../store/editorStore';
 import { boardHeat, boardSpace } from '../board/heat';
@@ -109,6 +111,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
   const orphans = useMemo(() => orphanItems(board, project), [board, project]);
   const catalog = useCatalog((s) => s.catalog);
   const boardCatalog = useMemo(() => allItems(catalog, project).filter((x) => x.board?.kind && !x.protection), [catalog, project]);
+  const readyLeft = useMemo(() => READY_ITEMS.filter((r) => !findReady(catalog.items, r)), [catalog]);
 
   // Hop hertil fra regeltjekket ("Vis i tavlen")
   const focus = useEditor((s) => s.boardFocus);
@@ -458,16 +461,31 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
               </button>
             ))}
           </div>
-          {boardCatalog.length > 0 && (
-            <select value="" onChange={(e) => { const ci = boardCatalog.find((x) => x.id === e.target.value); if (ci) addCatalogItem(ci); }} data-testid="bd-add-catalog">
-              <option value="">Fra Mine varer …</option>
-              {boardCatalog.map((ci) => (
-                <option key={ci.id} value={ci.id}>
-                  {ci.name} ({KIND_LABEL[ci.board!.kind].toLowerCase()})
-                </option>
-              ))}
-            </select>
-          )}
+          <select
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              const ci = v.startsWith('ready:') ? addReadyItem(v.slice(6)) : boardCatalog.find((x) => x.id === v);
+              if (ci?.board) addCatalogItem(ci);
+            }}
+            data-testid="bd-add-catalog"
+          >
+            <option value="">Fra Mine varer …</option>
+            {boardCatalog.map((ci) => (
+              <option key={ci.id} value={ci.id}>
+                {ci.name} ({KIND_LABEL[ci.board!.kind].toLowerCase()})
+              </option>
+            ))}
+            {readyLeft.length > 0 && (
+              <optgroup label="Færdige varer (lægges i Mine varer)">
+                {readyLeft.map((r) => (
+                  <option key={r.id} value={`ready:${r.id}`}>
+                    {r.item.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
         </div>
         <div className="bd-section">
           <h4>Ledere</h4>

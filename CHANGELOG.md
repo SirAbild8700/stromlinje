@@ -1,5 +1,14 @@
 # Ændringer
 
+## 0.35.0 – færdige varer fra databladene (SPD og omskifter)
+
+- **Færdige varer:** programmet kender nu de tavlekomponenter, du har sendt datablade på – med mål, data og klemmeplan, så du ikke selv skal taste dem:
+  - **Overspændingsbeskyttelse Schneider Acti9 iPRD 40r 3P+N** (type 2, EL-nr. 3368162001): 4 moduler, N–L1–L2–L3 foroven, jord og meldekontakt (11-12-14) forneden. Bemærkningen på varen har de vigtigste data (In, Imax, Uc, Up og forsikring).
+  - **Omskifter 1-0-2 ABB OT63/OT80, 3- og 4-polet** (F3C/F4C): 6 eller 8 moduler. Forsyning I foroven til venstre, forsyning II foroven til højre og udgangen forneden under begge halvdele.
+- **Sådan bruges de:** Indkøb → Varer → "+ Ny vare" → **"Færdige varer"** lægger varen i Mine varer med ét klik. Du kan også vælge en færdig vare direkte i rullelisten "Vare fra kataloget" ved en tavlekomponent eller i tavledesignets "Fra Mine varer …" – så lægges den samtidig i Mine varer. Bagefter er det en almindelig vare, du kan rette (fx pris eller EL-nr.).
+- **Tjek på din komponent:** ved hver færdig vare står det, programmet har antaget. For omskifteren: mærkestrømmen er taget fra typebetegnelsen (målskitsen har ingen strømdata), udgangene under I og II skal forbindes med broer (programmet regner dem som forbundet), og på den 4-polede er nullen lagt på den ekstra pol yderst i hver side. En 3-polet omskifter afbryder ikke nullen – på en 3-faset forsyning giver regeltjekket derfor en fejl, så vælg den 4-polede der.
+- Klemmeplanens tjek accepterer nu samme navn to gange forneden, når udgangene er broet sammen.
+
 ## 0.34.0 – automatiske priser fra byggemarkeder
 
 - **Priser hentes selv:** programmet kan nu hente priserne på dine varer i Mine varer fra byggemarkedernes offentlige hjemmesider – Bauhaus, Silvan, STARK, Harald Nyborg og Lavprisel.dk – så priserne holder sig opdaterede.

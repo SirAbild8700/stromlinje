@@ -331,7 +331,7 @@ export const FIELD_HELP: Record<string, string> = {
   'kabelvalg:Regnes over': 'Antal år, besparelsen lægges sammen over i "Over … år". Står i tabellen "Kabelvalg" og gælder alle projekter.',
   'kabelvalg:Andre udgifter': 'Udgifter ud over kablet, når et trukket kabel skal skiftes ud – fx fuger, maling eller leje af værktøj (inkl. moms).',
   // Gruppefortegnelse (v0.29)
-  'tavle:Vare fra kataloget': 'Varen fra Mine varer (kategorierne under Tavle). Så bruges dens navn, EL-nr., pris og klemmeplan. Uden vare bruges en typisk klemmeplan for komponenten.',
+  'tavle:Vare fra kataloget': 'Varen fra Mine varer (kategorierne under Tavle). Så bruges dens navn, EL-nr., pris og klemmeplan. Uden vare bruges en typisk klemmeplan for komponenten. Nederst i listen står programmets færdige varer (fra datablade) – vælger du en af dem, lægges den også i Mine varer.',
   'tavle:Måler grupperne': 'De grupper, måleren skal måle. Én gruppe: måleren sættes efter gruppens automatsikring. Flere: foran deres sikringer. Regeltjekket tjekker, at netop disse grupper går gennem måleren.',
   'tavle:Omskifteren skifter': 'Hele tavlen: omskifteren sidder lige efter hovedafbryderen. Kun valgte grupper: kun de grupper, der skal kunne køre på den anden forsyning (fx fryser, varmepumpe og internet).',
   'SPD-type': 'Type 1 tåler lynstrøm og bruges fx ved luftledning eller lynafleder. Type 2 er den almindelige i en boligtavle, og type 1+2 er begge dele. Typen giver de mindste tværsnit i regeltjekket.',

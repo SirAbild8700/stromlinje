@@ -112,6 +112,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Under Indkøb → Varer → "Forhandlere …" findes kortet "Automatiske priser fra byggemarkeder". Tilføj Bauhaus, Silvan, STARK, Harald Nyborg og Lavprisel.dk med én knap, og slå "Hent automatisk ved start" til. Programmet besøger butikkernes offentlige hjemmesider og finder varerne fra Mine varer: på EAN-nummeret (sikkert) eller på navnet (så får du et forslag, du skal godkende). Priserne gemmes ekskl. moms med dagens dato – en vare med EL-nr. i prisbogen, ellers på varen. Hver vare kontrolleres igen, når der er gået 14 dage (kan ændres). Sæt og metervarer springes over. Efter hentningen viser oversigten nye og ændrede priser, forslag og varer, der ikke blev fundet – her kan du sætte varelinket ind, så hentes prisen fra den side fremover. Brug "Test" ved hver butik for at se, om søgeadressen virker. Det virker kun i programmet på Windows, og grossisterne hentes ikke automatisk.',
   },
   {
+    id: 'faerdige-varer',
+    title: 'Færdige varer fra datablade',
+    keywords: 'færdig vare datablad spd overspænding iprd schneider omskifter 1-0-2 ot63 ot80 abb klemmeplan',
+    text:
+      'Programmet kender nogle tavlekomponenter fra datablade med mål, data og klemmeplan: overspændingsbeskyttelsen Schneider Acti9 iPRD 40r 3P+N og omskifterne ABB OT63/OT80 (3- og 4-polet). Læg dem i Mine varer under Indkøb → Varer → "+ Ny vare" → "Færdige varer", eller vælg dem direkte i "Vare fra kataloget" ved en tavlekomponent. Ved hver vare står, hvad programmet har antaget – tjek det på din komponent og ret varen, hvis noget er anderledes. Send gerne flere datablade, så kan der laves flere færdige varer.',
+  },
+  {
     id: 'tavledesign',
     title: 'Tavledesign',
     keywords: 'tavle din skinne ledninger varme effekttab kabelkanal',

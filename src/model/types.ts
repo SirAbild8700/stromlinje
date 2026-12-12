@@ -240,6 +240,8 @@ export interface CatalogItem {
   smartProductId?: string;
   /** Tavle: komponenten på DIN-skinnen og klemmeplanen fra databladet (v0.32). */
   board?: CatalogBoardSpec;
+  /** Lavet ud fra en af programmets færdige varer (v0.35, id i `catalog/ready.ts`). */
+  readyId?: string;
   updatedAt?: string;
 }
 

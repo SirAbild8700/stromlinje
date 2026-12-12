@@ -8,6 +8,7 @@ import { draftSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { itemFromDevice, linkDevice, resolveItem, unlinkDevice, type Catalog } from './catalog';
 import { useCatalog } from './store';
+import { findReady, readyById, readyItem } from './ready';
 import { LINE_DATA_FIELDS, overrideData, seriesName, writeLineData, type LineData } from './unify';
 
 const now = () => new Date().toISOString();
@@ -117,6 +118,17 @@ export function resetDevicesToItem(ids: string[]) {
 /** Åbn varen på katalogsiden. */
 export function openCatalogItem(id: string) {
   useEditor.getState().set({ section: 'katalog', catalogItemId: id });
+}
+
+/** Læg en af programmets færdige varer i Mine varer (v0.35). Findes den allerede, gives den eksisterende. */
+export function addReadyItem(readyId: string): CatalogItem | undefined {
+  const r = readyById(readyId);
+  if (!r) return undefined;
+  const cat = useCatalog.getState();
+  const have = findReady(cat.catalog.items, r);
+  if (have) return have;
+  const id = cat.add(readyItem(r));
+  return useCatalog.getState().catalog.items.find((x) => x.id === id);
 }
 
 /** Vælg en vare under "Mine varer" og sæt den ind på tegningen. */

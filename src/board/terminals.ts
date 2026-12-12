@@ -168,12 +168,15 @@ export function planProblems(defs: BoardTerminalDef[]): string[] {
   if (!defs.length) return out;
   if (defs.some((d) => !d.label.trim())) out.push('Nogle klemmer mangler et nummer/navn.');
   for (const side of ['top', 'bottom'] as const) {
-    const seen = new Set<string>();
+    const seen = new Map<string, BoardTerminalDef>();
     for (const d of defs.filter((x) => x.side === side)) {
-      // Samme navn må gå igen for forsyning I og II på en omskifter.
+      // Samme navn må gå igen for forsyning I og II på en omskifter …
       const k = `${d.label.trim()}|${d.role === 'kilde2' ? 2 : 1}`;
-      if (d.label.trim() && seen.has(k) && d.role !== 'skinne') out.push(`Klemme ${d.label} står to gange ${side === 'top' ? 'foroven' : 'forneden'}.`);
-      seen.add(k);
+      const prev = seen.get(k);
+      // … og for fælles udgange, der er broet sammen (samme forbindelse, fx under I og II).
+      const bridged = prev && d.role === 'fælles' && prev.role === 'fælles' && !!d.link && d.link === prev.link;
+      if (d.label.trim() && prev && !bridged && d.role !== 'skinne') out.push(`Klemme ${d.label} står to gange ${side === 'top' ? 'foroven' : 'forneden'}.`);
+      seen.set(k, d);
     }
   }
   return [...new Set(out)];

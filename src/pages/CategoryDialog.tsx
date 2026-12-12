@@ -18,6 +18,8 @@ import {
 } from '../catalog/categories';
 import { deleteCategory, itemFromDevices, saveCategory, uncataloguedDevices } from '../catalog/categoryActions';
 import { useCatalog } from '../catalog/store';
+import { findReady, READY_ITEMS } from '../catalog/ready';
+import { addReadyItem } from '../catalog/actions';
 import type { CatalogKind } from '../model/types';
 import { formatEl, kr, searchItems, supplierShort, visibleSuppliers, type PriceItem } from '../prices/pricebook';
 import { usePrices } from '../prices/store';
@@ -266,7 +268,7 @@ export function CategoryDialog({ cat, parentId, onClose }: { cat: CatalogCategor
   );
 }
 
-type NewSource = 'tom' | 'symbol' | 'pris';
+type NewSource = 'tom' | 'symbol' | 'pris' | 'faerdig';
 
 /** "Ny vare": tom med kategoriens skabelon, fra symboler i projektet eller fra prisbogen. */
 export function NewItemDialog({ categoryId, onClose }: { categoryId: string; onClose: (id?: string) => void }) {
@@ -321,6 +323,7 @@ export function NewItemDialog({ categoryId, onClose }: { categoryId: string; onC
             ['tom', 'Tom vare'],
             ['symbol', `Fra symbol på tegningen${groups.length ? ` (${groups.length})` : ''}`],
             ['pris', 'Fra prisbogen'],
+            ['faerdig', 'Færdige varer'],
           ] as [NewSource, string][]
         ).map(([k, l]) => (
           <button key={k} className={src === k ? 'on' : ''} onClick={() => (setSrc(k), k !== 'tom' && !categoryId && setCat(''), k === 'tom' && !cat && setCat('k-andet'))} data-testid={`new-item-${k}`}>
@@ -370,6 +373,52 @@ export function NewItemDialog({ categoryId, onClose }: { categoryId: string; onC
               </table>
             </div>
           )}
+          <div className="modal-buttons">
+            <button onClick={() => onClose()}>Luk</button>
+          </div>
+        </>
+      )}
+      {src === 'faerdig' && (
+        <>
+          <p className="modal-hint">
+            Tavlekomponenter, programmet kender fra databladene – med mål, data og klemmeplan. Varen lægges i Mine varer, hvor du kan rette den (fx pris og EL-nr.).
+          </p>
+          <div className="find-results">
+            <table className="grid-table compact ready-table">
+              <tbody>
+                {READY_ITEMS.map((r) => {
+                  const have = findReady(catalog.items, r);
+                  return (
+                    <tr key={r.id} data-testid={`ready-${r.id}`}>
+                      <td>
+                        <b>{r.item.name}</b>
+                        <div className="muted small">{r.summary}</div>
+                        <div className="muted small">Fra: {r.source}</div>
+                        {r.check.length > 0 && (
+                          <ul className="ready-check small">
+                            {r.check.map((c, i) => (
+                              <li key={i}>{c}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                      <td className="nowrap" style={{ verticalAlign: 'top' }}>
+                        {have ? (
+                          <button className="small" onClick={() => onClose(have.id)} data-testid={`ready-open-${r.id}`}>
+                            I Mine varer – vis
+                          </button>
+                        ) : (
+                          <button className="small primary" onClick={() => onClose(addReadyItem(r.id)?.id)} data-testid={`ready-add-${r.id}`}>
+                            Læg i Mine varer
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <div className="modal-buttons">
             <button onClick={() => onClose()}>Luk</button>
           </div>
