@@ -365,3 +365,54 @@
   flex-direction: column;
   gap: 3px;
 }
+
+/* Fejlskærm (v0.35.1) */
+.error-panel {
+  margin: 24px auto;
+  max-width: 560px;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  overflow: auto;
+  align-self: flex-start;
+  height: fit-content;
+  max-height: calc(100% - 48px);
+}
+.error-panel h3 {
+  margin: 0 0 8px;
+  color: var(--danger);
+}
+.error-panel p {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+.error-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.error-detail {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  background: var(--panel-2);
+  padding: 8px;
+  border-radius: var(--radius);
+}
+.error-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(20, 24, 30, 0.35);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 60px;
+}
+.error-overlay .error-panel {
+  margin: 0 16px;
+}

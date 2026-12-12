@@ -112,6 +112,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Under Indkøb → Varer → "Forhandlere …" findes kortet "Automatiske priser fra byggemarkeder". Tilføj Bauhaus, Silvan, STARK, Harald Nyborg og Lavprisel.dk med én knap, og slå "Hent automatisk ved start" til. Programmet besøger butikkernes offentlige hjemmesider og finder varerne fra Mine varer: på EAN-nummeret (sikkert) eller på navnet (så får du et forslag, du skal godkende). Priserne gemmes ekskl. moms med dagens dato – en vare med EL-nr. i prisbogen, ellers på varen. Hver vare kontrolleres igen, når der er gået 14 dage (kan ændres). Sæt og metervarer springes over. Efter hentningen viser oversigten nye og ændrede priser, forslag og varer, der ikke blev fundet – her kan du sætte varelinket ind, så hentes prisen fra den side fremover. Brug "Test" ved hver butik for at se, om søgeadressen virker. Det virker kun i programmet på Windows, og grossisterne hentes ikke automatisk.',
   },
   {
+    id: 'fejl',
+    title: 'Hvis programmet fejler',
+    keywords: 'fejl nedbrud crash crasher hvidt vindue fejllog fejlrapport gendan fortryd',
+    text:
+      'Går noget galt, vises en besked i den del af vinduet, der fejlede. Tryk "Fortryd sidste ændring" – så er du tilbage, som det var lige før fejlen – eller "Prøv igen". "Gem projektet" gemmer med det samme. Fejlen skrives i Fejllog.txt i mappen Mine data (Hjælp → "Vis fejlloggen") med tidspunkt, side, værktøj og de seneste handlinger, men ingen tekster fra projektet. Send gerne filen og skriv, hvad du lige havde gjort. Stopper vinduet helt, starter det igen af sig selv, og du får tilbudt at gendanne det, du ikke havde gemt.',
+  },
+  {
     id: 'faerdige-varer',
     title: 'Færdige varer fra datablade',
     keywords: 'færdig vare datablad spd overspænding iprd schneider omskifter 1-0-2 ot63 ot80 abb klemmeplan',

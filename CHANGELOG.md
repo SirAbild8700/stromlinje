@@ -1,5 +1,14 @@
 # Ændringer
 
+## 0.35.1 – rettelse: nedbrud ved sletning
+
+- **Sletning af symboler og dele er gjort mere robust.** Når et symbol slettes, ryddes alle henvisninger til det væk: afbrydere "styrer" ikke længere en slettet lampe, Shelly-moduler mister lasten/indgangen, og en 24 V-forsyning glemmer en slettet tavle. Det samme gælder, når en indsats med egne klemmer fjernes under Komponenter (× ved delen).
+- **Halvt tegnet kabel:** trykkede man Delete, mens man var ved at tegne et kabel fra et symbol, blev symbolet slettet, men kablet blev gjort færdigt med en ende i det slettede symbol. Nu stoppes kablet. Projekter med sådanne løse kabelender bliver repareret, når de åbnes.
+- **Forbindelsesvinduet regner kun, når det er åbent.** Før blev hele strømsimuleringen regnet efter hver ændring – også en sletning – selv når vinduet var lukket. Gik den galt, kunne hele programmet stoppe. Det er rettet, og programmet er samtidig lidt hurtigere.
+- **Fejlskærm i stedet for et tomt vindue:** går noget galt, vises nu en besked med **"Fortryd sidste ændring"**, **"Prøv igen"** og **"Gem projektet"** i den del af vinduet, der fejlede – resten af programmet virker videre. Før kunne vinduet blive helt hvidt og ikke lukkes.
+- **Fejllog:** fejl skrives i filen **Fejllog.txt** i mappen Mine data (Dokumenter\Strømlinje) med tidspunkt, side, værktøj og de seneste handlinger – ingen tekster fra dine projekter. Hjælp → "Vis fejlloggen" viser filen. Sker der en fejl igen, så send gerne filen (eller tryk "Kopiér fejlbeskeden") og skriv, hvad du lige havde gjort.
+- **Stopper vinduet helt** (fx ved for lidt hukommelse), skrives det i fejlloggen, og vinduet starter igen af sig selv. Du får så tilbudt at gendanne det, du ikke havde gemt. Gendannelseskopien gemmes nu hvert 15. sekund (før 30).
+
 ## 0.35.0 – færdige varer fra databladene (SPD og omskifter)
 
 - **Færdige varer:** programmet kender nu de tavlekomponenter, du har sendt datablade på – med mål, data og klemmeplan, så du ikke selv skal taste dem:

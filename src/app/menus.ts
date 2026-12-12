@@ -123,6 +123,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: 'Søg …', shortcut: 'Ctrl+K', action: () => ed.set({ showSearch: true }) },
       { label: 'Tastaturgenveje og hjælp', shortcut: 'F1', action: () => ed.set({ showHelp: true }) },
       { label: 'Hvad er nyt', action: openWhatsNew },
+      // Fejllog (v0.35.1): Fejllog.txt i Mine data – kun i Windows-programmet.
+      ...(window.stromlinje ? [{ label: 'Vis fejlloggen', action: () => void window.stromlinje?.openErrorLog() }] : []),
     ],
   };
 }

@@ -1,6 +1,7 @@
 /** Regeltjek: komponenter og ledere (flyttet fra rules.ts i v0.27). */
 import { hasAssembly } from '../../assembly/catalog';
 import { assemblyIssues } from '../../assembly/check';
+import { unitDevice } from '../../assembly/units';
 import { isPowerCable } from '../../wiring/terminals';
 import { getSymbol } from '../../symbols/library';
 import type { Finding, FindingItem } from '../rules';
@@ -43,7 +44,13 @@ export function componentsRules(ctx: RuleCtx) {
       for (const x of sim.issues)
         f.push({
           level: x.level,
-          items: [...(x.deviceIds ?? []).map((id) => dev(s, s.devices.find((d) => d.id === id)!)).filter((i) => i.ref.id), ...(x.cableIds ?? []).map((id) => ({ sheetId: s.id, ref: { kind: 'cable' as const, id } }))],
+          items: [
+            ...(x.deviceIds ?? []).flatMap((id) => {
+              const d = s.devices.find((y) => y.id === unitDevice(id));
+              return d ? [dev(s, d)] : [];
+            }),
+            ...(x.cableIds ?? []).map((id) => ({ sheetId: s.id, ref: { kind: 'cable' as const, id } })),
+          ],
           message: x.message,
         });
     }

@@ -60,6 +60,10 @@ export interface StromlinjeBridge {
   priceText(url: string): Promise<{ status: number; text: string; error?: string }>;
   /** Luk de skjulte vinduer (alle eller én butiks). */
   priceDone(slot?: string): Promise<void>;
+  /** Fejllog (v0.35.1): tilføj en fejl til Fejllog.txt i Mine data. */
+  logError(text: string): Promise<void>;
+  /** Vis Fejllog.txt i Stifinder. */
+  openErrorLog(): Promise<void>;
 }
 
 declare global {

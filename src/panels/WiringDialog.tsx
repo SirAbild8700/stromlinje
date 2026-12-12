@@ -46,10 +46,15 @@ function editCores(sheetId: string, cableId: string, plan: WiringPlan, fn: (core
 /** Vindue: ledernes forbindelser i en dåse/et udtag/en afbryder (som at kigge ind i dåsen). */
 export function WiringDialog() {
   const deviceId = useEditor((s) => s.wiringDeviceId);
+  // Simuleringen regnes kun, mens vinduet er åbent (før v0.35.1 blev den regnet ved hver ændring).
+  return deviceId ? <WiringDialogBody deviceId={deviceId} /> : null;
+}
+
+function WiringDialogBody({ deviceId }: { deviceId: string }) {
   const simOn = useEditor((s) => s.sim.on);
   const project = useProject((s) => s.project);
   const { sheet, plan, sim } = useSimulation(undefined, true);
-  if (!deviceId || !sheet || !plan) return null;
+  if (!sheet || !plan) return null;
   const d = sheet.devices.find((x) => x.id === deviceId);
   if (!d) return null;
   const close = () => useEditor.getState().set({ wiringDeviceId: null });

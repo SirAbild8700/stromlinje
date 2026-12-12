@@ -6,6 +6,8 @@ import { assemblyIssues, comboMembers } from '../assembly/check';
 import { extraUnits, faceFromFn, FN_LABEL, FN_SHORT, FNS, isSwitchFn, newUid } from '../assembly/units';
 import { combineToOne, mergeCombo, splitUnit } from '../assembly/merge';
 import { deviceHeight } from '../model/heights';
+import { pruneSheetRefs, removeAssemblyPart } from '../model/ops';
+import { noteAction } from '../app/errorLog';
 import { AutoHelp } from '../help/HelpTip';
 import { frontLayout, type FrontLayout } from '../assembly/front';
 import type { AssemblyPart, AssemblyRole, Device, DeviceAssembly, InsertFace, InsertFn, MountKind, SeriesId, Sheet } from '../model/types';
@@ -25,7 +27,10 @@ function upSheet(fn: (s: Draft<Sheet>) => void) {
 function upAssembly(deviceId: string, fn: (a: Draft<DeviceAssembly>) => void) {
   upSheet((s) => {
     const d = s.devices.find((x) => x.id === deviceId);
-    if (d?.assembly) fn(d.assembly);
+    if (!d?.assembly) return;
+    fn(d.assembly);
+    // En indsats med egne klemmer kan være fjernet eller have mistet sin funktion (v0.35.1).
+    pruneSheetRefs(s);
   });
 }
 
@@ -324,7 +329,10 @@ export function AssemblySection({ items, sheet }: { items: Device[]; sheet: Shee
                 </div>
               </td>
               <td className="asm-row-btns">
-                <button className="small" title="Fjern delen" onClick={() => up((x) => void x.parts.splice(i, 1))}>
+                <button className="small" title="Fjern delen" onClick={() => {
+                    noteAction(`Fjern delen: ${p.role} ${p.fn ?? ''} fra ${d.symbolId}`);
+                    upSheet((s) => removeAssemblyPart(s, d.id, i));
+                  }}>
                   ×
                 </button>
                 {(p.role === 'indsats' || p.role === 'blind') && i > 0 && (

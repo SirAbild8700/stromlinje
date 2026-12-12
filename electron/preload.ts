@@ -36,4 +36,6 @@ contextBridge.exposeInMainWorld('stromlinje', {
   pricePage: (url: string, slot: string) => ipcRenderer.invoke('prices:page', url, slot),
   priceText: (url: string) => ipcRenderer.invoke('prices:text', url),
   priceDone: (slot?: string) => ipcRenderer.invoke('prices:done', slot),
+  logError: (text: string) => ipcRenderer.invoke('log:error', text),
+  openErrorLog: () => ipcRenderer.invoke('log:open'),
 });

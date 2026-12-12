@@ -8,7 +8,9 @@ import {
   deleteItems,
   moveItems,
   pasteItems,
+  pruneProjectRefs,
   pruneSelection,
+  pruneSheetRefs,
   rotateItems,
   selectionBounds,
   type Clipboard,
@@ -32,6 +34,7 @@ import { unifyItems } from '../catalog/migrate';
 import { materialsFor } from '../calc/derived';
 import { inGroup } from '../assembly/units';
 import { countOldCombos } from '../assembly/convert';
+import { noteAction, refsText } from './errorLog';
 
 const ed = () => useEditor.getState();
 const ps = () => useProject.getState();
@@ -108,6 +111,12 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
   let notes: MigrationNote[] = opened?.notes ?? [];
   // Ikke læst fra en fil, men med fælles rammer (fx gendannelse fra en ældre udgave): lav om her
   if (!opened && countOldCombos(project)) ps().syncExternal((d) => void (notes = migrateProject(d as Project, 1)), true);
+  // Løse henvisninger til slettede symboler (fx et kabel, der blev gjort færdigt fra et slettet symbol før v0.35.1)
+  // ryddes op uden fortryd; filen ændres først, når projektet gemmes.
+  ps().syncExternal((d) => {
+    for (const s of d.sheets) pruneSheetRefs(s);
+    pruneProjectRefs(d);
+  }, false);
   const old = !!opened && opened.from < PROJECT_FORMAT_VERSION;
   if (old) useProject.setState({ oldFormat: { from: opened!.from, savedWith: opened!.savedWith }, ...(notes.length ? { dirty: true } : {}) });
   if (notes.length) showMigrationNotes(notes, old && !!path && !!window.stromlinje);
@@ -288,26 +297,52 @@ let clipboard: Clipboard | null = null;
 let pasteCount = 0;
 
 export function undo() {
+  noteAction('Fortryd');
   getController()?.reset();
   ps().undo();
   ed().setSelection(pruneSelection(activeSheet(), ed().selection));
+  forgetDeleted();
 }
 
 export function redo() {
+  noteAction('Gentag');
   getController()?.reset();
   ps().redo();
   ed().setSelection(pruneSelection(activeSheet(), ed().selection));
+  forgetDeleted();
 }
 
 export function deleteSelection() {
   const sel = ed().selection;
   if (sel.length === 0) return;
+  noteAction(`Slet: ${refsText(sel)}`);
   const plan = activeSheet()?.plan;
   const planWalls = plan ? sel.filter((r) => r.kind === 'wall' && plan.wallIds.includes(r.id)).length : 0;
-  mutateActiveSheet((s) => deleteItems(s, sel));
+  // Et træk i gang eller et halvt tegnet kabel fra et symbol, der nu slettes, stoppes (v0.35.1).
+  const ctl = getController();
+  if (ctl && (ctl.drag.mode !== 'none' || (ctl.fromDeviceId && sel.some((r) => r.kind === 'device' && r.id === ctl.fromDeviceId)))) ctl.reset();
+  const id = ed().activeSheetId;
+  ps().mutate((d) => {
+    const s = draftSheet(d, id);
+    if (!s) return;
+    deleteItems(s, sel);
+    pruneProjectRefs(d);
+  });
   ed().clearSelection();
+  forgetDeleted();
   if (planWalls > 0 && planWalls === sel.length)
     ed().set({ statusMessage: 'Vægge fra rumplanen styres af rummenes mål. Ret eller slet rummet i fanen Rumplan.' });
+}
+
+/** Vinduer og valg, der peger på et symbol, som ikke findes mere, lukkes (v0.35.1). */
+function forgetDeleted() {
+  const sheet = activeSheet();
+  const e = ed();
+  const has = (id: string | null | undefined) => !!id && !!sheet?.devices.some((d) => d.id === id);
+  const patch: Partial<ReturnType<typeof ed>> = {};
+  if (e.wiringDeviceId && !has(e.wiringDeviceId)) patch.wiringDeviceId = null;
+  if (e.smartPick && !has(e.smartPick.hostId)) patch.smartPick = null;
+  if (Object.keys(patch).length) e.set(patch);
 }
 
 export function copySelection(): boolean {

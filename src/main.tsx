@@ -3,13 +3,23 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import { initWhatsNew, useWhatsNew } from './help/whatsNew';
+import { ErrorBoundary } from './app/ErrorBoundary';
+import { installErrorLog } from './app/errorLog';
+import { DialogHost } from './ui/dialogs';
 
 // Før noget andet skriver i localStorage: var programmet brugt før, og er det opdateret siden sidst?
 initWhatsNew();
 
+// Fejllog (v0.35.1): fejl skrives i Fejllog.txt i Mine data.
+installErrorLog();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary area="programmet">
+      <App />
+    </ErrorBoundary>
+    {/* Uden for fejlskærmen, så "Gem ændringer?" ved lukning altid kan vises. */}
+    <DialogHost />
   </StrictMode>,
 );
 

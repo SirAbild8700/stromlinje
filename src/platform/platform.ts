@@ -7,6 +7,7 @@ import type { FileResult } from './bridge';
 export const isElectron = typeof window !== 'undefined' && !!window.stromlinje;
 
 const RECOVERY_KEY = 'stromlinje.recovery';
+const ERROR_LOG_KEY = 'stromlinje.fejllog';
 
 function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -115,6 +116,18 @@ export const platform = {
       localStorage.removeItem(RECOVERY_KEY);
     } catch {
       /* ignorer */
+    }
+  },
+
+  /** Fejllog (v0.35.1): Fejllog.txt i Mine data; i browseren de seneste 20 i localStorage. */
+  async logError(text: string) {
+    if (window.stromlinje) return window.stromlinje.logError(text);
+    try {
+      const list = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) ?? '[]') as string[];
+      list.push(text);
+      localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list.slice(-20)));
+    } catch {
+      /* fuld eller blokeret – ignorer */
     }
   },
 

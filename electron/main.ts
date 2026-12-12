@@ -114,6 +114,25 @@ function createWindow() {
     });
   }
 
+  // Stopper vinduets proces (nedbrud, for lidt hukommelse …), skrives det i fejlloggen, og vinduet startes igen.
+  // Ellers står vinduet tomt og kan ikke lukkes, fordi lukningen venter på svar fra det (v0.35.1).
+  mainWindow.webContents.on('render-process-gone', (_e, details) => {
+    void appendErrorLog(`${logHead('Vinduet stoppede')}\nÅrsag: ${details.reason} (kode ${details.exitCode})`);
+    if (details.reason === 'clean-exit' || allowClose || !mainWindow || mainWindow.isDestroyed()) return;
+    void dialog
+      .showMessageBox(mainWindow, {
+        type: 'error',
+        title: 'Strømlinje',
+        message: 'Programmet stødte på en fejl og starter igen.',
+        detail: 'Du får tilbudt at gendanne det, du ikke havde gemt. Fejlen er skrevet i Fejllog.txt i mappen Mine data.',
+        buttons: ['OK'],
+      })
+      .then(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+      });
+  });
+  mainWindow.on('unresponsive', () => void appendErrorLog(`${logHead('Vinduet svarer ikke')}\nProgrammet har ikke svaret i nogle sekunder.`));
+
   mainWindow.on('close', (e) => {
     if (allowClose) return;
     e.preventDefault();
@@ -317,6 +336,42 @@ ipcMain.handle('recovery:read', async () => {
 });
 ipcMain.handle('recovery:clear', async () => {
   await fs.rm(recoveryPath(), { force: true });
+});
+
+// --- Fejllog (v0.35.1) ----------------------------------------------------------------------------
+// Fejl i programmet skrives i Fejllog.txt i Mine data, så ejeren kan sende den. Intet sendes nogen steder hen.
+const errorLogPath = () => path.join(dataDir || app.getPath('userData'), 'Fejllog.txt');
+const LOG_MAX = 512 * 1024;
+let logQueue: Promise<void> = Promise.resolve();
+
+function appendErrorLog(text: string): Promise<void> {
+  logQueue = logQueue.then(async () => {
+    const file = errorLogPath();
+    try {
+      const st = await fs.stat(file).catch(() => null);
+      if (!st) await fs.writeFile(file, '\uFEFF', 'utf8'); // BOM, så Notesblok viser æøå
+      else if (st.size > LOG_MAX) {
+        const old = (await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, '');
+        await fs.writeFile(file, '\uFEFF' + old.slice(-LOG_MAX / 2), 'utf8');
+      }
+      await fs.appendFile(file, text.replace(/\r?\n/g, '\r\n') + '\r\n\r\n', 'utf8');
+    } catch {
+      /* loggen må aldrig selv give fejl */
+    }
+  });
+  return logQueue;
+}
+const logHead = (what: string) => `=== ${new Date().toLocaleString('da-DK')} · Strømlinje ${app.getVersion()} · ${what} ===`;
+
+ipcMain.handle('log:error', (_e, text: string) => appendErrorLog(String(text).slice(0, 20000)));
+ipcMain.handle('log:open', async () => {
+  const f = errorLogPath();
+  if (fsSync.existsSync(f)) shell.showItemInFolder(f);
+  else await shell.openPath(path.dirname(f));
+});
+process.on('uncaughtException', (e) => {
+  void appendErrorLog(`${logHead('Fejl i hovedprogrammet')}\n${e.stack ?? e.message}`);
+  dialog.showErrorBox('Fejl i Strømlinje', `${e.message}\n\nFejlen er skrevet i Fejllog.txt i mappen Mine data.`);
 });
 
 // --- Mine data (v0.22) ------------------------------------------------------------------------------

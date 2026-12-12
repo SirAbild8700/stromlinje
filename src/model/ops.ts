@@ -5,7 +5,7 @@ import { newId } from './ids';
 import { clampOpeningOffset } from './walls';
 import { applyPlan, removePlanRoom } from '../plan/generate';
 import { repairCombos } from '../assembly/check';
-import type { Cable, Device, Dimension, FurnitureRun, ItemRef, Opening, Point, Room, Sheet, TextNote, Wall } from './types';
+import type { Cable, Device, Dimension, FurnitureRun, ItemRef, Opening, Point, Project, Room, Sheet, TextNote, Wall } from './types';
 
 type S = Sheet | Draft<Sheet>;
 
@@ -143,20 +143,11 @@ export function deleteItems(sheet: Draft<Sheet>, refs: ItemRef[]) {
   sheet.dimensions = sheet.dimensions.filter((d) => !dims.has(d.id));
   const furn = idsOf(refs, 'furniture');
   if (sheet.furniture && furn.size) sheet.furniture = sheet.furniture.filter((f) => !furn.has(f.id));
-  for (const c of sheet.cables) {
-    if (c.fromDeviceId && devices.has(c.fromDeviceId)) c.fromDeviceId = undefined;
-    if (c.toDeviceId && devices.has(c.toDeviceId)) c.toDeviceId = undefined;
-  }
-  for (const d of sheet.devices) if (d.controllerId && devices.has(d.controllerId)) d.controllerId = undefined;
-  // Fjern smarthome-forbindelser til slettede symboler.
-  for (const d of sheet.devices)
-    for (const m of d.smart ?? []) {
-      for (const ch of m.channels) ch.loadDeviceIds = ch.loadDeviceIds.filter((id) => !devices.has(id));
-      for (const inp of m.inputs) if (inp.switchDeviceId && devices.has(unitDevice(inp.switchDeviceId))) inp.switchDeviceId = undefined;
-    }
   if (planChanged) applyPlan(sheet as Sheet);
   // Fælles rammer: en slettet komponent må ikke efterlade rammen uden ejer.
   if (devices.size) repairCombos(sheet as Sheet);
+  // Kabelender, styring, "styrer"-lister og smarthome-forbindelser til det slettede.
+  if (devices.size) pruneSheetRefs(sheet);
 }
 
 /** Referencepunkt for et element (bruges til snap ved flytning). */
@@ -455,4 +446,64 @@ export function sheetContentBounds(sheet: Sheet, symbolSize: number, includeUnde
     r = unionRect(r, boundsOfPoints(corners));
   }
   return r;
+}
+
+/** "Fjern delen" i Komponenter: fjerner del nr. `index` fra symbolets dele og rydder op i henvisninger til en indsats med egne klemmer. */
+export function removeAssemblyPart(sheet: Draft<Sheet>, deviceId: string, index: number) {
+  const d = sheet.devices.find((x) => x.id === deviceId);
+  if (!d?.assembly?.parts[index]) return;
+  d.assembly.parts.splice(index, 1);
+  pruneSheetRefs(sheet);
+}
+
+/** Findes symbolet – eller indsatsen '<symbol>/<uid>' – på arket? */
+function unitExists(byId: Map<string, Device>, id: string): boolean {
+  const d = byId.get(unitDevice(id));
+  if (!d) return false;
+  const uid = unitUid(id);
+  return !uid || !!d.assembly?.parts.some((p) => p.uid === uid);
+}
+
+/**
+ * Fjern henvisninger til symboler/indsatser, der ikke findes mere (v0.35.1): kabelender, styring,
+ * hvilke lamper en afbryder styrer, Shelly-laster og -indgange. Skriver kun, hvor noget ændres.
+ */
+export function pruneSheetRefs(sheet: Draft<Sheet>) {
+  const byId = new Map<string, Device>(sheet.devices.map((d) => [d.id, d as Device]));
+  const ok = (id: string) => unitExists(byId, id);
+  const keep = (ids: string[] | undefined) => (ids && ids.some((id) => !ok(id)) ? ids.filter(ok) : ids);
+  for (const c of sheet.cables) {
+    if (c.fromDeviceId && !byId.has(c.fromDeviceId)) c.fromDeviceId = undefined;
+    if (c.toDeviceId && !byId.has(c.toDeviceId)) c.toDeviceId = undefined;
+  }
+  for (const d of sheet.devices) {
+    if (d.controllerId && !byId.has(d.controllerId)) d.controllerId = undefined;
+    const c1 = keep(d.controls);
+    if (c1 !== d.controls) d.controls = c1;
+    const c2 = keep(d.controls2);
+    if (c2 !== d.controls2) d.controls2 = c2;
+    if (d.unitControls) {
+      for (const [uid, v] of Object.entries(d.unitControls)) {
+        if (!d.assembly?.parts.some((p) => p.uid === uid)) {
+          delete d.unitControls[uid];
+          continue;
+        }
+        const a = keep(v.controls);
+        if (a !== v.controls) v.controls = a;
+        const b = keep(v.controls2);
+        if (b !== v.controls2) v.controls2 = b;
+      }
+      if (!Object.keys(d.unitControls).length) delete d.unitControls;
+    }
+    for (const m of d.smart ?? []) {
+      for (const ch of m.channels) if (ch.loadDeviceIds.some((id) => !byId.has(id))) ch.loadDeviceIds = ch.loadDeviceIds.filter((id) => byId.has(id));
+      for (const inp of m.inputs) if (inp.switchDeviceId && !ok(inp.switchDeviceId)) inp.switchDeviceId = undefined;
+    }
+  }
+}
+
+/** Henvisninger uden for arket: en 24 V-forsyning i en tavle, der er slettet. */
+export function pruneProjectRefs(p: Draft<Project>) {
+  const ids = new Set(p.sheets.flatMap((s) => s.devices.map((d) => d.id)));
+  for (const sup of p.dcSupplies ?? []) if (sup.boardDeviceId && !ids.has(sup.boardDeviceId)) sup.boardDeviceId = undefined;
 }

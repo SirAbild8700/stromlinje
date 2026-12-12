@@ -40,12 +40,24 @@ import { platform } from './platform/platform';
 import { PrintDialog, PrintHost } from './print/PrintDialog';
 import { useProject } from './store/projectStore';
 import { useEditor } from './store/editorStore';
-import { DialogHost, choose } from './ui/dialogs';
+import { choose } from './ui/dialogs';
+import { Guard } from './app/ErrorBoundary';
+import { usePlanDialog } from './plan/actions';
+import { useBuilder } from './canvas/tools/builder';
+import { useAutoPrices } from './prices/autoRun';
 import { HelpScope } from './help/HelpTip';
 
 const View3D = lazy(() => import('./view3d/View3D'));
 
-const AUTOSAVE_MS = 30_000;
+const AUTOSAVE_MS = 15_000;
+
+/** Luk alle vinduer (bruges af fejlskærmen, hvis et vindue fejler). */
+function closeWindows() {
+  useEditor.getState().set({ wiringDeviceId: null, showHelp: false, showSearch: false, showPrint: false, showWhatsNew: false });
+  usePlanDialog.getState().close();
+  useBuilder.getState().close();
+  useAutoPrices.setState({ dialog: false });
+}
 let bridgeListenersInstalled = false;
 
 export function App() {
@@ -141,6 +153,7 @@ export function App() {
     <div className="app">
       <MenuBar />
       <SubNav />
+      <Guard area="siden">
       {section === 'tavle' && (
         <div className="main page-wrap">
           <HelpScope place="tavle">
@@ -222,36 +235,50 @@ export function App() {
           <DataPage />
         </div>
       )}
+      </Guard>
       <div className="main" style={section === 'tegning' ? undefined : { display: 'none' }}>
         <aside className="left-panel">
-          <Toolbar />
-          <SymbolPalette />
+          <Guard area="værktøjerne">
+            <Toolbar />
+            <SymbolPalette />
+          </Guard>
         </aside>
         <div className="center">
-          <ToolOptions />
-          <FilterBanner />
+          <Guard area="værktøjslinjen">
+            <ToolOptions />
+            <FilterBanner />
+          </Guard>
           <div className={'views mode-' + viewMode}>
-            <FilterPanel />
-            {viewMode !== '3d' && <DrawingCanvas />}
-            {viewMode !== '2d' && (
-              <Suspense fallback={<div className="view3d loading">Indlæser 3D…</div>}>
-                <View3D />
-              </Suspense>
-            )}
+            <Guard area="tegningen">
+              <FilterPanel />
+              {viewMode !== '3d' && <DrawingCanvas />}
+              {viewMode !== '2d' && (
+                <Suspense fallback={<div className="view3d loading">Indlæser 3D…</div>}>
+                  <View3D />
+                </Suspense>
+              )}
+            </Guard>
           </div>
         </div>
-        <RightPanel />
+        <Guard area="panelet til højre">
+          <RightPanel />
+        </Guard>
       </div>
-      {section === 'tegning' && <StatusBar />}
-      <PlanRoomDialog />
-      <BuilderDialog />
-      <AutoPricesDialog />
-      <DialogHost />
-      <HelpDialog />
-      <SearchPalette />
-      <WhatsNewDialog />
-      <WiringDialog />
-      <PrintDialog />
+      {section === 'tegning' && (
+        <Guard area="statuslinjen">
+          <StatusBar />
+        </Guard>
+      )}
+      <Guard area="vinduet" overlay onClose={closeWindows}>
+        <PlanRoomDialog />
+        <BuilderDialog />
+        <AutoPricesDialog />
+        <HelpDialog />
+        <SearchPalette />
+        <WhatsNewDialog />
+        <WiringDialog />
+        <PrintDialog />
+      </Guard>
       <PrintHost />
     </div>
   );
