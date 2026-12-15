@@ -1,5 +1,11 @@
 # Ændringer
 
+## 0.35.2 – rettelse: fejl ved sletning på et ark med tag
+
+- **Fejlen fra din fejllog er fundet og rettet.** Når man slettede noget på et ark med tag – fx en udendørs lampe – fejlede tegningen bagefter ("Der skete en fejl i tegningen"). Fejlen opstod kun på ark med tag; uden tag var der ingen problemer.
+- **Årsagen:** når noget slettes, regnes taget igen midt i sletningen (så dåser på spær og lamper i udhænget passer). Programmet gemte den beregning til senere, men den pegede ind i en midlertidig kopi af projektet, som ikke længere var gyldig, når sletningen var færdig. Næste gang tegningen skulle vise spærene, gik det galt.
+- **Rettelsen:** beregninger, der laves midt i en ændring, gemmes ikke længere til senere – det gælder taget og også de andre beregninger, programmet husker (grupper, forbindelser, badezoner, rumplanen). Der er nye tests, som sletter alt i et hus med tag, lamper på facaden og spots i udhænget.
+
 ## 0.35.1 – rettelse: nedbrud ved sletning
 
 - **Sletning af symboler og dele er gjort mere robust.** Når et symbol slettes, ryddes alle henvisninger til det væk: afbrydere "styrer" ikke længere en slettet lampe, Shelly-moduler mister lasten/indgangen, og en 24 V-forsyning glemmer en slettet tavle. Det samme gælder, når en indsats med egne klemmer fjernes under Komponenter (× ved delen).

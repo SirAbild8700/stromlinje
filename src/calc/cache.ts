@@ -7,6 +7,7 @@
  * igen. Pr. nøgle huskes kun de seneste få resultater. Funktionerne ændrer intet – de kan kaldes fra sider, regler,
  * tavlen og 3D uden forskel.
  */
+import { cacheable } from '../model/drafting';
 import type { Project, Sheet } from '../model/types';
 import { useSmartProducts } from '../smart/catalog';
 import { planWiring, type WiringPlan } from '../wiring/auto';
@@ -31,6 +32,11 @@ export const cacheStats = { hits: 0, misses: 0 };
 
 /** Gem resultatet af `compute` for `owner` + `key`, så længe `deps` er de samme objekter/værdier. */
 export function memo<V>(owner: object, key: string, deps: readonly unknown[], compute: () => V): V {
+  // Midt i en ændring (immer-kladde) regnes der uden at gemme – se model/drafting.ts.
+  if (!cacheable(owner, ...deps)) {
+    cacheStats.misses++;
+    return compute();
+  }
   let list = store.get(key);
   if (!list) store.set(key, (list = []));
   const i = list.findIndex((e) => e.owner === owner && e.deps.length === deps.length && e.deps.every((d, j) => d === deps[j]));

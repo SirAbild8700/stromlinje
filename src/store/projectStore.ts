@@ -17,6 +17,7 @@ function syncAllFurniture(d: Draft<Project>) {
 }
 import { create } from 'zustand';
 import { newProject } from '../model/defaults';
+import { drafting } from '../model/drafting';
 import type { Project, Sheet } from '../model/types';
 
 const HISTORY_LIMIT = 200;
@@ -49,9 +50,11 @@ interface ProjectState {
 }
 
 function touch(p: Project): Project {
-  return produce(p, (d) => {
-    d.modifiedAt = new Date().toISOString();
-  });
+  return drafting(() =>
+    produce(p, (d) => {
+      d.modifiedAt = new Date().toISOString();
+    }),
+  );
 }
 
 export const useProject = create<ProjectState>((set, get) => ({
@@ -66,13 +69,15 @@ export const useProject = create<ProjectState>((set, get) => ({
 
   mutate: (fn) => {
     const { project, past } = get();
-    const next = produce(project, (d) => {
-      fn(d);
-      syncCatalogDevices(d as Project, project, currentCatalog());
-      syncBoardItems(d as Project, currentCatalog());
-      syncAllRoofs(d);
-      syncAllFurniture(d);
-    });
+    const next = drafting(() =>
+      produce(project, (d) => {
+        fn(d);
+        syncCatalogDevices(d as Project, project, currentCatalog());
+        syncBoardItems(d as Project, currentCatalog());
+        syncAllRoofs(d);
+        syncAllFurniture(d);
+      }),
+    );
     if (next === project) return;
     set({
       project: touch(next),
@@ -84,24 +89,28 @@ export const useProject = create<ProjectState>((set, get) => ({
 
   mutateTransient: (fn) => {
     const { project } = get();
-    const next = produce(project, (d) => {
-      fn(d);
-      syncCatalogDevices(d as Project, project, currentCatalog());
-      syncBoardItems(d as Project, currentCatalog());
-      syncAllRoofs(d);
-      syncAllFurniture(d);
-    });
+    const next = drafting(() =>
+      produce(project, (d) => {
+        fn(d);
+        syncCatalogDevices(d as Project, project, currentCatalog());
+        syncBoardItems(d as Project, currentCatalog());
+        syncAllRoofs(d);
+        syncAllFurniture(d);
+      }),
+    );
     if (next === project) return;
     set({ project: next });
   },
 
   syncExternal: (fn, markDirty = true) => {
     const { project } = get();
-    const next = produce(project, (d) => {
-      fn(d);
-      syncAllRoofs(d);
-      syncAllFurniture(d);
-    });
+    const next = drafting(() =>
+      produce(project, (d) => {
+        fn(d);
+        syncAllRoofs(d);
+        syncAllFurniture(d);
+      }),
+    );
     if (next === project) return;
     set({ project: next, ...(markDirty ? { dirty: true } : {}) });
   },

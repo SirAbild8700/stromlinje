@@ -6,6 +6,7 @@
  * afstanden i et gitter (direkte synlig eller via et hjørne), og kurven afstand = R findes med
  * marching squares. Resultatet er ringe, der skal tolkes med lige-ulige-reglen (even-odd).
  */
+import { cacheable } from '../model/drafting';
 import { pointInPolygon } from '../model/geometry';
 import type { Point } from '../model/types';
 
@@ -143,6 +144,7 @@ export function geodesicRegion(input: GeodesicInput): Rings {
   const hit = cache.get(key);
   if (hit) return hit;
   const res = compute(input);
+  if (!cacheable()) return res; // midt i en ændring: gem ikke (model/drafting.ts)
   if (cache.size > 60) cache.clear();
   cache.set(key, res);
   return res;

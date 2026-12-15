@@ -1,6 +1,7 @@
 /** Rumplan: ændringer fra brugerfladen og hjælpere til tegning/valg. */
 import { create } from 'zustand';
 import type { Draft } from 'immer';
+import { cacheable } from '../model/drafting';
 import { newId } from '../model/ids';
 import type { PlanAlign, PlanLink, PlanRoom, PlanSide, PlanSideWall, Point, RoomPlan, RoomType, Sheet, WallKind } from '../model/types';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
@@ -72,7 +73,7 @@ let cache: { plan: RoomPlan; sol: PlanSolution } | null = null;
 export function solutionFor(plan: RoomPlan): PlanSolution {
   if (cache && cache.plan === plan) return cache.sol;
   const sol = solvePlan(plan);
-  cache = { plan, sol };
+  if (cacheable(plan)) cache = { plan, sol }; // ikke en kladde midt i en ændring (model/drafting.ts)
   return sol;
 }
 

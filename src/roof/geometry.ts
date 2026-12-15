@@ -4,6 +4,7 @@
  * Lokale koordinater: a = langs kippen, c = på tværs. u = vandret afstand ind fra den nærmeste tagfods
  * murflade (yderside); negativ i udhænget. Alle højder er mm over arkets gulv.
  */
+import { cacheable } from '../model/drafting';
 import { exteriorWallTopMm, roofBearingMm } from '../model/heights';
 import type { Point, ProjectSettings, Roof, Sheet } from '../model/types';
 import { wallPolygons } from '../model/walls';
@@ -96,6 +97,8 @@ const geomCache = new WeakMap<Sheet['walls'], Map<string, RoofGeom | null>>();
 export function roofGeom(sheet: Sheet, settings: ProjectSettings): RoofGeom | null {
   const roof = sheet.roof;
   if (!roof) return null;
+  // Midt i en ændring regnes taget uden at gemme det (se model/drafting.ts).
+  if (!cacheable(sheet)) return computeGeom(roof, sheet, settings);
   const key = JSON.stringify([roof, settings.ceilingHeightMm]);
   let m = geomCache.get(sheet.walls);
   if (!m) geomCache.set(sheet.walls, (m = new Map()));

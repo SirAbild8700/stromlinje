@@ -87,3 +87,34 @@ test('sletning rydder op: "styrer", Shelly og et halvt tegnet kabel', async ({ p
   expect(await state(page, (s) => s.useProject.getState().project.sheets[0].devices.map((d: any) => d.id))).toEqual(['t', 'a']);
   await expect(page.getByTestId('error-panel')).toHaveCount(0);
 });
+
+test('sletning på et ark med tag (v0.35.2): tegningen fejler ikke', async ({ page, errors: _ }) => {
+  // Hus 8 × 5 m med saddeltag, lampe på facaden og spot i udhænget
+  await page.evaluate(() => {
+    const strl = (window as any).__strl;
+    const proj = JSON.parse(JSON.stringify(strl.useProject.getState().project));
+    const s = proj.sheets[0];
+    const W = (id: string, a: [number, number], b: [number, number]) => ({ id, a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, thicknessMm: 300, kind: 'ydervæg' });
+    s.walls.push(W('n', [150, 150], [7850, 150]), W('e', [7850, 150], [7850, 4850]), W('s', [7850, 4850], [150, 4850]), W('w', [150, 4850], [150, 150]));
+    s.roof = { kind: 'saddeltag', truss: 'gitterspær', ridge: 'auto', pitchDeg: 25, eaveOverhangMm: 500, gableOverhangMm: 300, trussSpacingMm: 900, topChordMm: 120, bottomChordMm: 120, chordWidthMm: 45, ceilingBuildUpMm: 45, soffit: 'vandret', covering: 'tegl' };
+    proj.groups = [{ id: 'g1', number: '1', name: 'Ude', color: '#1d5fd1', protection: { type: 'MCB', curve: 'B', ratingA: 10, poles: 1 }, rcd: { present: true, ratingMa: 30, type: 'A' }, phase: 'L1' }];
+    const d = (id: string, symbolId: string, x: number, y: number, extra = {}) => ({ id, symbolId, x, y, rotationDeg: 0, mirrored: false, label: '', props: {}, groupId: 'g1', ...extra });
+    s.devices.push(d('t', 'tavle', 500, 2500), d('lu', 'lampe-ude', 3000, -50, { rotationDeg: 180 }), d('su', 'spot', 5000, -300), d('k', 'stik-2j', 2000, 400));
+    strl.loadProjectIntoEditor(proj, null, 'tag.strl');
+  });
+  await viewArea(page, -1000, -1500, 9000, 6000);
+  const roofLines = page.locator('[data-layer=roof] line');
+  await expect(roofLines.first()).toBeAttached();
+  for (const id of ['lu', 'su', 'k']) {
+    await page.evaluate((x) => (window as any).__strl.useEditor.getState().setSelection([{ kind: 'device', id: x }]), id);
+    await page.mouse.move(10, 10);
+    await page.keyboard.press('Delete');
+    await expect(page.getByTestId('error-panel')).toHaveCount(0);
+    await expect(roofLines.first()).toBeAttached();
+  }
+  expect(await state(page, (s) => s.useProject.getState().project.sheets[0].devices.map((x: any) => x.id))).toEqual(['t']);
+  // Fortryd og gentag går også
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+  await expect(page.getByTestId('error-panel')).toHaveCount(0);
+});

@@ -1,9 +1,10 @@
 /**
  * Sletning (v0.35.1): et helt hus, hvor hvert symbol, kabel og hver del af en komponent slettes
  * én ad gangen. Bagefter skal alle beregninger kunne køre uden fejl, og der må ikke være
- * henvisninger tilbage til det slettede.
+ * henvisninger tilbage til det slettede. Fra v0.35.2 med tag, og sletningen går gennem projektets
+ * store som i programmet (tag, inventar, katalog og tavle synkroniseres i samme ændring).
  */
-import { produce } from 'immer';
+import { produce, type Draft } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { buildComponent, DEFAULT_BUILDER } from '../src/assembly/builder';
 import { sheetAssemblyIssues } from '../src/assembly/check';
@@ -14,7 +15,9 @@ import { routeAll } from '../src/board/layout';
 import { buildNet } from '../src/board/net';
 import { newPart } from '../src/board/parts';
 import { choiceModel } from '../src/calc/cableChoice';
+import { baseSimulation, groupCalcs, sheetZones, stageIdx, wiringPlan } from '../src/calc/cache';
 import { calcDcSupply } from '../src/calc/dc';
+import { materialsFor, rulesFor } from '../src/calc/derived';
 import { calcGroup } from '../src/calc/dimension';
 import { buildMaterials } from '../src/calc/materials';
 import { ductPlan } from '../src/calc/routes';
@@ -30,7 +33,9 @@ import { newProject } from '../src/model/defaults';
 import type { Cable, Device, Group, Project } from '../src/model/types';
 import { parsePriceBook } from '../src/prices/pricebook';
 import { budgetFor, calcQuote, newQuote } from '../src/quote/budget';
+import { roofGeom, ROOF_DEFAULTS } from '../src/roof/geometry';
 import { projectForStage, stageIndex } from '../src/stages/stages';
+import { useProject } from '../src/store/projectStore';
 import { evaluateVerification, newVerification, verifyContext, verifyScopes } from '../src/verify/verify';
 import { planWiring } from '../src/wiring/auto';
 import { simulate } from '../src/wiring/simulate';
@@ -93,7 +98,11 @@ export function richHouse(): Project {
     }),
     d('ctl', 'controller', 400, 3000, { dcSupplyId: 'psu1' }),
     d('sen', 'sensor-temp', 2000, 3900, { dcSupplyId: 'psu1', controllerId: 'ctl', props: { port: 'IO4' } as any }),
+    // Under tagets udhæng (v0.35.2): lampe på facaden og spot i beklædningen
+    d('lu', 'lampe-ude', 3000, -100, { groupId: 'g1', rotationDeg: 180 }),
+    d('su', 'spot', 4500, -300, { groupId: 'g1' }),
   );
+  s.roof = { ...ROOF_DEFAULTS };
   s.cables.push(
     c('c1', 't', 'ds', [{ x: 300, y: 2000 }, { x: 2500, y: 1000 }]),
     c('c2', 'ds', 'a', [{ x: 2500, y: 1000 }, { x: 3000, y: 100 }]),
@@ -108,6 +117,8 @@ export function richHouse(): Project {
     c('c11', 'sh', 'b2', [{ x: 5000, y: 1000 }, { x: 5900, y: 1000 }]),
     c('c12', 't', 'ctl', [{ x: 300, y: 2000 }, { x: 400, y: 3000 }], { dcSupplyId: 'psu1', spec: { type: 'LiYY', cores: 3, crossSectionMm2: 0.5, hasEarth: false, conductor: 'Cu', kind: 'svagstrøm' } as any }),
     c('c13', 'ctl', 'sen', [{ x: 400, y: 3000 }, { x: 2000, y: 3900 }], { dcSupplyId: 'psu1', spec: { type: 'LiYY', cores: 3, crossSectionMm2: 0.5, hasEarth: false, conductor: 'Cu', kind: 'svagstrøm' } as any }),
+    c('c14', 'ds', 'lu', [{ x: 2500, y: 1000 }, { x: 3000, y: -100 }]),
+    c('c15', 'lu', 'su', [{ x: 3000, y: -100 }, { x: 4500, y: -300 }]),
   );
   p.dcSupplies = [{ id: 'psu1', name: 'PSU1', outputV: 24, ratedA: 2.5, color: '#888', groupId: 'g3', boardDeviceId: 't', system: 'SELV' }];
   p.boardParts = [newPart('spd', p)];
@@ -156,6 +167,33 @@ function runEverything(p: Project) {
     const sp = projectForStage(p, st.id, idx);
     buildMaterials(sp, null, T, C);
   }
+  // Det gemte (cache): må ikke pege ind i en afsluttet ændring (v0.35.2: taget efter sletning)
+  for (const s of p.sheets) {
+    touchAll(roofGeom(s, p.settings));
+    touchAll(wiringPlan(p, s));
+    touchAll(baseSimulation(p, s));
+    touchAll(sheetZones(p, s, T));
+  }
+  touchAll(groupCalcs(p, T));
+  touchAll(stageIdx(p));
+  touchAll(rulesFor(p, T, C));
+  touchAll(materialsFor(p, null, T, C));
+}
+
+/** Læser alt i værdien. En ugyldig kladde fra immer (tilbagekaldt proxy) giver en fejl her. */
+function touchAll(v: unknown, seen = new Set<unknown>()) {
+  if (v === null || typeof v !== 'object' || seen.has(v)) return;
+  seen.add(v);
+  if (v instanceof Map) for (const [k, x] of v) touchAll(k, seen), touchAll(x, seen);
+  else if (v instanceof Set) for (const x of v) touchAll(x, seen);
+  else for (const k of Object.keys(v)) touchAll((v as Record<string, unknown>)[k], seen);
+}
+
+/** Som i programmet: gennem projektets store, så tag, inventar, katalog og tavle synkroniseres. */
+function viaStore(base: Project, fn: (d: Draft<Project>) => void): Project {
+  useProject.getState().load(base, null, null);
+  useProject.getState().mutate(fn);
+  return useProject.getState().project;
 }
 
 /** Alle device-id'er, som projektet stadig henviser til. */
@@ -198,7 +236,7 @@ describe('sletning (v0.35.1)', () => {
 
   for (const dv of base.sheets[0].devices)
     it(`slet symbolet ${dv.id} (${dv.symbolId})`, () => {
-      const p = produce(base, (dr) => {
+      const p = viaStore(base, (dr) => {
         deleteItems(dr.sheets[0], [{ kind: 'device', id: dv.id }]);
         pruneProjectRefs(dr);
       });
@@ -208,14 +246,14 @@ describe('sletning (v0.35.1)', () => {
 
   for (const cb of base.sheets[0].cables)
     it(`slet kablet ${cb.id}`, () => {
-      const p = produce(base, (dr) => void deleteItems(dr.sheets[0], [{ kind: 'cable', id: cb.id }]));
+      const p = viaStore(base, (dr) => void deleteItems(dr.sheets[0], [{ kind: 'cable', id: cb.id }]));
       expect(() => runEverything(p)).not.toThrow();
     });
 
   it('slet alt på én gang', () => {
     const s = base.sheets[0];
     const refs = [...s.devices.map((x) => ({ kind: 'device' as const, id: x.id })), ...s.cables.map((x) => ({ kind: 'cable' as const, id: x.id }))];
-    const p = produce(base, (dr) => {
+    const p = viaStore(base, (dr) => {
       deleteItems(dr.sheets[0], refs);
       pruneProjectRefs(dr);
     });
@@ -226,7 +264,7 @@ describe('sletning (v0.35.1)', () => {
   for (const dv of base.sheets[0].devices.filter((x) => x.assembly?.parts.length))
     for (let i = 0; i < dv.assembly!.parts.length; i++)
       it(`fjern delen ${i} (${dv.assembly!.parts[i].role}: ${dv.assembly!.parts[i].name}) fra ${dv.id}`, () => {
-        const p = produce(base, (dr) => void removeAssemblyPart(dr.sheets[0], dv.id, i));
+        const p = viaStore(base, (dr) => void removeAssemblyPart(dr.sheets[0], dv.id, i));
         expect(() => runEverything(p)).not.toThrow();
         expect(deviceRefs(p).filter((id) => !exists(p, id))).toEqual([]);
       });
