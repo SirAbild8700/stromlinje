@@ -2,8 +2,8 @@
  * Kabelvalg (v0.30) under Tavle: prøv andre tværsnit på en gruppes kabelstykker og se spændingsfaldet, tabet i kablerne
  * og om det betaler sig. Beregningen ligger i `calc/cableChoice.ts`; "Brug på tegningen" retter kablerne i ét fortryd-trin.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { redo, showOnDrawing, undo } from '../app/commands';
+import { useMemo, useState } from 'react';
+import { showOnDrawing, undo } from '../app/commands';
 import {
   CHOICE_SIZES,
   cablePrice,
@@ -140,23 +140,6 @@ export function CableChoicePage() {
   const result = model ? evaluateChoice(model, sizes, priceOf, opt, T) : null;
   const after = useMemo(() => (g && base && Object.keys(sizes).length ? calcGroup(projectWithSizes(project, sizes), g, T) : base), [project, g, base, sizes, T]);
 
-  // Fortryd/gentag virker også her (tegnesidens genveje gør ikke).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        redo();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   if (!g || !base || !model || !result) {
     return (

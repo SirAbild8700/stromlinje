@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildSearchEntries, SUGGESTED } from '../search/entries';
 import { KIND_LABEL, prepare, search, type SearchEntry } from '../search/match';
 import { useEditor } from '../store/editorStore';
+import { useLayer } from '../ui/layers';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 
 const RECENT_KEY = 'stromlinje.search.recent.v1';
@@ -65,6 +66,7 @@ function Palette() {
   }, [active]);
 
   const close = () => useEditor.getState().set({ showSearch: false });
+  useLayer(true, close);
   const choose = (e: SearchEntry | undefined) => {
     if (!e || e.disabled) return;
     remember(e.id);
@@ -79,6 +81,8 @@ function Palette() {
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
+    } else if (e.key === 'Tab') {
+      e.preventDefault(); // markøren bliver i feltet; listen vælges med piletasterne
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(results.length - 1, a + 1));

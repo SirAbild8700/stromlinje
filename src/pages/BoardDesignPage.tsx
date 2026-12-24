@@ -1,6 +1,5 @@
 import type { Draft } from 'immer';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { redo, undo } from '../app/commands';
 import { addMissing, canPlace, findFree, newBoard, orphanItems, suggestWiring } from '../board/autoplace';
 import { BoardSvg, termKey, type BoardSel } from '../board/BoardSvg';
 import { itemLabel, KIND_LABEL, MANUAL_KINDS, MODULE_MM, PART_ITEM_KIND, PART_SHORT, poleKind, WIRE_COLORS, WIRE_KIND_LABEL } from '../board/catalog';
@@ -19,8 +18,10 @@ import { newId } from '../model/ids';
 import type { BoardDesign, BoardItem, BoardPartKind, BoardTerminal, BoardWireKind, BoardWireStyle, CatalogItem, Point, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
+import { layerHasKey } from '../ui/layers';
 import { StatusBadge } from './common';
 import { AutoHelp } from '../help/HelpTip';
 
@@ -148,18 +149,13 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
     return { x: (e.clientX - r.left - v.x) / v.s, y: (e.clientY - r.top - v.y) / v.s };
   };
 
-  // Tastatur (fortryd/slet/afbryd) – tegnesidens genveje virker ikke her.
+  // Tastatur (slet/afbryd) – tegnesidens genveje virker ikke her. Fortryd/gentag: app/keyboard.ts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        e.shiftKey ? redo() : undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        redo();
-      } else if (e.key === 'Escape') {
+      if (layerHasKey(e)) return;
+      if (e.key === 'Escape') {
         setDraft(null);
         setBusStart(null);
         setTool('vælg');
@@ -366,6 +362,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
   };
 
   const print = () => printDocument(boardDesignDoc(project, board));
+  usePagePrint(print);
 
   return (
     <div className="board-designer" data-testid="board-designer">

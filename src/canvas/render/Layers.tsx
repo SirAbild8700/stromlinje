@@ -45,20 +45,26 @@ export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] })
           return (
             <g key={r.id}>
               <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type]} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1)} />
-              <text x={lp.x} y={lp.y} fontSize={ts * 0.6} textAnchor="middle" dominantBaseline="central" fill="#1d5d99" fontWeight={600} style={FONT}>
-                {r.name}
-              </text>
+              {!ctx.hideText?.rooms && (
+                <text x={lp.x} y={lp.y} fontSize={ts * 0.6} textAnchor="middle" dominantBaseline="central" fill="#1d5d99" fontWeight={600} style={FONT}>
+                  {r.name}
+                </text>
+              )}
             </g>
           );
         return (
           <g key={r.id}>
             <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt} stroke="none" />
-            <text x={lp.x} y={lp.y - ts * 0.15} fontSize={ts} textAnchor="middle" fill={INK} fontWeight={600} style={FONT}>
-              {r.name}
-            </text>
-            <text x={lp.x} y={lp.y + ts * 1.05} fontSize={ts * 0.75} textAnchor="middle" fill="#555" style={FONT}>
-              {formatNumber(area, 1)} m²{r.type !== 'almindeligt' ? ` · ${r.type}` : ''}
-            </text>
+            {!ctx.hideText?.rooms && (
+              <>
+                <text x={lp.x} y={lp.y - ts * 0.15} fontSize={ts} textAnchor="middle" fill={INK} fontWeight={600} style={FONT}>
+                  {r.name}
+                </text>
+                <text x={lp.x} y={lp.y + ts * 1.05} fontSize={ts * 0.75} textAnchor="middle" fill="#555" style={FONT}>
+                  {formatNumber(area, 1)} m²{r.type !== 'almindeligt' ? ` · ${r.type}` : ''}
+                </text>
+              </>
+            )}
           </g>
         );
       })}
@@ -313,7 +319,9 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
     .map((id) => ctx.groups.get(id)?.number)
     .filter((n): n is string => !!n);
   const groupTag = groupNums.length > 1 ? [...new Set(groupNums)].sort((a, b) => a.localeCompare(b, 'da', { numeric: true })).join('+') : group?.number;
-  const tag = [psu?.name ?? groupTag, d.label].filter(Boolean).join(' · ');
+  const number = psu?.name ?? groupTag;
+  const fullTag = [number, d.label].filter(Boolean).join(' · ');
+  const tag = [ctx.hideText?.numbers ? '' : number, ctx.hideText?.names ? '' : d.label].filter(Boolean).join(' · ');
   const ts = size * 0.4;
   const sim = ctx.mode === 'screen' && !color ? ctx.sim : undefined;
   const lit = sim?.lamps.get(d.id);
@@ -328,6 +336,13 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
   const right = many ? Math.max(...glyphs.map((g) => g.dx)) : 0;
   return (
     <g>
+      {/* Skjult navn/nummer vises, når musen holdes over symbolet (cirklen gør hele symbolet følsomt) */}
+      {!color && tag !== fullTag && (
+        <g data-hidden-tag={d.id}>
+          <title>{fullTag}</title>
+          <circle cx={d.x} cy={d.y} r={size * 0.5} fill="transparent" />
+        </g>
+      )}
       {lit && <circle cx={d.x} cy={d.y} r={size * 0.75} fill="#ffd400" fillOpacity={0.45} stroke="#f0b400" strokeWidth={sw(ctx, size * 0.02, 1)} data-lit={d.id} />}
       {glyphs.map((g, i) => {
         const p = at(g.dx);

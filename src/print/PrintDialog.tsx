@@ -5,6 +5,7 @@ import { isElectron, platform } from '../platform/platform';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { alertDialog } from '../ui/dialogs';
+import { Modal } from '../ui/Modal';
 import { NICE_SCALES, pageLayout, type PrintOptions } from './layout';
 import { PrintPage } from './PrintPages';
 import { filterSummary, isFilterActive } from '../filter/filter';
@@ -94,95 +95,93 @@ export function PrintDialog() {
   };
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal wide print-dialog" role="dialog" aria-label="Udskriv">
-        <h3>Udskriv / gem som PDF</h3>
-        <div className="print-grid">
-          <div className="print-options">
-            <div className="field">
-              <span className="field-label">Ark</span>
-              {project.sheets.map((s) => (
-                <label key={s.id} className="check">
-                  <input type="checkbox" checked={o.sheetIds.includes(s.id)} onChange={() => toggleSheet(s.id)} />
-                  <span>{s.name}</span>
-                </label>
-              ))}
-            </div>
-            <div className="row2">
-              <label className="field">
-                <span className="field-label">Papir</span>
-                <select value={o.paper} onChange={(e) => up({ paper: e.target.value as 'A4' | 'A3' })}>
-                  <option value="A4">A4</option>
-                  <option value="A3">A3</option>
-                </select>
+    <Modal label="Udskriv" onClose={close} wide className="print-dialog">
+      <h3>Udskriv / gem som PDF</h3>
+      <div className="print-grid">
+        <div className="print-options">
+          <div className="field">
+            <span className="field-label">Ark</span>
+            {project.sheets.map((s) => (
+              <label key={s.id} className="check">
+                <input type="checkbox" checked={o.sheetIds.includes(s.id)} onChange={() => toggleSheet(s.id)} />
+                <span>{s.name}</span>
               </label>
-              <label className="field">
-                <span className="field-label">Retning</span>
-                <select value={o.landscape ? 'l' : 'p'} onChange={(e) => up({ landscape: e.target.value === 'l' })}>
-                  <option value="l">Liggende</option>
-                  <option value="p">Stående</option>
-                </select>
-              </label>
-            </div>
+            ))}
+          </div>
+          <div className="row2">
             <label className="field">
-              <span className="field-label">Målestok</span>
-              <select value={String(o.scale)} onChange={(e) => up({ scale: e.target.value === 'fit' ? 'fit' : Number(e.target.value) })}>
-                <option value="fit">Tilpas til siden (bliver 1:{pageLayout(project, previewSheet, { ...o, scale: 'fit' }).scale})</option>
-                {NICE_SCALES.filter((s) => s >= 10).map((s) => (
-                  <option key={s} value={s}>
-                    1:{s}
-                  </option>
-                ))}
+              <span className="field-label">Papir</span>
+              <select value={o.paper} onChange={(e) => up({ paper: e.target.value as 'A4' | 'A3' })}>
+                <option value="A4">A4</option>
+                <option value="A3">A3</option>
               </select>
             </label>
-            <label className="check">
-              <input type="checkbox" checked={o.legend} onChange={(e) => up({ legend: e.target.checked })} />
-              <span>Signaturforklaring og grupper</span>
+            <label className="field">
+              <span className="field-label">Retning</span>
+              <select value={o.landscape ? 'l' : 'p'} onChange={(e) => up({ landscape: e.target.value === 'l' })}>
+                <option value="l">Liggende</option>
+                <option value="p">Stående</option>
+              </select>
             </label>
-            <label className="check">
-              <input type="checkbox" checked={o.underlay} onChange={(e) => up({ underlay: e.target.checked })} />
-              <span>Medtag plantegning (underlag)</span>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={o.color} onChange={(e) => up({ color: e.target.checked })} />
-              <span>Farver efter gruppe</span>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={o.cableLabels} onChange={(e) => up({ cableLabels: e.target.checked })} />
-              <span>Kabelbetegnelser</span>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={!!o.wallLengths} onChange={(e) => up({ wallLengths: e.target.checked })} />
-              <span>Væglængder</span>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={o.footer} onChange={(e) => up({ footer: e.target.checked })} />
-              <span>Linje med projekt, ark og målestok</span>
-            </label>
-            {isFilterActive(filter) && (
-              <label className="check" title="Det, der er filtreret fra, nedtones eller skjules som på tegningen">
-                <input
-                  type="checkbox"
-                  checked={filter.inPrint}
-                  onChange={(e) => useEditor.getState().set({ filter: { ...filter, inPrint: e.target.checked } })}
-                  data-testid="print-filter"
-                />
-                <span>Brug filteret: {filterSummary(project, filter)}</span>
-              </label>
-            )}
           </div>
-          <div className="print-preview" style={{ aspectRatio: `${layout.paperW} / ${layout.paperH}` }}>
-            <PrintPage project={project} sheet={previewSheet} options={o} preview />
-          </div>
+          <label className="field">
+            <span className="field-label">Målestok</span>
+            <select value={String(o.scale)} onChange={(e) => up({ scale: e.target.value === 'fit' ? 'fit' : Number(e.target.value) })}>
+              <option value="fit">Tilpas til siden (bliver 1:{pageLayout(project, previewSheet, { ...o, scale: 'fit' }).scale})</option>
+              {NICE_SCALES.filter((s) => s >= 10).map((s) => (
+                <option key={s} value={s}>
+                  1:{s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={o.legend} onChange={(e) => up({ legend: e.target.checked })} />
+            <span>Signaturforklaring og grupper</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={o.underlay} onChange={(e) => up({ underlay: e.target.checked })} />
+            <span>Medtag plantegning (underlag)</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={o.color} onChange={(e) => up({ color: e.target.checked })} />
+            <span>Farver efter gruppe</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={o.cableLabels} onChange={(e) => up({ cableLabels: e.target.checked })} />
+            <span>Kabelbetegnelser</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!o.wallLengths} onChange={(e) => up({ wallLengths: e.target.checked })} />
+            <span>Væglængder</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={o.footer} onChange={(e) => up({ footer: e.target.checked })} />
+            <span>Linje med projekt, ark og målestok</span>
+          </label>
+          {isFilterActive(filter) && (
+            <label className="check" title="Det, der er filtreret fra, nedtones eller skjules som på tegningen">
+              <input
+                type="checkbox"
+                checked={filter.inPrint}
+                onChange={(e) => useEditor.getState().set({ filter: { ...filter, inPrint: e.target.checked } })}
+                data-testid="print-filter"
+              />
+              <span>Brug filteret: {filterSummary(project, filter)}</span>
+            </label>
+          )}
         </div>
-        <div className="modal-buttons">
-          <button onClick={close}>Annuller</button>
-          <button className="primary" disabled={o.sheetIds.length === 0} onClick={start}>
-            {isElectron ? 'Gem som PDF…' : 'Udskriv…'}
-          </button>
+        <div className="print-preview" style={{ aspectRatio: `${layout.paperW} / ${layout.paperH}` }}>
+          <PrintPage project={project} sheet={previewSheet} options={o} preview />
         </div>
       </div>
-    </div>
+      <div className="modal-buttons">
+        <button onClick={close}>Annuller</button>
+        <button className="primary" disabled={o.sheetIds.length === 0} onClick={start}>
+          {isElectron ? 'Gem som PDF…' : 'Udskriv…'}
+        </button>
+      </div>
+    </Modal>
   );
 }
 

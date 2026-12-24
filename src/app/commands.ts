@@ -1,3 +1,4 @@
+import { changedText, historyWorksOn } from './history';
 import { getController, zoomToFit } from '../canvas/DrawingCanvas';
 import { newProject, newSheet } from '../model/defaults';
 import { newId } from '../model/ids';
@@ -296,20 +297,32 @@ export async function removeUnderlayCmd() {
 let clipboard: Clipboard | null = null;
 let pasteCount = 0;
 
+/** Besked om, hvad der blev fortrudt – det kan være ændret på en anden side end den, man ser på. */
+function sayHistory(what: string, before: Project) {
+  const t = changedText(before, ps().project);
+  ed().set({ statusMessage: t ? `${what}: ${t}` : what });
+}
+
 export function undo() {
+  if (!ps().past.length || !historyWorksOn(ed().section)) return;
   noteAction('Fortryd');
+  const before = ps().project;
   getController()?.reset();
   ps().undo();
   ed().setSelection(pruneSelection(activeSheet(), ed().selection));
   forgetDeleted();
+  sayHistory('Fortrudt', before);
 }
 
 export function redo() {
+  if (!ps().future.length || !historyWorksOn(ed().section)) return;
   noteAction('Gentag');
+  const before = ps().project;
   getController()?.reset();
   ps().redo();
   ed().setSelection(pruneSelection(activeSheet(), ed().selection));
   forgetDeleted();
+  sayHistory('Gentaget', before);
 }
 
 export function deleteSelection() {

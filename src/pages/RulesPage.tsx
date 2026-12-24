@@ -12,6 +12,7 @@ import { useSmartProducts } from '../smart/catalog';
 import type { BuildingSettings, ChecklistStatus, Project } from '../model/types';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useProject } from '../store/projectStore';
 import { setRightHidden, useEditor } from '../store/editorStore';
 import { promptText } from '../ui/dialogs';
@@ -81,6 +82,7 @@ export function RulesPage() {
   const done = checklist.filter((i) => project.checklist?.[i.id]?.status).length;
 
   const print = () => printDocument(rulesDoc(project, runs));
+  usePagePrint(print);
 
   return (
     <div className="page">

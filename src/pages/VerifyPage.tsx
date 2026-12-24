@@ -8,6 +8,7 @@ import { currentTables, useCurrentTables } from '../calc/tables';
 import type { GroupMeasure, OkFail, Project, RcdMeasure, Verification, VerifyAnswer } from '../model/types';
 import { Field, NumberInput, TextInput } from '../panels/fields';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useSender } from '../quote/sender';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
@@ -84,6 +85,7 @@ export function VerifyPage() {
   const scopeName = scopes.find((s) => s.id === scopeId)?.name ?? 'Hele projektet';
 
   const print = (blank: boolean) => printDocument(verifyDoc(project, scopeId, blank, T, ctx));
+  usePagePrint(() => print(!v));
 
   return (
     <div className="page verify-page" data-testid="verify-page">

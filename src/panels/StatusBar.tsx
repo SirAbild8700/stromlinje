@@ -3,6 +3,7 @@ import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SheetTabs } from './SheetTabs';
 import { FilterButton } from './FilterPanel';
+import { TextButton } from './TextButton';
 import { WhatsNewNotice } from './WhatsNewDialog';
 
 export function StatusBar() {
@@ -22,7 +23,7 @@ export function StatusBar() {
   return (
     <footer className="statusbar">
       <SheetTabs />
-      <div className="status-msg" title={msg ?? ''}>
+      <div className="status-msg" title={msg ?? ''} aria-live="polite">
         {msg}
       </div>
       <WhatsNewNotice />
@@ -44,6 +45,7 @@ export function StatusBar() {
         >
           {simOn ? 'Strøm på ⚡' : 'Strøm'}
         </button>
+        <TextButton />
         <FilterButton />
         {hasRoof && (
           <button

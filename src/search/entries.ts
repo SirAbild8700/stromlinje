@@ -17,7 +17,8 @@ import { ROOM_TYPE_LABEL } from '../model/catalog';
 import type { ItemRef } from '../model/types';
 import { HOUSE_LABEL, HOUSE_MODES, TOOLS } from '../panels/Toolbar';
 import { HOUSE_TOOLS } from '../store/editorStore';
-import { setRightHidden, useEditor, type RightPanelTab, type View3DOptions } from '../store/editorStore';
+import { TEXT_KINDS } from '../store/drawText';
+import { setDrawText, setRightHidden, useEditor, type RightPanelTab, type View3DOptions } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SYMBOLS, getSymbol } from '../symbols/library';
 import type { SearchEntry } from './match';
@@ -52,7 +53,7 @@ function menuEntries(): SearchEntry[] {
   for (const [menu, items] of Object.entries(buildMenus())) {
     items.forEach((it, i) => {
       if (it === 'sep') return;
-      const onDrawing = menu === 'Rediger' || menu === 'Vis';
+      const onDrawing = (menu === 'Rediger' && it.label !== 'Fortryd' && it.label !== 'Gentag') || menu === 'Vis';
       const run = () => {
         if (onDrawing) toDrawing();
         it.action();
@@ -195,6 +196,19 @@ function viewEntries(): SearchEntry[] {
         ed().set({ sim: { ...ed().sim, on: !ed().sim.on } });
       },
     },
+    // Hver slags tekst for sig ("Egne tekster" findes i forvejen som lag)
+    ...TEXT_KINDS.filter((k) => k.id !== 'notes').map((k): SearchEntry => ({
+      id: `vis:tekst-${k.id}`,
+      kind: 'visning',
+      label: `Vis/skjul ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`,
+      detail: `Tekst på tegningen${on(e.text[k.id])}`,
+      keywords: 'tekst navn betegnelse label fylder skjul',
+      help: k.hint,
+      run: () => {
+        toDrawing();
+        setDrawText({ [k.id]: !ed().text[k.id] });
+      },
+    })),
     {
       id: 'vis:filter',
       kind: 'visning',

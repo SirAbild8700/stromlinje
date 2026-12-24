@@ -253,28 +253,76 @@ button.link {
   text-align: right;
   padding: 2px 5px;
 }
+/* Brede sider (materialelisten, v0.36) – samme bredde som Varer */
+.page.wide-page {
+  max-width: 1900px;
+}
+/* Faste kolonner; betegnelsen får resten. min-width giver vandret rul i stedet for afskåret indhold */
 .materials-table {
   table-layout: fixed;
+  min-width: 1180px;
 }
-.materials-table th:nth-child(1) {
-  width: 140px;
+.materials-table th.c-el {
+  width: 124px;
 }
-.materials-table th:nth-child(3) {
-  width: 80px;
+.materials-table th.c-qty {
+  width: 112px;
 }
-.materials-table th:nth-child(4) {
-  width: 70px;
+.materials-table th.c-see {
+  width: clamp(130px, calc(48px + var(--sup-count, 3) * 52px), 260px);
 }
-.materials-table th:nth-child(5) {
-  width: 240px;
+.materials-table th.c-sup {
+  width: 172px;
 }
-.materials-table th:nth-child(6) {
-  width: 70px;
+.materials-table th.c-price {
+  width: 128px;
 }
-.materials-table td:nth-child(5) {
+.materials-table th.c-sum {
+  width: 96px;
+}
+.materials-table th.c-basis {
+  width: clamp(190px, 13vw, 260px);
+}
+.materials-table th.c-act {
+  width: 122px;
+}
+.materials-table td select {
+  max-width: 100%;
+}
+.materials-table .qty-edit {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  gap: 4px;
+}
+.materials-table .qty-edit input {
+  width: 100%;
+}
+.materials-table td.c-basis,
+.basis-inline {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.basis-inline {
+  display: none;
+  font-size: 11.5px;
+  padding: 2px 0 0 2px;
+}
+.basis-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1400px) {
+  .materials-table {
+    min-width: 1130px;
+  }
+  .materials-table .c-basis {
+    display: none;
+  }
+  .basis-inline {
+    display: block;
+  }
 }
 
 /* Udskrift af dokumenter */

@@ -448,7 +448,7 @@ export class ToolController {
     // Filter med "skjult": det skjulte kan ikke vælges
     const m = sheet && this.ed.filter.mode === 'hide' ? filterMatch(this.proj, sheet, this.ed.filter) : null;
     const hidden = m ? (kind: 'device' | 'cable', id: string) => !(kind === 'device' ? m.devices : m.cables).has(id) : undefined;
-    return { tolerance: this.tol, symbolSize: this.proj.settings.symbolSizeMm, layers: this.ed.layers, hidden };
+    return { tolerance: this.tol, symbolSize: this.proj.settings.symbolSizeMm, layers: this.ed.text.notes ? this.ed.layers : { ...this.ed.layers, texts: false }, hidden };
   }
 
   /** Inventar: rækkens start, mens den trækkes (tools/furniture). */

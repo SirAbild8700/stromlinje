@@ -55,7 +55,6 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   },
 }));
 
-export const isBuilderOpen = () => useBuilder.getState().req !== null;
 
 /** Mine varer og standardsættene til opslag af delene. */
 export function builderContext(): BuilderContext {

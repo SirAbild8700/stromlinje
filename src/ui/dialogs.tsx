@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
+import { Modal } from './Modal';
 
 type DialogReq =
   | {
@@ -54,8 +55,13 @@ export async function alertDialog(title: string, message: string): Promise<void>
   await choose(title, message, [{ id: 'ok', label: 'OK', primary: true }]);
 }
 
-export function isDialogOpen(): boolean {
-  return useDialogs.getState().queue.length > 0;
+/** Nøgle pr. dialog, så to dialoger i træk ikke deler felt og markør. */
+const seqs = new WeakMap<DialogReq, number>();
+let nextSeq = 1;
+function seq(d: DialogReq): number {
+  let n = seqs.get(d);
+  if (!n) seqs.set(d, (n = nextSeq++));
+  return n;
 }
 
 export function DialogHost() {
@@ -67,12 +73,10 @@ export function DialogHost() {
     pop();
   };
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close(null)}>
-      <div className="modal" role="dialog" aria-label={current.title}>
-        <h3>{current.title}</h3>
-        {current.kind === 'prompt' ? <PromptBody req={current} close={close} /> : <ChoiceBody req={current} close={close} />}
-      </div>
-    </div>
+    <Modal key={seq(current)} label={current.title} onClose={() => close(null)}>
+      <h3>{current.title}</h3>
+      {current.kind === 'prompt' ? <PromptBody req={current} close={close} /> : <ChoiceBody req={current} close={close} />}
+    </Modal>
   );
 }
 
@@ -84,8 +88,6 @@ function PromptBody({ req, close }: { req: Extract<DialogReq, { kind: 'prompt' }
     ref.current?.select();
   }, []);
   const onKey = (e: React.KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.key === 'Escape') close(null);
     if (e.key === 'Enter' && (!req.multiline || e.ctrlKey)) {
       e.preventDefault();
       close(value);
@@ -116,7 +118,7 @@ function ChoiceBody({ req, close }: { req: Extract<DialogReq, { kind: 'choice' }
   return (
     <>
       <p className="modal-message">{req.message}</p>
-      <div className="modal-buttons" onKeyDown={(e) => (e.stopPropagation(), e.key === 'Escape' && close(null))}>
+      <div className="modal-buttons">
         {req.buttons.map((b) => (
           <button
             key={b.id}

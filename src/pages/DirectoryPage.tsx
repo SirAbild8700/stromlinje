@@ -8,6 +8,7 @@ import { DirectoryPrint, StripsView } from '../board/DirectoryPrint';
 import { Check, Field, NumberInput, Select, TextInput } from '../panels/fields';
 import type { Project } from '../model/types';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 
@@ -52,13 +53,15 @@ export function DirectoryPage() {
   const { board, auto } = useMemo(() => directoryBoard(project, prefs.boardId), [project, prefs.boardId]);
   const strips = useMemo(() => splitStrips(boardStrips(project, board), modulesPerLine(prefs.paper)), [project, board, prefs.paper]);
   const boards = project.boards ?? [];
+  const printList = () => printDocument(directoryDoc(project, prefs.boardId));
+  usePagePrint(printList);
 
   return (
     <div className="page directory-page" data-testid="directory-page">
       <div className="page-head">
         <h2>Gruppefortegnelse</h2>
         <div className="btn-row">
-          <button onClick={() => printDocument(directoryDoc(project, prefs.boardId))} data-testid="directory-print">
+          <button onClick={printList} data-testid="directory-print">
             Udskriv liste (A4)…
           </button>
           <button className="primary" onClick={() => printDocument(stripsDoc(project, prefs))} data-testid="strips-print">

@@ -62,19 +62,21 @@ export function RunShape({ run: r, preview }: { run: FurnitureRun; preview?: boo
             out.push(<circle key={`k${ds}${dd}`} cx={c.x} cy={c.y} r={rr} fill="none" stroke="#3b3f46" strokeWidth={sw(ctx, 8, 0.8)} />);
           }
         } else if (CONTENT_SHORT[m.content]) {
-          const c = runPoint(r, mid, D * 0.55);
-          out.push(
-            <text key="t" x={c.x} y={c.y} fontSize={ts} textAnchor="middle" dominantBaseline="central" fill="#3b4250" style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>
-              {CONTENT_SHORT[m.content]}
-            </text>,
-          );
+          if (!ctx.hideText?.other) {
+            const c = runPoint(r, mid, D * 0.55);
+            out.push(
+              <text key="t" x={c.x} y={c.y} fontSize={ts} textAnchor="middle" dominantBaseline="central" fill="#3b4250" style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>
+                {CONTENT_SHORT[m.content]}
+              </text>,
+            );
+          }
           out.push(<line key="x1" {...seg(runPoint(r, s0 + 20, D - 20), runPoint(r, s1 - 20, D - 20))} stroke="#8c93a0" strokeWidth={sw(ctx, 5, 0.5)} />);
         } else if (m.content === 'pasliste') {
           out.push(<line key="p" {...seg(runPoint(r, s0, 0), runPoint(r, s1, D))} stroke="#aab0ba" strokeWidth={sw(ctx, 4, 0.5)} />);
         }
         return <g key={i}>{out}</g>;
       })}
-      {r.name && (
+      {r.name && !ctx.hideText?.other && (
         <text
           {...(() => {
             const c = runPoint(r, f.length / 2, D * 0.22);

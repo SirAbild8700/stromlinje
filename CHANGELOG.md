@@ -1,5 +1,21 @@
 # Ændringer
 
+## 0.36.0 – tekst til/fra, Gem og Fortryd øverst, bredere materialeliste
+
+- **Tekst på tegningen til/fra:** ny knap **"Tekst"** i statuslinjen (eller **Shift+T**). Ét tryk skjuler al tekst, så der er plads til at tegne – næste tryk viser præcis den samme tekst igen.
+  - Med **▴** ved siden af vælger du, hvilke tekster der vises: navne på symboler, gruppenumre, rumnavne og areal, skabe/tag/områder i bad, egne tekster, kabelbetegnelser og væglængder. Valget huskes.
+  - Er et navn skjult, kan du stadig se det ved at holde musen over symbolet.
+  - Udskrift og PDF viser altid navne og numre, uanset hvad du har valgt på skærmen. 3D har sin egen knap til navne som før.
+- **Fortryd, Gentag og Gem er nu knapper øverst** på alle sider. Ved projektets navn står der "ikke gemt" eller fx "gemt 10.42".
+  - Fortryd og Gentag (Ctrl+Z/Ctrl+Y) virker nu på alle sider med projektets data, og en besked fortæller, hvad der blev fortrudt – fx "Fortrudt: symboler og kabler på Stueetage". Varer, priser og tabelværdier ligger på computeren og er ikke med i Fortryd.
+  - Korte beskeder (fx "Gemt: …") vises nu nederst til venstre på alle sider. Før kunne de kun ses på tegningen.
+- **Rettet: Ctrl+S, mens du skrev i et felt, gemte ikke.** Nu gemmes projektet, og det, du lige har skrevet, kommer med. Ctrl+O, Ctrl+N, Ctrl+K og Ctrl+P virker også fra et felt.
+- **Rettet: taster gik igennem et åbent vindue.** Var vinduet Forbindelser åbent, kunne Delete slette symbolet på tegningen bagved. Nu når ingen taster tegningen, når et vindue eller en menu er åben, og **Esc lukker altid det øverste vindue** eller menuen.
+- **Menuerne kan bruges med piletaster og Enter.** Klip, Slet, Drej osv. er slået fra i menuen, når du ikke står på tegningen.
+- **Ctrl+P udskriver den side, du står på** – gruppeskemaet, materialelisten, regeltjekket, måleskemaet osv. Før åbnede den altid tegningens udskrift. Tegningen kan udskrives fra alle sider med Fil → "Udskriv tegningen…".
+- **Materialelisten bruger hele bredden:** betegnelsen har fået mere plads, antal og enhed står samlet, og intet bliver skåret af. Stjernen (gem i kataloget/åbn varen) er flyttet ind under **⋯**, hvor også "Find" og "Slet linjen" ligger. På smalle skærme står grundlaget under navnet.
+- **Gruppeskemaet starter med grupperne** og deres fejl og advarsler. Forsyning, belastning, fejlstrømsafbrydere og resten ligger nedenunder. Advarslen om tabelværdier er blevet til én linje med et link.
+
 ## 0.35.2 – rettelse: fejl ved sletning på et ark med tag
 
 - **Fejlen fra din fejllog er fundet og rettet.** Når man slettede noget på et ark med tag – fx en udendørs lampe – fejlede tegningen bagefter ("Der skete en fejl i tegningen"). Fejlen opstod kun på ark med tag; uden tag var der ingen problemer.

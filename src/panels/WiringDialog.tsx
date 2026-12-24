@@ -10,6 +10,9 @@ import { endKey, isBoxLink, signalLabel, type WiringPlan } from '../wiring/auto'
 import { COLOR_HEX, COLOR_LABEL, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf, type Unit } from '../wiring/terminals';
 import { useSimulation } from '../wiring/useWiring';
 import { AutoHelp } from '../help/HelpTip';
+import { Modal } from '../ui/Modal';
+import { isWriting } from '../ui/layers';
+import { redo, undo } from '../app/commands';
 
 const MARKS: (CoreColor | '')[] = ['', 'brun', 'sort', 'grå', 'blå'];
 
@@ -99,198 +102,210 @@ function WiringDialogBody({ deviceId }: { deviceId: string }) {
     (t) => d.symbolId.startsWith('tavle') ? onTarget.has(t.id) : true,
   );
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal wide wiring-modal" role="dialog" aria-label="Forbindelser" data-testid="wiring-dialog" onKeyDown={(e) => e.stopPropagation()}>
-        <div className="wiring-head">
-          <h3>Forbindelser i {devName(d.id)}</h3>
-          <span className={'muted small'}>
-            {manual ? 'Rettet i hånden' : 'Forbundet automatisk'} · {loose ? <b className="warn">{loose} løse ledere</b> : 'ingen løse ledere'}
-            {simOn ? ' · simulering: strøm på' : ''}
-          </span>
-        </div>
-        <div className="wiring-body">
-          <div className="wiring-cables">
-            {cables.length === 0 && <p className="muted">Ingen 230 V-kabler ved symbolet.</p>}
-            {cables.map((c) => {
-              const cores = plan.cores.get(c.id) ?? [];
-              const other = c.fromDeviceId === d.id ? c.toDeviceId : c.fromDeviceId;
-              const inBox = isBoxLink(c);
-              return (
-                <div key={c.id} className={'wiring-cable' + (inBox ? ' in-box' : '')}>
-                  <div className="wiring-cable-head">
-                    {inBox ? (
-                      <>
-                        Ledere i dåsen til <b>{devName(other)}</b> (samme ramme)
-                      </>
-                    ) : (
-                      <>
-                        Kabel til <b>{devName(other)}</b> · {cableSpecLabel(c.spec)}
-                      </>
-                    )}
-                    {!inBox && c.cores && (
-                      <button className="small" onClick={() => useProject.getState().mutate((dr) => void delete draftSheet(dr, sid)!.cables.find((x) => x.id === c.id)!.cores)} title="Standardfarver og automatisk ommærkning">
-                        Nulstil farver
-                      </button>
-                    )}
-                  </div>
-                  <table className="wiring-cores">
-                    <tbody>
-                      {inBox && !cores.some((k) => !k.spare) && (
-                        <tr>
-                          <td className="muted small">Ingen ledere imellem.</td>
-                        </tr>
-                      )}
-                      {cores.map((k, i) => {
-                        const to = ends.get(endKey(c.id, i)) ?? '';
-                        const state = sim?.conductors.get(endKey(c.id, i));
-                        if (inBox && k.spare) return null;
-                        return (
-                          <tr key={i} className={k.spare ? 'spare' : ''}>
-                            <td>
-                              <span className={'core-swatch' + (k.color === 'gulgrøn' ? ' gg' : '') + (state === 'L' ? ' live' : '')} style={{ background: COLOR_HEX[k.color] }}>
-                                {k.mark && <span className="core-mark" style={{ background: COLOR_HEX[k.mark] }} />}
-                              </span>
-                            </td>
-                            <td className="core-name">
-                              {COLOR_LABEL[k.color]}
-                              {k.mark ? ` → ${COLOR_LABEL[k.mark]}` : ''}
-                              <div className="muted small">{k.spare ? 'reserve' : k.signal ? signalLabel(k.signal.split('@')[0], name) : ''}</div>
-                            </td>
-                            <td>
-                              <select
-                                value={k.spare ? 'X' : to}
-                                onChange={(e) => setEnd(c.id, i, e.target.value)}
-                                disabled={k.spare}
-                                data-testid={`end-${c.id}-${i}`}
-                                className={!k.spare && !to ? 'loose' : ''}
-                              >
-                                {targets.map((t) => (
-                                  <option key={t.value} value={t.value}>
-                                    {t.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            {!inBox && <td>
-                              <select
-                                value={k.mark ?? ''}
-                                title="Ommærk lederen (tape)"
-                                disabled={k.color === 'gulgrøn'}
-                                onChange={(e) =>
-                                  editCores(sid, c.id, plan, (cs) => {
-                                    const v = e.target.value as CoreColor | '';
-                                    if (v && v !== cs[i].color) cs[i].mark = v;
-                                    else delete cs[i].mark;
-                                  })
-                                }
-                              >
-                                {MARKS.map((m) => (
-                                  <option key={m} value={m}>
-                                    {m ? `ommærk ${COLOR_LABEL[m]}` : 'ingen ommærkning'}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>}
-                            {!inBox && <td>
-                              <label className="check small">
-                                <input
-                                  type="checkbox"
-                                  checked={!!k.spare}
-                                  onChange={(e) =>
-                                    editCores(sid, c.id, plan, (cs) => {
-                                      if (e.target.checked) cs[i].spare = true;
-                                      else delete cs[i].spare;
-                                    })
-                                  }
-                                />
-                                reserve
-                              </label>
-                            </td>}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })}
-          </div>
-          <div className="wiring-box" data-testid="wiring-box">
-            <div className="wiring-box-title">I dåsen</div>
-            {boxTargets.map((t) => {
-              const on = onTarget.get(t.id) ?? [];
-              return (
-                <div key={t.id} className={'wiring-term' + (live(t.id) ? ' live' : '') + (t.id.startsWith('J:') ? ' junction' : '')}>
-                  <span className="term-label">{t.label}</span>
-                  <span className="term-wires">
-                    {on.map((w, i) => (
-                      <span key={i} className={'core-dot' + (w.color === 'gulgrøn' ? ' gg' : '') + (w.live ? ' live' : '')} style={{ background: COLOR_HEX[w.color] }} title={`${COLOR_LABEL[w.color]} – kabel til ${w.cable}`} />
-                    ))}
-                    {!on.length && <span className="muted small">–</span>}
-                  </span>
-                  {t.id.startsWith('J:') && (
-                    <button
-                      className="small"
-                      title="Fjern samleklemmen (lederne bliver løse)"
-                      onClick={() =>
-                        editWiring(sid, d.id, plan, (w) => {
-                          w.junctions = w.junctions.filter((j) => `J:${j.id}` !== t.id);
-                          w.ends = w.ends.filter((e) => e.to !== t.id);
-                        })
-                      }
-                    >
-                      ×
+    <Modal
+      label="Forbindelser"
+      onClose={close}
+      wide
+      className="wiring-modal"
+      testid="wiring-dialog"
+      onKeyDown={(e) => {
+        // Rettelserne her er ændringer i projektet, så Ctrl+Z/Y skal virke, mens vinduet er åbent
+        const k = e.key.toLowerCase();
+        if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y') || isWriting(e.target)) return;
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) redo();
+        else undo();
+      }}
+    >
+      <div className="wiring-head">
+        <h3>Forbindelser i {devName(d.id)}</h3>
+        <span className={'muted small'}>
+          {manual ? 'Rettet i hånden' : 'Forbundet automatisk'} · {loose ? <b className="warn">{loose} løse ledere</b> : 'ingen løse ledere'}
+          {simOn ? ' · simulering: strøm på' : ''}
+        </span>
+      </div>
+      <div className="wiring-body">
+        <div className="wiring-cables">
+          {cables.length === 0 && <p className="muted">Ingen 230 V-kabler ved symbolet.</p>}
+          {cables.map((c) => {
+            const cores = plan.cores.get(c.id) ?? [];
+            const other = c.fromDeviceId === d.id ? c.toDeviceId : c.fromDeviceId;
+            const inBox = isBoxLink(c);
+            return (
+              <div key={c.id} className={'wiring-cable' + (inBox ? ' in-box' : '')}>
+                <div className="wiring-cable-head">
+                  {inBox ? (
+                    <>
+                      Ledere i dåsen til <b>{devName(other)}</b> (samme ramme)
+                    </>
+                  ) : (
+                    <>
+                      Kabel til <b>{devName(other)}</b> · {cableSpecLabel(c.spec)}
+                    </>
+                  )}
+                  {!inBox && c.cores && (
+                    <button className="small" onClick={() => useProject.getState().mutate((dr) => void delete draftSheet(dr, sid)!.cables.find((x) => x.id === c.id)!.cores)} title="Standardfarver og automatisk ommærkning">
+                      Nulstil farver
                     </button>
                   )}
                 </div>
-              );
-            })}
-            {bridges.map(([a, b], i) => (
-              <div key={`b${i}`} className="wiring-term bridge">
-                <span className="term-label">Lus: {targetLabel(a)} ↔ {targetLabel(b)}</span>
-                <button className="small" onClick={() => editWiring(sid, d.id, plan, (w) => void (w.bridges = (w.bridges ?? []).filter((_, j) => j !== i)))}>
-                  ×
-                </button>
+                <table className="wiring-cores">
+                  <tbody>
+                    {inBox && !cores.some((k) => !k.spare) && (
+                      <tr>
+                        <td className="muted small">Ingen ledere imellem.</td>
+                      </tr>
+                    )}
+                    {cores.map((k, i) => {
+                      const to = ends.get(endKey(c.id, i)) ?? '';
+                      const state = sim?.conductors.get(endKey(c.id, i));
+                      if (inBox && k.spare) return null;
+                      return (
+                        <tr key={i} className={k.spare ? 'spare' : ''}>
+                          <td>
+                            <span className={'core-swatch' + (k.color === 'gulgrøn' ? ' gg' : '') + (state === 'L' ? ' live' : '')} style={{ background: COLOR_HEX[k.color] }}>
+                              {k.mark && <span className="core-mark" style={{ background: COLOR_HEX[k.mark] }} />}
+                            </span>
+                          </td>
+                          <td className="core-name">
+                            {COLOR_LABEL[k.color]}
+                            {k.mark ? ` → ${COLOR_LABEL[k.mark]}` : ''}
+                            <div className="muted small">{k.spare ? 'reserve' : k.signal ? signalLabel(k.signal.split('@')[0], name) : ''}</div>
+                          </td>
+                          <td>
+                            <select
+                              value={k.spare ? 'X' : to}
+                              onChange={(e) => setEnd(c.id, i, e.target.value)}
+                              disabled={k.spare}
+                              data-testid={`end-${c.id}-${i}`}
+                              className={!k.spare && !to ? 'loose' : ''}
+                            >
+                              {targets.map((t) => (
+                                <option key={t.value} value={t.value}>
+                                  {t.label}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          {!inBox && <td>
+                            <select
+                              value={k.mark ?? ''}
+                              title="Ommærk lederen (tape)"
+                              disabled={k.color === 'gulgrøn'}
+                              onChange={(e) =>
+                                editCores(sid, c.id, plan, (cs) => {
+                                  const v = e.target.value as CoreColor | '';
+                                  if (v && v !== cs[i].color) cs[i].mark = v;
+                                  else delete cs[i].mark;
+                                })
+                              }
+                            >
+                              {MARKS.map((m) => (
+                                <option key={m} value={m}>
+                                  {m ? `ommærk ${COLOR_LABEL[m]}` : 'ingen ommærkning'}
+                                </option>
+                              ))}
+                            </select>
+                          </td>}
+                          {!inBox && <td>
+                            <label className="check small">
+                              <input
+                                type="checkbox"
+                                checked={!!k.spare}
+                                onChange={(e) =>
+                                  editCores(sid, c.id, plan, (cs) => {
+                                    if (e.target.checked) cs[i].spare = true;
+                                    else delete cs[i].spare;
+                                  })
+                                }
+                              />
+                              reserve
+                            </label>
+                          </td>}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            ))}
-            <div className="btn-row">
-              <button
-                className="small"
-                onClick={() =>
-                  editWiring(sid, d.id, plan, (w) => {
-                    const n = w.junctions.length + 1;
-                    w.junctions.push({ id: newId('j'), label: `${n}` });
-                  })
-                }
-                data-testid="add-junction"
-              >
-                + Samleklemme
-              </button>
-              <BridgeAdder targets={targets.filter((t) => t.value && t.value !== 'X')} onAdd={(a, b) => editWiring(sid, d.id, plan, (w) => void (w.bridges = [...(w.bridges ?? []), [a, b]]))} />
-            </div>
-          </div>
+            );
+          })}
         </div>
-        <div className="modal-buttons">
-          {manual && (
+        <div className="wiring-box" data-testid="wiring-box">
+          <div className="wiring-box-title">I dåsen</div>
+          {boxTargets.map((t) => {
+            const on = onTarget.get(t.id) ?? [];
+            return (
+              <div key={t.id} className={'wiring-term' + (live(t.id) ? ' live' : '') + (t.id.startsWith('J:') ? ' junction' : '')}>
+                <span className="term-label">{t.label}</span>
+                <span className="term-wires">
+                  {on.map((w, i) => (
+                    <span key={i} className={'core-dot' + (w.color === 'gulgrøn' ? ' gg' : '') + (w.live ? ' live' : '')} style={{ background: COLOR_HEX[w.color] }} title={`${COLOR_LABEL[w.color]} – kabel til ${w.cable}`} />
+                  ))}
+                  {!on.length && <span className="muted small">–</span>}
+                </span>
+                {t.id.startsWith('J:') && (
+                  <button
+                    className="small"
+                    title="Fjern samleklemmen (lederne bliver løse)"
+                    onClick={() =>
+                      editWiring(sid, d.id, plan, (w) => {
+                        w.junctions = w.junctions.filter((j) => `J:${j.id}` !== t.id);
+                        w.ends = w.ends.filter((e) => e.to !== t.id);
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {bridges.map(([a, b], i) => (
+            <div key={`b${i}`} className="wiring-term bridge">
+              <span className="term-label">Lus: {targetLabel(a)} ↔ {targetLabel(b)}</span>
+              <button className="small" onClick={() => editWiring(sid, d.id, plan, (w) => void (w.bridges = (w.bridges ?? []).filter((_, j) => j !== i)))}>
+                ×
+              </button>
+            </div>
+          ))}
+          <div className="btn-row">
             <button
+              className="small"
               onClick={() =>
-                useProject.getState().mutate((dr) => {
-                  const x = draftSheet(dr, sid)?.devices.find((y) => y.id === d.id);
-                  if (x) delete x.wiring;
+                editWiring(sid, d.id, plan, (w) => {
+                  const n = w.junctions.length + 1;
+                  w.junctions.push({ id: newId('j'), label: `${n}` });
                 })
               }
-              title="Glem rettelserne i dette symbol og forbind automatisk igen"
-              data-testid="wiring-auto"
+              data-testid="add-junction"
             >
-              Forbind automatisk
+              + Samleklemme
             </button>
-          )}
-          <button className="primary" onClick={close}>
-            Luk
-          </button>
+            <BridgeAdder targets={targets.filter((t) => t.value && t.value !== 'X')} onAdd={(a, b) => editWiring(sid, d.id, plan, (w) => void (w.bridges = [...(w.bridges ?? []), [a, b]]))} />
+          </div>
         </div>
       </div>
-    </div>
+      <div className="modal-buttons">
+        {manual && (
+          <button
+            onClick={() =>
+              useProject.getState().mutate((dr) => {
+                const x = draftSheet(dr, sid)?.devices.find((y) => y.id === d.id);
+                if (x) delete x.wiring;
+              })
+            }
+            title="Glem rettelserne i dette symbol og forbind automatisk igen"
+            data-testid="wiring-auto"
+          >
+            Forbind automatisk
+          </button>
+        )}
+        <button className="primary" onClick={close}>
+          Luk
+        </button>
+      </div>
+    </Modal>
   );
 }
 

@@ -17,12 +17,13 @@ export function UnverifiedBanner({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <div className="banner warn-banner">
-      <b>Tabelværdierne er ikke verificeret af dig endnu</b> ({count} tabel{count === 1 ? '' : 'ler'} mangler). Værdierne er sammenholdt med DS 183,
-      men gennemgå dem under{' '}
-      <button className="link" onClick={() => useEditor.getState().set({ section: 'tabeller' })}>
-        Tabelværdier
-      </button>
-      . Resultaterne er en hjælp – den faglige vurdering er din.
+      <b>
+        {count} {count === 1 ? 'tabel' : 'tabeller'} er ikke tjekket af dig endnu.
+      </b>{' '}
+      <button className="link" onClick={() => useEditor.getState().set({ section: 'tabeller' })} data-testid="review-tables">
+        Gennemgå {count === 1 ? 'den' : 'dem'}
+      </button>{' '}
+      <span className="muted">Resultaterne er en hjælp – den faglige vurdering er din.</span>
     </div>
   );
 }

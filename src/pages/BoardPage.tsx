@@ -9,6 +9,7 @@ import type { Group, Project, RcdUnit, SupplySettings } from '../model/types';
 import { Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { GroupEditor, protectionLabel } from '../panels/GroupsPanel';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { groupCalcs } from '../calc/cache';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
@@ -47,6 +48,7 @@ export function BoardPage() {
   };
 
   const print = () => printDocument(groupsDoc(project, calcs));
+  usePagePrint(print);
 
   return (
     <div className="page">
@@ -61,43 +63,17 @@ export function BoardPage() {
       </div>
       <UnverifiedBanner count={unverified} />
 
-      <div className="cards">
-        <section className="card">
-          <h3>Forsyning</h3>
-          <div className="row4">
-            <Field label="System">
-              <Select value={s.system} options={(['TN-C-S', 'TN-S', 'TT', 'IT'] as const).map((v) => ({ value: v, label: v }))} onChange={(v) => upSupply((x) => void (x.system = v))} />
-            </Field>
-            <Field label="U₀ (fase-nul)">
-              <NumberInput value={s.voltageV} unit="V" min={100} onChange={(v) => upSupply((x) => void (x.voltageV = v ?? 230))} />
-            </Field>
-            <Field label="Ze" hint="Fra netselskabet eller målt">
-              <NumberInput value={s.zeOhm} unit="Ω" allowEmpty min={0} onChange={(v) => upSupply((x) => void (x.zeOhm = v))} />
-            </Field>
-            <Field label="Stikledningssikring">
-              <NumberInput value={s.mainFuseA} unit="A" allowEmpty min={0} onChange={(v) => upSupply((x) => void (x.mainFuseA = v))} />
-            </Field>
-          </div>
-        </section>
-        <section className="card">
-          <h3>Status</h3>
+      {/* Grupperne først (v0.36); det, der sættes op én gang, ligger nedenunder */}
+      <section className="card" data-testid="groups-card">
+        <h3>Grupper</h3>
+        {project.groups.length > 0 && (
           <p className="status-line">
-            {project.groups.length} grupper ·{' '}
+            {project.groups.length} {project.groups.length === 1 ? 'gruppe' : 'grupper'} ·{' '}
             {counts.fejl > 0 ? <StatusBadge level="fejl" text={`${counts.fejl} fejl`} /> : <StatusBadge level="ok" text="ingen fejl" />}{' '}
-            {counts.advarsel > 0 && <StatusBadge level="advarsel" text={`${counts.advarsel} advarsler`} />}
+            {counts.advarsel > 0 && <StatusBadge level="advarsel" text={`${counts.advarsel} ${counts.advarsel === 1 ? 'advarsel' : 'advarsler'}`} />}
+            <span className="muted small">Klik på en gruppe for at se beregningen og rette den.</span>
           </p>
-          <p className="muted small">Klik på en gruppe for at se beregningen og rette den.</p>
-        </section>
-      </div>
-
-      {project.groups.length > 0 && <SupplyLoadCard project={project} calcs={calcs} />}
-
-      <RcdUnits project={project} />
-
-      <BoardPartsCard project={project} />
-
-      <section className="card">
-        <h3>Gruppefortegnelse og dimensionering</h3>
+        )}
         {project.groups.length === 0 ? (
           <p className="muted">Ingen grupper endnu. Klik på "+ Ny gruppe".</p>
         ) : (
@@ -168,6 +144,30 @@ export function BoardPage() {
           den samlede kabellængde bruges.
         </p>
       </section>
+
+      <section className="card">
+        <h3>Forsyning</h3>
+        <div className="row4">
+          <Field label="System">
+            <Select value={s.system} options={(['TN-C-S', 'TN-S', 'TT', 'IT'] as const).map((v) => ({ value: v, label: v }))} onChange={(v) => upSupply((x) => void (x.system = v))} />
+          </Field>
+          <Field label="U₀ (fase-nul)">
+            <NumberInput value={s.voltageV} unit="V" min={100} onChange={(v) => upSupply((x) => void (x.voltageV = v ?? 230))} />
+          </Field>
+          <Field label="Ze" hint="Fra netselskabet eller målt">
+            <NumberInput value={s.zeOhm} unit="Ω" allowEmpty min={0} onChange={(v) => upSupply((x) => void (x.zeOhm = v))} />
+          </Field>
+          <Field label="Stikledningssikring">
+            <NumberInput value={s.mainFuseA} unit="A" allowEmpty min={0} onChange={(v) => upSupply((x) => void (x.mainFuseA = v))} />
+          </Field>
+        </div>
+      </section>
+
+      {project.groups.length > 0 && <SupplyLoadCard project={project} calcs={calcs} />}
+
+      <RcdUnits project={project} />
+
+      <BoardPartsCard project={project} />
 
       <DcSuppliesCard project={project} />
 

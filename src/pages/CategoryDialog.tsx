@@ -28,6 +28,7 @@ import { useProject } from '../store/projectStore';
 import { getSymbol, SYMBOLS } from '../symbols/library';
 import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { confirmDialog } from '../ui/dialogs';
+import { Modal as Frame } from '../ui/Modal';
 
 const PROT_LABEL: Record<string, string> = {
   MCB: 'Automatsikringer',
@@ -52,12 +53,10 @@ const SYMBOL_GROUPS = [...new Set(SYMBOLS.map((s) => s.category))].sort((a, b) =
 
 function Modal({ title, onClose, children, wide, testid }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; testid: string }) {
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title} data-testid={testid} onKeyDown={(e) => (e.stopPropagation(), e.key === 'Escape' && onClose())}>
-        <h3>{title}</h3>
-        {children}
-      </div>
-    </div>
+    <Frame label={title} onClose={onClose} wide={wide} testid={testid}>
+      <h3>{title}</h3>
+      {children}
+    </Frame>
   );
 }
 

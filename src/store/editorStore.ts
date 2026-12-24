@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { readTextPrefs, saveTextPrefs, toggleText, type TextKinds } from './drawText';
 import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
 import { EMPTY_FILTER, type DrawingFilter } from '../filter/types';
 
@@ -133,10 +134,12 @@ interface EditorState {
   activeGroupId: string | null;
   /** Farv kabler og symboler efter gruppe. */
   colorByGroup: boolean;
-  /** Vis kabelbetegnelse ved kablerne. */
-  showCableLabels: boolean;
-  /** Vis væggenes længde på tegningen. */
-  showWallLengths: boolean;
+  /** Teksterne på tegningen (v0.36): navne, gruppenumre, rumnavne, kabelbetegnelser …; huskes. */
+  text: TextKinds;
+  /** Det, der vistes, før al tekst blev skjult. */
+  textBefore: TextKinds | null;
+  /** Menuen "Tekst ▾" i statuslinjen er åben. */
+  textMenu: boolean;
   rightTab: RightPanelTab;
   propsTab: PropsTab;
   /** Højre panels bredde i px (træk i venstre kant; huskes). */
@@ -223,6 +226,8 @@ export function savePanelPrefs(width: number, hidden: boolean) {
   }
 }
 
+const textPrefs = readTextPrefs();
+
 export const useEditor = create<EditorState>((set, get) => ({
   activeSheetId: null,
   tool: 'select',
@@ -261,8 +266,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   textSizeMm: null,
   activeGroupId: null,
   colorByGroup: true,
-  showCableLabels: false,
-  showWallLengths: false,
+  text: textPrefs.now,
+  textBefore: textPrefs.before,
+  textMenu: false,
   rightTab: 'egenskaber',
   propsTab: 'generelt',
   rightWidth: panelPrefs.width ?? RIGHT_PANEL_WIDTH,
@@ -299,6 +305,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     const viewMode = get().viewMode === '3d' && tool !== 'select' && tool !== 'pan' ? 'split' : get().viewMode;
     const houseMode = houseModeOf({ ...get(), tool }) ?? get().houseMode;
     set({ tool, statusMessage: null, viewMode, houseMode, ...(tool === 'plan' ? { rightTab: 'rumplan' as const } : {}) });
+    // En ny tekst skal kunne ses, når den er skrevet
+    if (tool === 'text' && !get().text.notes) setDrawText({ notes: true });
   },
   setHouseMode: (mode) => {
     // Rum ved klik: start med "Klik i rummet" (har man valgt "Hjørner" til et badekar, beholdes det)
@@ -339,4 +347,20 @@ export function setRightHidden(hidden: boolean) {
   const ed = useEditor.getState();
   if (ed.rightHidden !== hidden) ed.set({ rightHidden: hidden });
   savePanelPrefs(ed.rightWidth, hidden);
+}
+
+/** Vis/skjul en eller flere slags tekst på tegningen (huskes). */
+export function setDrawText(patch: Partial<TextKinds>) {
+  const ed = useEditor.getState();
+  const text = { ...ed.text, ...patch };
+  ed.set({ text });
+  saveTextPrefs(text, ed.textBefore);
+}
+
+/** Vis/skjul al tekst på tegningen (Shift+T og knappen "Tekst" i statuslinjen). */
+export function toggleDrawText() {
+  const ed = useEditor.getState();
+  const t = toggleText(ed.text, ed.textBefore);
+  ed.set({ text: t.now, textBefore: t.before });
+  saveTextPrefs(t.now, t.before);
 }

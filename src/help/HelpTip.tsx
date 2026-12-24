@@ -59,7 +59,13 @@ export function HelpTip({ text, title }: { text: string; title?: string }) {
     const down = (e: MouseEvent) => {
       if (!btn.current?.contains(e.target as Node) && !pop.current?.contains(e.target as Node)) close();
     };
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    // Esc lukker kun forklaringen – ikke også vinduet, den sidder i
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
     window.addEventListener('mousedown', down, true);
     window.addEventListener('keydown', key, true);
     window.addEventListener('scroll', close, true);

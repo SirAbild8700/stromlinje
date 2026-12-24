@@ -24,7 +24,10 @@ import {
 import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { createRoof } from '../panels/RoofSection';
 import { openWhatsNew } from '../panels/WhatsNewDialog';
-import { setRightHidden, useEditor, type LayerId } from '../store/editorStore';
+import { anyText } from '../store/drawText';
+import { setDrawText, setRightHidden, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
+import { historyWorksOn } from './history';
+import { canPrintPage, printPage } from './pagePrint';
 import { useProject } from '../store/projectStore';
 
 export type MenuItem = { label: string; shortcut?: string; action: () => void; checked?: boolean; disabled?: boolean; recent?: boolean } | 'sep';
@@ -39,7 +42,7 @@ export const LAYER_LABELS: Record<LayerId, string> = {
   roof: 'Tag og spær',
   cables: 'Kabler',
   devices: 'Symboler',
-  texts: 'Tekster',
+  texts: 'Egne tekster',
   dimensions: 'Mål',
 };
 
@@ -51,9 +54,11 @@ export function folderOf(path: string): string {
 export function buildMenus(): Record<string, MenuItem[]> {
   const ed = useEditor.getState();
   const ps = useProject.getState();
-  const canUndo = ps.past.length > 0;
-  const canRedo = ps.future.length > 0;
-  const hasSel = ed.selection.length > 0;
+  const canUndo = ps.past.length > 0 && historyWorksOn(ed.section);
+  const canRedo = ps.future.length > 0 && historyWorksOn(ed.section);
+  // Klip, slet, drej … virker på tegningen – ikke på noget, man ikke kan se fra en anden side (v0.36)
+  const onDrawing = ed.section === 'tegning';
+  const hasSel = onDrawing && ed.selection.length > 0;
   const sh = ps.project.sheets.find((x) => x.id === ed.activeSheetId);
   const roofState = !sh || !sh.walls.length ? 'ingen-vægge' : sh.roof ? 'har' : 'mangler';
   return {
@@ -78,25 +83,27 @@ export function buildMenus(): Record<string, MenuItem[]> {
         disabled: roofState === 'ingen-vægge',
       },
       'sep',
-      { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: () => ed.set({ showPrint: true }) },
+      // Ctrl+P udskriver den side, man står på (v0.36)
+      { label: 'Udskriv / gem som PDF…', shortcut: 'Ctrl+P', action: printPage, disabled: !canPrintPage() },
+      ...(onDrawing ? [] : [{ label: 'Udskriv tegningen…', action: () => useEditor.getState().set({ showPrint: true }) }]),
       'sep',
       { label: 'Tabelværdier (dimensionering)…', action: () => ed.set({ section: 'tabeller' }) },
       { label: 'Mine data (priser, katalog, backup)…', action: () => ed.set({ section: 'data' }) },
     ],
     Rediger: [
       { label: 'Fortryd', shortcut: 'Ctrl+Z', action: undo, disabled: !canUndo },
-      { label: 'Annuller fortryd', shortcut: 'Ctrl+Y', action: redo, disabled: !canRedo },
+      { label: 'Gentag', shortcut: 'Ctrl+Y', action: redo, disabled: !canRedo },
       'sep',
       { label: 'Klip', shortcut: 'Ctrl+X', action: cutSelection, disabled: !hasSel },
       { label: 'Kopiér', shortcut: 'Ctrl+C', action: () => void copySelection(), disabled: !hasSel },
-      { label: 'Sæt ind', shortcut: 'Ctrl+V', action: paste },
+      { label: 'Sæt ind', shortcut: 'Ctrl+V', action: paste, disabled: !onDrawing },
       { label: 'Dupliker', shortcut: 'Ctrl+D', action: duplicateSelection, disabled: !hasSel },
       { label: 'Slet', shortcut: 'Delete', action: deleteSelection, disabled: !hasSel },
       'sep',
       { label: 'Drej 90°', shortcut: 'R', action: () => rotateSelection(90), disabled: !hasSel },
       { label: 'Drej -90°', shortcut: 'Shift+R', action: () => rotateSelection(-90), disabled: !hasSel },
       'sep',
-      { label: 'Vælg alt', shortcut: 'Ctrl+A', action: selectAll },
+      { label: 'Vælg alt', shortcut: 'Ctrl+A', action: selectAll, disabled: !onDrawing },
     ],
     Vis: [
       { label: 'Kun 2D-tegning', action: () => ed.set({ viewMode: '2d' }), checked: ed.viewMode === '2d' },
@@ -109,14 +116,18 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: 'Zoom ud', shortcut: '−', action: () => zoomBy(0.8) },
       'sep',
       { label: 'Farv efter gruppe', action: () => ed.set({ colorByGroup: !ed.colorByGroup }), checked: ed.colorByGroup },
-      { label: 'Vis kabelbetegnelser', action: () => ed.set({ showCableLabels: !ed.showCableLabels }), checked: ed.showCableLabels },
-      { label: 'Vis væglængder', action: () => ed.set({ showWallLengths: !ed.showWallLengths }), checked: ed.showWallLengths },
+      { label: 'Tekst på tegningen', shortcut: 'Shift+T', action: toggleDrawText, checked: anyText(ed.text) },
+      {
+        label: 'Vælg tekster på tegningen…',
+        action: () => ed.set({ section: 'tegning', viewMode: ed.viewMode === '3d' ? 'split' : ed.viewMode, textMenu: true }),
+      },
       { label: 'Vis højre panel (egenskaber)', shortcut: 'F4', action: () => setRightHidden(!ed.rightHidden), checked: !ed.rightHidden },
       'sep',
       ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({
         label: LAYER_LABELS[id],
-        action: () => ed.toggleLayer(id),
-        checked: ed.layers[id],
+        // Egne tekster hører til "Tekst på tegningen" (v0.36)
+        action: () => (id === 'texts' ? setDrawText({ notes: !useEditor.getState().text.notes }) : ed.toggleLayer(id)),
+        checked: id === 'texts' ? ed.text.notes : ed.layers[id],
       })),
     ],
     Hjælp: [

@@ -163,3 +163,8 @@ kbd {
     display: block;
   }
 }
+
+/* Vinduet får selv markøren, når det åbnes – uden synlig ramme */
+.modal:focus {
+  outline: none;
+}

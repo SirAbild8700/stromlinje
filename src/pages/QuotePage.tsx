@@ -12,6 +12,7 @@ import { Field, NumberInput, Select, TextInput } from '../panels/fields';
 import { kr } from '../prices/pricebook';
 import { usePrices } from '../prices/store';
 import { printDocument } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import {
   addQuoteLine,
   createQuote,
@@ -62,6 +63,9 @@ export function QuotePage() {
 
   const printBudget = () =>
     printDocument({ name: `${project.name} – budget`, paper: 'A4', landscape: false, render: () => <BudgetPrint project={project} budget={budget} /> });
+
+  // Med et tilbud på siden udskriver Ctrl+P tilbuddet (det sættes i QuoteEditor), ellers budgettet
+  usePagePrint(printBudget);
 
   return (
     <div className="page quote-page" data-testid="quote-page">
@@ -182,6 +186,8 @@ function QuoteEditor({ project, quote, budget }: { project: Project; quote: Quot
       landscape: false,
       render: () => <QuotePrint project={project} quote={quote} calc={calc} sender={sender} />,
     });
+
+  usePagePrint(print);
 
   return (
     <div className="quote-editor">

@@ -28,6 +28,8 @@ interface ProjectState {
   future: Project[];
   /** Ændret siden sidste gem. */
   dirty: boolean;
+  /** Hvornår projektet sidst blev gemt i denne omgang (null = ikke gemt, siden det blev åbnet). */
+  savedAt: string | null;
   filePath: string | null;
   fileName: string | null;
   gestureBase: Project | null;
@@ -62,6 +64,7 @@ export const useProject = create<ProjectState>((set, get) => ({
   past: [],
   future: [],
   dirty: false,
+  savedAt: null,
   filePath: null,
   fileName: null,
   gestureBase: null,
@@ -156,10 +159,10 @@ export const useProject = create<ProjectState>((set, get) => ({
   },
 
   load: (project, filePath, fileName) => {
-    set({ project, past: [], future: [], dirty: false, filePath, fileName, gestureBase: null, oldFormat: null });
+    set({ project, past: [], future: [], dirty: false, savedAt: null, filePath, fileName, gestureBase: null, oldFormat: null });
   },
 
-  markSaved: (filePath, fileName) => set({ dirty: false, filePath, fileName }),
+  markSaved: (filePath, fileName) => set({ dirty: false, savedAt: new Date().toISOString(), filePath, fileName }),
 }));
 
 export function findSheet(p: Project, sheetId: string | null): Sheet | undefined {

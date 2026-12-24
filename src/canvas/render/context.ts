@@ -23,6 +23,8 @@ export interface RenderCtx {
   colorByGroup: boolean;
   showCableLabels: boolean;
   showWallLengths?: boolean;
+  /** Tekster, der er skjult på tegningen (v0.36). Mangler (fx udskrift) = alt vises. */
+  hideText?: { names: boolean; numbers: boolean; rooms: boolean; other: boolean };
 }
 
 export const RenderContext = createContext<RenderCtx | null>(null);

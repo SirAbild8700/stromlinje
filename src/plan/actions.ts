@@ -142,10 +142,6 @@ export const usePlanDialog = create<PlanDialogState>((set) => ({
   close: () => set({ req: null }),
 }));
 
-export function isPlanDialogOpen() {
-  return usePlanDialog.getState().req !== null;
-}
-
 export interface RoomForm {
   name: string;
   type: RoomType;

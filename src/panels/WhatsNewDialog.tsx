@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { parseBlocks, shortVersion, type Block, type Inline, type ListItem } from '../help/changelog';
 import { CHANGES, CURRENT_VERSION, hideNotice, useWhatsNew } from '../help/whatsNew';
 import { useEditor } from '../store/editorStore';
+import { Modal } from '../ui/Modal';
 
 export function openWhatsNew() {
   hideNotice();
@@ -33,36 +34,34 @@ export function WhatsNewDialog() {
   // Nye udgaver (siden sidst) er foldet ud; ellers kun den nyeste.
   const open = new Set(fresh.length ? fresh : [CURRENT_VERSION]);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal wide whatsnew" role="dialog" aria-label="Hvad er nyt" data-testid="whatsnew-dialog">
-        <h3>Hvad er nyt i Strømlinje</h3>
-        <p className="muted small">
-          Du har version {CURRENT_VERSION}. {fresh.length > 1 ? `${fresh.length} nye udgaver siden sidst er foldet ud.` : ''} Klik på en udgave for at se,
-          hvad den bragte.
-        </p>
-        <div className="whatsnew-list">
-          {CHANGES.map((e) => (
-            <details key={e.version} open={open.has(e.version)} data-version={e.version}>
-              <summary>
-                <b>{e.version}</b>
-                {e.title && <span> – {e.title}</span>}
-                {fresh.includes(e.version) && <span className="whatsnew-new">ny</span>}
-              </summary>
-              <div className="whatsnew-body">
-                {parseBlocks(e.lines).map((b, i) => (
-                  <BlockView key={i} b={b} />
-                ))}
-              </div>
-            </details>
-          ))}
-        </div>
-        <div className="modal-buttons">
-          <button className="primary" onClick={close} autoFocus>
-            Luk
-          </button>
-        </div>
+    <Modal label="Hvad er nyt" onClose={close} wide className="whatsnew" testid="whatsnew-dialog">
+      <h3>Hvad er nyt i Strømlinje</h3>
+      <p className="muted small">
+        Du har version {CURRENT_VERSION}. {fresh.length > 1 ? `${fresh.length} nye udgaver siden sidst er foldet ud.` : ''} Klik på en udgave for at se,
+        hvad den bragte.
+      </p>
+      <div className="whatsnew-list">
+        {CHANGES.map((e) => (
+          <details key={e.version} open={open.has(e.version)} data-version={e.version}>
+            <summary>
+              <b>{e.version}</b>
+              {e.title && <span> – {e.title}</span>}
+              {fresh.includes(e.version) && <span className="whatsnew-new">ny</span>}
+            </summary>
+            <div className="whatsnew-body">
+              {parseBlocks(e.lines).map((b, i) => (
+                <BlockView key={i} b={b} />
+              ))}
+            </div>
+          </details>
+        ))}
       </div>
-    </div>
+      <div className="modal-buttons">
+        <button className="primary" onClick={close} autoFocus>
+          Luk
+        </button>
+      </div>
+    </Modal>
   );
 }
 

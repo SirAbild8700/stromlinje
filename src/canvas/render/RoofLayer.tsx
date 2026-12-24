@@ -44,18 +44,20 @@ export function RoofLayer({ sheet }: { sheet: Sheet }) {
       })}
       <polygon points={pts(roofOutline(g))} fill="none" stroke={ROOF} strokeWidth={sw(ctx, 14, 1.3)} strokeDasharray={dash(160, 70, 10, 5)} />
       <line x1={r0.x} y1={r0.y} x2={r1.x} y2={r1.y} stroke={ROOF} strokeWidth={sw(ctx, 16, 1.5)} strokeDasharray={dash(260, 60, 14, 4) + ' ' + dash(30, 60, 2, 4)} />
-      <text
-        x={label.x}
-        y={label.y}
-        transform={rot ? `rotate(${rot} ${label.x} ${label.y})` : undefined}
-        dy={-ts * 0.5}
-        fontSize={ts}
-        textAnchor="middle"
-        fill={ROOF}
-        style={{ fontFamily: 'Arial, sans-serif' }}
-      >
-        Kip · {formatNumber(g.roof.pitchDeg, 0)}° · {g.trusses.length} gitterspær c/c {Math.round(g.spacing)} mm
-      </text>
+      {!ctx.hideText?.other && (
+        <text
+          x={label.x}
+          y={label.y}
+          transform={rot ? `rotate(${rot} ${label.x} ${label.y})` : undefined}
+          dy={-ts * 0.5}
+          fontSize={ts}
+          textAnchor="middle"
+          fill={ROOF}
+          style={{ fontFamily: 'Arial, sans-serif' }}
+        >
+          Kip · {formatNumber(g.roof.pitchDeg, 0)}° · {g.trusses.length} gitterspær c/c {Math.round(g.spacing)} mm
+        </text>
+      )}
     </g>
   );
 }

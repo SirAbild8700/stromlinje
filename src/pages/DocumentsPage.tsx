@@ -8,6 +8,7 @@ import { buildGuide, emptyGuideSections, GUIDE_SECTION_LABEL, GUIDE_SECTIONS, gu
 import { GuidePrint } from '../docs/GuidePrint';
 import { Check, Field, TextInput } from '../panels/fields';
 import { printDocument } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useSender } from '../quote/sender';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
@@ -149,13 +150,15 @@ export function DocumentsPage() {
   const sender = useSender((s) => s.sender);
   const data = useMemo(() => buildGuide(project, sender), [project, sender]);
   const date = isoToday();
+  const printGuide = () => printDocument(guideDoc(project));
+  usePagePrint(printGuide);
 
   return (
     <div className="page docs-page" data-testid="docs-page">
       <div className="page-head">
         <h2>Dokumentation</h2>
         <div className="btn-row">
-          <button onClick={() => printDocument(guideDoc(project))} data-testid="guide-print">
+          <button onClick={printGuide} data-testid="guide-print">
             Udskriv brugervejledning…
           </button>
         </div>

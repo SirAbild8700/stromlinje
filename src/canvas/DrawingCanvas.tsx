@@ -5,6 +5,7 @@ import { useSimulation } from '../wiring/useWiring';
 import { sheetContentBounds } from '../model/ops';
 import { findSheet, useProject } from '../store/projectStore';
 import { useEditor, type Viewport } from '../store/editorStore';
+import { layerHasKey } from '../ui/layers';
 import { ToolController, type PointerInfo } from './controller';
 import { Grid } from './Grid';
 import { handlesForSelection } from './handles';
@@ -69,8 +70,7 @@ export function DrawingCanvas() {
   const selection = useEditor((s) => s.selection);
   const layers = useEditor((s) => s.layers);
   const colorByGroup = useEditor((s) => s.colorByGroup);
-  const showCableLabels = useEditor((s) => s.showCableLabels);
-  const showWallLengths = useEditor((s) => s.showWallLengths);
+  const text = useEditor((s) => s.text);
   const smartPick = useEditor((s) => s.smartPick);
   const showPlan = useEditor((s) => s.tool === 'plan' || s.rightTab === 'rumplan');
   const sheet = findSheet(project, activeSheetId);
@@ -140,6 +140,8 @@ export function DrawingCanvas() {
   // Mellemrum = midlertidig panorering
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      // Mellemrum trykker på knappen i et vindue eller en menu – så må det ikke panorere
+      if (layerHasKey(e)) return;
       if (e.code === 'Space' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
         spaceDown.current = true;
         setPanning(true);
@@ -209,10 +211,11 @@ export function DrawingCanvas() {
       sim: sim ? { lamps: sim.lamps, sockets: sim.sockets, switches: simSwitches, tripped: sim.tripped.size > 0 } : undefined,
       filter,
       colorByGroup,
-      showCableLabels,
-      showWallLengths,
+      showCableLabels: text.cables,
+      showWallLengths: text.walls,
+      hideText: { names: !text.names, numbers: !text.numbers, rooms: !text.rooms, other: !text.other },
     }),
-    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, showCableLabels, showWallLengths, sim, simSwitches, filter],
+    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);
@@ -240,7 +243,7 @@ export function DrawingCanvas() {
         <RenderContext.Provider value={ctx}>
           <g transform={transform}>
             {layers.grid && <Grid vp={vp} w={canvasSize.w} h={canvasSize.h} gridMm={project.settings.gridMm} />}
-            {sheet && <SheetDrawing sheet={sheet} layers={layers} />}
+            {sheet && <SheetDrawing sheet={sheet} layers={text.notes ? layers : { ...layers, texts: false }} />}
             {sheet && showPlan && <PlanOverlay sheet={sheet} />}
             {sheet && <SelectionOverlay sheet={sheet} selection={selection} handles={handles} />}
             <PreviewOverlay preview={preview} />

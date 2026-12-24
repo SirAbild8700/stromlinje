@@ -8,12 +8,14 @@ import { newId } from '../model/ids';
 import type { MaterialLineOverride, Project, SupplierKey } from '../model/types';
 import { NumberInput, TextInput } from '../panels/fields';
 import { platform } from '../platform/platform';
+import { Modal } from '../ui/Modal';
 import { formatEl, kr, normEan, normEl, openTarget, parsePastedRefs, searchItems, supplierName, supplierShort, visibleSuppliers, type PriceBook, type PriceItem } from '../prices/pricebook';
 import { setItemQuote } from '../prices/actions';
 import { SupplierChips, SupplierDot } from './SuppliersCard';
 import { priceLines, priceTotals, type PricedLine, type PriceTotals } from '../prices/pricing';
 import { usePrices } from '../prices/store';
 import { printDocument, type DocSpec } from '../print/PrintDialog';
+import { usePagePrint } from '../app/pagePrint';
 import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { showOnDrawing } from '../app/commands';
@@ -141,46 +143,44 @@ function LinksDialog({ line, book, onClose }: { line: MaterialLine; book: PriceB
     onClose();
   };
   return (
-    <div className="modal-backdrop" onMouseDown={(ev) => ev.target === ev.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label="Varelinks" data-testid="links-dialog" onKeyDown={(ev) => ev.key === 'Escape' && onClose()}>
-        <h3>Varelinks: {line.name}</h3>
-        <p className="modal-hint">
-          Åbn varen hos forhandleren, kopiér adressen (og gerne teksten med EAN-nummeret), og sæt den ind her. Så går knappen direkte til varen.
-          {refs.el ? ' Linkene gemmes i prisbogen og bruges i alle projekter med samme EL-nr.' : ' Linkene gemmes i projektet.'}
-        </p>
-        <label className="field">
-          <span className="field-label">Indsæt adresse eller tekst fra varesiden</span>
-          <textarea rows={3} value={paste} onChange={(ev) => onPaste(ev.target.value)} placeholder="https://www.lemu.dk/da/produkt/…" data-testid="links-paste" />
+    <Modal label="Varelinks" onClose={onClose} testid="links-dialog">
+      <h3>Varelinks: {line.name}</h3>
+      <p className="modal-hint">
+        Åbn varen hos forhandleren, kopiér adressen (og gerne teksten med EAN-nummeret), og sæt den ind her. Så går knappen direkte til varen.
+        {refs.el ? ' Linkene gemmes i prisbogen og bruges i alle projekter med samme EL-nr.' : ' Linkene gemmes i projektet.'}
+      </p>
+      <label className="field">
+        <span className="field-label">Indsæt adresse eller tekst fra varesiden</span>
+        <textarea rows={3} value={paste} onChange={(ev) => onPaste(ev.target.value)} placeholder="https://www.lemu.dk/da/produkt/…" data-testid="links-paste" />
+      </label>
+      {msg && <p className="modal-hint">{msg}</p>}
+      {book.suppliers
+        .filter((s) => !s.hidden || links[s.id])
+        .map((s) => (
+        <label key={s.id} className="field">
+          <span className="field-label">{s.name}</span>
+          <span className="price-edit">
+            <input value={links[s.id] ?? ''} placeholder="(søgning)" onChange={(ev) => setLinks((x) => ({ ...x, [s.id]: ev.target.value }))} data-testid={`link-${s.id}`} />
+            {links[s.id] && (
+              <button className="small" onClick={() => setLinks((x) => ({ ...x, [s.id]: '' }))} title="Fjern linket">
+                ×
+              </button>
+            )}
+          </span>
         </label>
-        {msg && <p className="modal-hint">{msg}</p>}
-        {book.suppliers
-          .filter((s) => !s.hidden || links[s.id])
-          .map((s) => (
-          <label key={s.id} className="field">
-            <span className="field-label">{s.name}</span>
-            <span className="price-edit">
-              <input value={links[s.id] ?? ''} placeholder="(søgning)" onChange={(ev) => setLinks((x) => ({ ...x, [s.id]: ev.target.value }))} data-testid={`link-${s.id}`} />
-              {links[s.id] && (
-                <button className="small" onClick={() => setLinks((x) => ({ ...x, [s.id]: '' }))} title="Fjern linket">
-                  ×
-                </button>
-              )}
-            </span>
-          </label>
-        ))}
-        <label className="field">
-          <span className="field-label">EAN-nummer</span>
-          <input value={ean} onChange={(ev) => setEan(ev.target.value)} placeholder="fx 5703302094610" data-testid="link-ean" />
-        </label>
-        <p className="modal-hint">Uden gemt link søger knapperne på EL-nr., ellers på EAN, ellers på betegnelsen.</p>
-        <div className="modal-buttons">
-          <button onClick={onClose}>Annuller</button>
-          <button className="primary" onClick={save} data-testid="links-save">
-            Gem
-          </button>
-        </div>
+      ))}
+      <label className="field">
+        <span className="field-label">EAN-nummer</span>
+        <input value={ean} onChange={(ev) => setEan(ev.target.value)} placeholder="fx 5703302094610" data-testid="link-ean" />
+      </label>
+      <p className="modal-hint">Uden gemt link søger knapperne på EL-nr., ellers på EAN, ellers på betegnelsen.</p>
+      <div className="modal-buttons">
+        <button onClick={onClose}>Annuller</button>
+        <button className="primary" onClick={save} data-testid="links-save">
+          Gem
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -233,8 +233,10 @@ export function MaterialsPage() {
       ),
     });
 
+  usePagePrint(print);
+
   return (
-    <div className="page">
+    <div className="page wide-page">
       <div className="page-head">
         <h2>Materialeliste</h2>
         <div className="btn-row">
@@ -378,27 +380,30 @@ function MaterialTable({
   onLinks: (l: MaterialLine) => void;
 }) {
   return (
-    <table className="grid-table materials-table">
-      <thead>
-        <tr>
-          <th>EL-nr.</th>
-          <th>Betegnelse</th>
-          <th className="num">Antal</th>
-          <th>Enhed</th>
-          <th title="Åbn varen hos forhandleren (gemt link, ellers søgning på EL-nr. – eller på betegnelsen, hvis der ikke er et EL-nr.)">Se hos</th>
-          <th>Forhandler</th>
-          <th className="num">Stykpris</th>
-          <th className="num">Beløb</th>
-          <th>Grundlag</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((l) => (
-          <MaterialRow key={l.key} line={l} priced={pricedByKey.get(l.key)} book={book} onFind={onFind} onLinks={onLinks} />
-        ))}
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table className="grid-table materials-table" style={{ ['--sup-count' as string]: visibleSuppliers(book).length }}>
+        <thead>
+          <tr>
+            <th className="c-el">EL-nr.</th>
+            <th className="c-name">Betegnelse</th>
+            <th className="c-qty num">Antal</th>
+            <th className="c-see" title="Åbn varen hos forhandleren (gemt link, ellers søgning på EL-nr. – eller på betegnelsen, hvis der ikke er et EL-nr.)">
+              Se hos
+            </th>
+            <th className="c-sup">Forhandler</th>
+            <th className="c-price num">Stykpris</th>
+            <th className="c-sum num">Beløb</th>
+            <th className="c-basis">Grundlag</th>
+            <th className="c-act" />
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <MaterialRow key={l.key} line={l} priced={pricedByKey.get(l.key)} book={book} onFind={onFind} onLinks={onLinks} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -444,6 +449,28 @@ function MaterialRow({
       ))}
     </select>
   );
+  const basis =
+    (l.refs?.length ?? 0) > 0 ? (
+      <button className="link small basis-link" onClick={() => showOnDrawing(l.refs!, { materialKeys: [l.key] })} title={`${l.basis}\nKlik for at vise på tegningen`}>
+        {l.basis}
+      </button>
+    ) : (
+      l.basis
+    );
+  const hasBook = Object.keys(book.items).length > 0;
+  const onMenu = (v: string) => {
+    if (v === 'find') onFind(l);
+    else if (v === 'hide') setOverride(l.key, { hidden: l.hidden ? undefined : true });
+    else if (v === 'local') setLineLocal(l, !l.local);
+    else if (v === 'open') openCatalogItem(l.catalogId!);
+    else if (v === 'save') {
+      saveLineToCatalog(l);
+      useEditor.getState().set({ statusMessage: `"${l.name}" er gemt i kataloget og bruges nu i alle projekter.` });
+    } else if (v === 'delete')
+      useProject.getState().mutate((d) => {
+        if (d.materials) d.materials.extra = d.materials.extra.filter((x) => x.id !== l.extraId);
+      });
+  };
   return (
     <tr className={l.hidden ? 'hidden-row' : ''}>
       <td>
@@ -453,23 +480,27 @@ function MaterialRow({
           onChange={(v) => patchLine(l, { elNumber: v.trim() })}
         />
       </td>
-      <td>
+      <td title={l.name}>
         <TextInput value={l.name} onChange={(v) => patchLine(l, { name: v })} />
+        {/* På smalle skærme står grundlaget her i stedet for i sin egen kolonne */}
+        {l.basis && <div className="basis-inline muted">{basis}</div>}
         {l.local && (
           <div className="price-date" title="Rettelser på linjen gælder kun dette projekt">
             kun dette projekt
           </div>
         )}
       </td>
-      <td className="num">
+      <td className="num nowrap">
         {isExtra ? (
-          <NumberInput value={l.quantity} min={0} onChange={(v) => updateExtra(l.extraId!, { quantity: v ?? 0 })} />
+          <span className="qty-edit">
+            <NumberInput value={l.quantity} min={0} onChange={(v) => updateExtra(l.extraId!, { quantity: v ?? 0 })} />
+            <TextInput value={l.unit} onChange={(v) => updateExtra(l.extraId!, { unit: v })} />
+          </span>
         ) : (
-          l.quantity.toLocaleString('da-DK')
+          `${l.quantity.toLocaleString('da-DK')} ${l.unit}`
         )}
       </td>
-      <td>{isExtra ? <TextInput value={l.unit} onChange={(v) => updateExtra(l.extraId!, { unit: v })} /> : l.unit}</td>
-      <td className="nowrap">
+      <td>
         <SupplierButtons line={l} book={book} onLinks={onLinks} />
       </td>
       <td className="nowrap">
@@ -501,7 +532,6 @@ function MaterialRow({
               allowEmpty
               min={0}
               decimals={2}
-              width={110}
               placeholder={p?.lockedMissing ? `ingen ${sup?.short ?? ''}` : ''}
               onChange={(v) => usePrices.getState().setQuote(el, target, v ?? null, l.name)}
             />
@@ -522,7 +552,6 @@ function MaterialRow({
               allowEmpty
               min={0}
               decimals={2}
-              width={110}
               placeholder={p?.lockedMissing ? `ingen ${sup?.short ?? ''}` : ''}
               onChange={(v) => setItemQuote(l.quoteItemId!, target, v ?? null)}
             />
@@ -544,7 +573,6 @@ function MaterialRow({
               allowEmpty
               min={0}
               decimals={2}
-              width={110}
               onChange={(v) => patchLine(l, { price: v ?? null })}
             />
             {l.manualPrice !== undefined && (isExtra || l.local) && <div className="price-date">kun i projektet</div>}
@@ -552,34 +580,10 @@ function MaterialRow({
         )}
       </td>
       <td className="num nowrap">{priced?.amount !== null && priced?.amount !== undefined ? kr(priced.amount) : '–'}</td>
-      <td className="muted small" title={l.basis}>
-        {(l.refs?.length ?? 0) > 0 ? (
-          <button className="link small basis-link" onClick={() => showOnDrawing(l.refs!, { materialKeys: [l.key] })} title="Vis på tegningen">
-            {l.basis}
-          </button>
-        ) : (
-          l.basis
-        )}
+      <td className="c-basis muted small" title={l.basis}>
+        {basis}
       </td>
-      <td className="nowrap">
-        {!isExtra &&
-          (l.catalogId ? (
-            <button className="small cat-star on" onClick={() => openCatalogItem(l.catalogId!)} title="Linjen bruger en vare fra dit katalog – klik for at åbne varen" data-testid={`mat-cat-${l.key}`}>
-              ★
-            </button>
-          ) : (
-            <button
-              className="small cat-star"
-              onClick={() => {
-                saveLineToCatalog(l);
-                useEditor.getState().set({ statusMessage: `"${l.name}" er gemt i kataloget og bruges nu i alle projekter.` });
-              }}
-              title="Gem i kataloget: navn, EL-nr. og pris bruges så i alle projekter (og symbolerne får varen)"
-              data-testid={`mat-save-${l.key}`}
-            >
-              ☆
-            </button>
-          ))}{' '}
+      <td className="nowrap c-act">
         {(l.refs?.length ?? 0) > 0 && (
           <button
             className="small mat-show"
@@ -590,44 +594,19 @@ function MaterialRow({
             ⌖ Vis
           </button>
         )}{' '}
-        {isExtra ? (
-          <>
-            {Object.keys(book.items).length > 0 && (
-              <button className="small" onClick={() => onFind(l)} title="Find varen i prisbogen">
-                Find…
-              </button>
-            )}{' '}
-            <button
-              className="danger small"
-              onClick={() =>
-                useProject.getState().mutate((d) => {
-                  if (d.materials) d.materials.extra = d.materials.extra.filter((x) => x.id !== l.extraId);
-                })
-              }
-            >
-              Slet
-            </button>
-          </>
-        ) : (
-          <select
-            className="small line-menu"
-            value=""
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'find') onFind(l);
-              else if (v === 'hide') setOverride(l.key, { hidden: l.hidden ? undefined : true });
-              else if (v === 'local') setLineLocal(l, !l.local);
-            }}
-            title="Flere handlinger"
-            aria-label="Flere handlinger"
-            data-testid={`mat-menu-${l.key}`}
-          >
-            <option value="">⋯</option>
-            {Object.keys(book.items).length > 0 && <option value="find">Find varen i prisbogen…</option>}
-            <option value="hide">{l.hidden ? 'Tag linjen med igen' : 'Skjul linjen (også på udskriften)'}</option>
-            <option value="local">{l.local ? '✓ Rettelser kun i dette projekt (klik: gem i kataloget)' : 'Rettelser kun i dette projekt'}</option>
-          </select>
-        )}
+        <select className="small line-menu" value="" onChange={(e) => onMenu(e.target.value)} title="Flere handlinger" aria-label="Flere handlinger" data-testid={`mat-menu-${l.key}`}>
+          <option value="">⋯</option>
+          {!isExtra &&
+            (l.catalogId ? (
+              <option value="open">★ Åbn varen i kataloget</option>
+            ) : (
+              <option value="save">☆ Gem i kataloget (bruges i alle projekter)</option>
+            ))}
+          {hasBook && <option value="find">Find varen i prisbogen…</option>}
+          {!isExtra && <option value="hide">{l.hidden ? 'Tag linjen med igen' : 'Skjul linjen (også på udskriften)'}</option>}
+          {!isExtra && <option value="local">{l.local ? '✓ Rettelser kun i dette projekt (klik: gem i kataloget)' : 'Rettelser kun i dette projekt'}</option>}
+          {isExtra && <option value="delete">Slet linjen</option>}
+        </select>
       </td>
     </tr>
   );
@@ -643,44 +622,42 @@ function FindItemDialog({ line, book, onClose }: { line: MaterialLine; book: Pri
   };
   const total = Object.keys(book.items).length;
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal wide" role="dialog" aria-label="Find vare" data-testid="find-dialog" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-        <h3>Find vare til "{line.name}"</h3>
-        <input autoFocus placeholder="Søg på EL-nr. eller betegnelse …" value={q} onChange={(e) => setQ(e.target.value)} data-testid="find-query" />
-        {total === 0 ? (
-          <p className="muted">
-            Prisbogen er tom. Importér en prisfil under{' '}
-            <button className="link-btn" onClick={() => (onClose(), useEditor.getState().set({ section: 'priser' }))}>
-              Varer → Alle priser
-            </button>
-            , eller skriv EL-nummeret direkte i listen.
-          </p>
-        ) : (
-          <div className="find-results">
-            <table className="grid-table compact">
-              <tbody>
-                {results.map((it) => {
-                  const best = Object.entries(it.quotes)
-                    .filter(([id]) => !book.suppliers.find((s) => s.id === id)?.hidden)
-                    .sort((a, b) => a[1]!.price - b[1]!.price)[0];
-                  return (
-                    <tr key={it.el} className="clickable" onClick={() => pick(it)}>
-                      <td className="nowrap">{formatEl(it.el)}</td>
-                      <td>{it.name}</td>
-                      <td className="num nowrap">{best ? `${kr(best[1]!.price)} kr. (${supplierShort(book, best[0])})` : '–'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {results.length === 0 && <p className="muted small">Ingen varer passer til søgningen.</p>}
-          </div>
-        )}
-        <div className="modal-buttons">
-          <button onClick={onClose}>Luk</button>
+    <Modal label="Find vare" onClose={onClose} wide testid="find-dialog">
+      <h3>Find vare til "{line.name}"</h3>
+      <input autoFocus placeholder="Søg på EL-nr. eller betegnelse …" value={q} onChange={(e) => setQ(e.target.value)} data-testid="find-query" />
+      {total === 0 ? (
+        <p className="muted">
+          Prisbogen er tom. Importér en prisfil under{' '}
+          <button className="link-btn" onClick={() => (onClose(), useEditor.getState().set({ section: 'priser' }))}>
+            Varer → Alle priser
+          </button>
+          , eller skriv EL-nummeret direkte i listen.
+        </p>
+      ) : (
+        <div className="find-results">
+          <table className="grid-table compact">
+            <tbody>
+              {results.map((it) => {
+                const best = Object.entries(it.quotes)
+                  .filter(([id]) => !book.suppliers.find((s) => s.id === id)?.hidden)
+                  .sort((a, b) => a[1]!.price - b[1]!.price)[0];
+                return (
+                  <tr key={it.el} className="clickable" onClick={() => pick(it)}>
+                    <td className="nowrap">{formatEl(it.el)}</td>
+                    <td>{it.name}</td>
+                    <td className="num nowrap">{best ? `${kr(best[1]!.price)} kr. (${supplierShort(book, best[0])})` : '–'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {results.length === 0 && <p className="muted small">Ingen varer passer til søgningen.</p>}
         </div>
+      )}
+      <div className="modal-buttons">
+        <button onClick={onClose}>Luk</button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

@@ -25,6 +25,7 @@ import { CircuitsPage } from './pages/CircuitsPage';
 import { HelpDialog } from './panels/HelpDialog';
 import { WiringDialog } from './panels/WiringDialog';
 import { MenuBar, SubNav } from './panels/MenuBar';
+import { PageMessage } from './panels/DocBar';
 import { installBadges } from './app/badges';
 import { RightPanel } from './panels/RightPanel';
 import { SearchPalette } from './panels/SearchPalette';
@@ -269,6 +270,7 @@ export function App() {
           <StatusBar />
         </Guard>
       )}
+      <PageMessage />
       <Guard area="vinduet" overlay onClose={closeWindows}>
         <PlanRoomDialog />
         <BuilderDialog />

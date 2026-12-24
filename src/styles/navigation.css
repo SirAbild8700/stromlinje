@@ -185,12 +185,12 @@
 
 /* Søgning (Ctrl+K, v0.25) */
 .search-field {
-  margin-left: auto;
+  margin-left: 8px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 24px;
-  min-width: 210px;
+  min-width: 170px;
   padding: 0 6px 0 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -209,10 +209,6 @@
 }
 .search-field kbd {
   font-size: 10.5px;
-}
-.search-field + .doc-title {
-  margin-left: 12px;
-  max-width: 28vw;
 }
 .srch-backdrop {
   position: fixed;
@@ -350,7 +346,12 @@
   background: var(--accent-soft);
   border-radius: 4px;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1320px) {
+  .doc-buttons button span {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
   .search-field {
     min-width: 0;
   }

@@ -1,7 +1,7 @@
 import { CABLE_PRESETS, WALL_KINDS } from '../model/catalog';
 import { useProject } from '../store/projectStore';
 import { useShallow } from 'zustand/react/shallow';
-import { houseModeOf, useEditor, type HouseMode, type ViewMode } from '../store/editorStore';
+import { setDrawText, houseModeOf, useEditor, type HouseMode, type ViewMode } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { FURNITURE_KINDS } from '../furniture/catalog';
 import type { FurnitureKind } from '../model/types';
@@ -24,13 +24,12 @@ export function ToolOptions() {
       wallThicknessMm: s.wallThicknessMm,
       wallMode: s.wallMode,
       roomMode: s.roomMode,
-      showWallLengths: s.showWallLengths,
+      text: s.text,
       doorWidthMm: s.doorWidthMm,
       windowWidthMm: s.windowWidthMm,
       hingeRight: s.hingeRight,
       activeSymbolId: s.activeSymbolId,
       activeCablePresetId: s.activeCablePresetId,
-      showCableLabels: s.showCableLabels,
       textSizeMm: s.textSizeMm,
       set: s.set,
     })),
@@ -126,7 +125,7 @@ export function ToolOptions() {
           </span>
           <AutoHelp k="værktøj:Indvendige mål" />
           <label className="opt">
-            <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
+            <input type="checkbox" checked={ed.text.walls} onChange={(e) => setDrawText({ walls: e.target.checked })} /> Vis væglængder
           </label>
           <span className="opt-hint">
             {wallMeasure === 'inderside'
@@ -188,7 +187,7 @@ export function ToolOptions() {
       content = (
         <>
           <label className="opt">
-            <input type="checkbox" checked={ed.showWallLengths} onChange={(e) => set({ showWallLengths: e.target.checked })} /> Vis væglængder
+            <input type="checkbox" checked={ed.text.walls} onChange={(e) => setDrawText({ walls: e.target.checked })} /> Vis væglængder
           </label>
           <span className="opt-hint">Klik ved siden af et rum for at sætte et nyt rum ind dér. Klik i et rum for at rette målene. Indstillinger i fanen Rumplan.</span>
         </>
@@ -310,7 +309,7 @@ export function ToolOptions() {
           </label>
           {['svagstrøm', 'data'].includes(cables.find((p) => p.id === ed.activeCablePresetId)?.spec.kind ?? '') ? dcSelect : groupSelect}
           <label className="opt">
-            <input type="checkbox" checked={ed.showCableLabels} onChange={(e) => set({ showCableLabels: e.target.checked })} /> Vis kabelbetegnelser
+            <input type="checkbox" checked={ed.text.cables} onChange={(e) => setDrawText({ cables: e.target.checked })} /> Vis kabelbetegnelser
           </label>
         </>
       );

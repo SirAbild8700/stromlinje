@@ -28,10 +28,12 @@ export function ZonesLayer({ sheet }: { sheet: Sheet }) {
           <g key={z.id}>
             {z.zone2 && <path d={path(z.zone2)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.08} stroke="#3d8fd6" strokeWidth={sw(ctx, 8, 1)} strokeDasharray={dash} />}
             <path d={path(z.zone1)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.16} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1.2)} strokeDasharray={dash} />
-            <text x={c1.x} y={c1.y + ts * 1.4} fontSize={ts * 0.8} textAnchor="middle" fill="#1d5d99" style={{ fontFamily: 'Arial, sans-serif' }}>
-              {z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1'} · op til {z.heightMm} mm
-            </text>
-            {top2 && (
+            {!ctx.hideText?.other && (
+              <text x={c1.x} y={c1.y + ts * 1.4} fontSize={ts * 0.8} textAnchor="middle" fill="#1d5d99" style={{ fontFamily: 'Arial, sans-serif' }}>
+                {z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1'} · op til {z.heightMm} mm
+              </text>
+            )}
+            {top2 && !ctx.hideText?.other && (
               <text
                 x={top2.x}
                 y={top2.y + ts * 1.3}

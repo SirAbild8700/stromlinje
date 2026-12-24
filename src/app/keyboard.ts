@@ -1,11 +1,9 @@
 import { getController, zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { TOOL_KEYS } from '../panels/Toolbar';
 import { useProject } from '../store/projectStore';
-import { setRightHidden, useEditor } from '../store/editorStore';
-import { isDialogOpen } from '../ui/dialogs';
-import { isPlanDialogOpen } from '../plan/actions';
-import { isBuilderOpen } from '../canvas/tools/builder';
-import { useAutoPrices } from '../prices/autoRun';
+import { setRightHidden, toggleDrawText, useEditor } from '../store/editorStore';
+import { isWriting, layerHasKey } from '../ui/layers';
+import { printPage } from './pagePrint';
 import {
   copySelection,
   cutSelection,
@@ -30,61 +28,87 @@ function isTyping(e: KeyboardEvent): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
 }
 
+/**
+ * Genveje, der virker på alle sider – også mens markøren står i et felt (Gem, Åbn, Søg …). De fanges, før feltet får
+ * tasten. Returnerer true, når tasten blev brugt.
+ */
+function globalKey(e: KeyboardEvent): boolean {
+  const ed = useEditor.getState();
+  const ctrl = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+  if (ctrl && !e.altKey) {
+    switch (k) {
+      case 's':
+        commitField();
+        void saveProject(e.shiftKey);
+        return true;
+      case 'o':
+        commitField();
+        void openProjectCmd();
+        return true;
+      case 'n':
+        commitField();
+        void newProjectCmd();
+        return true;
+      case 'k':
+        ed.set({ showSearch: true, showHelp: false });
+        return true;
+      case 'p':
+        commitField();
+        printPage();
+        return true;
+    }
+  }
+  if (e.key === 'F1') {
+    ed.set({ showHelp: true });
+    return true;
+  }
+  // F4: skjul/vis højre panel. Alt+F4 lukker vinduet og røres ikke.
+  if (e.key === 'F4' && !ctrl && !e.altKey && ed.section === 'tegning') {
+    setRightHidden(!ed.rightHidden);
+    return true;
+  }
+  return false;
+}
+
+/** Felterne gemmer deres tekst, når markøren forlader dem – så det, der lige er tastet, kommer med. */
+function commitField() {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+  el.blur();
+  el.focus({ preventScroll: true });
+  // Skifter linjen plads i en liste, når teksten gemmes, mister feltet markøren – så gives den tilbage
+  requestAnimationFrame(() => {
+    if (el.isConnected && document.activeElement === document.body) el.focus({ preventScroll: true });
+  });
+}
+
 export function installKeyboard(): () => void {
-  const onKeyDown = (e: KeyboardEvent) => {
-    const ed = useEditor.getState();
-    if (isDialogOpen() || isPlanDialogOpen() || isBuilderOpen() || useAutoPrices.getState().dialog || ed.showPrint || ed.showSearch) return;
-    if (ed.showHelp) {
-      if (e.key === 'Escape' || e.key === 'F1') ed.set({ showHelp: false });
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  const onCapture = (e: KeyboardEvent) => {
+    // Et vindue eller en menu ejer tastaturet; hjælpen kan dog lukkes med F1 og skiftes til søgning med Ctrl+K
+    if (layerHasKey(e)) {
+      const ed = useEditor.getState();
+      const toSearch = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+      if (ed.showHelp && (e.key === 'F1' || toSearch)) {
         e.preventDefault();
-        ed.set({ showHelp: false, showSearch: true });
+        ed.set({ showHelp: false, showSearch: toSearch });
       }
       return;
     }
-    if (ed.showWhatsNew) {
-      if (e.key === 'Escape') ed.set({ showWhatsNew: false });
-      return;
-    }
+    if (!globalKey(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (layerHasKey(e)) return;
+    const ed = useEditor.getState();
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-
-    // Globale genveje der også virker i felter.
-    if (ctrl && k === 's') {
+    // Fortryd og gentag virker på alle sider (v0.36). I et tekstfelt fortryder de det, der skrives.
+    if (ctrl && (k === 'z' || k === 'y') && !isWriting(e.target)) {
       e.preventDefault();
-      void saveProject(e.shiftKey);
-      return;
-    }
-    if (ctrl && k === 'o') {
-      e.preventDefault();
-      void openProjectCmd();
-      return;
-    }
-    if (ctrl && k === 'n') {
-      e.preventDefault();
-      void newProjectCmd();
-      return;
-    }
-    // Ctrl+K: søg efter alt (også når markøren står i et felt).
-    if (ctrl && k === 'k') {
-      e.preventDefault();
-      ed.set({ showSearch: true, showHelp: false });
-      return;
-    }
-    if (ctrl && k === 'p') {
-      e.preventDefault();
-      ed.set({ showPrint: true });
-      return;
-    }
-    if (e.key === 'F1') {
-      e.preventDefault();
-      ed.set({ showHelp: true });
-      return;
-    }
-    // F4: skjul/vis højre panel (også når markøren står i et felt). Alt+F4 lukker vinduet og røres ikke.
-    if (e.key === 'F4' && !ctrl && !e.altKey && ed.section === 'tegning') {
-      e.preventDefault();
-      setRightHidden(!ed.rightHidden);
+      if (k === 'y' || e.shiftKey) redo();
+      else undo();
       return;
     }
     if (isTyping(e)) return;
@@ -99,15 +123,6 @@ export function installKeyboard(): () => void {
 
     if (ctrl) {
       switch (k) {
-        case 'z':
-          e.preventDefault();
-          if (e.shiftKey) redo();
-          else undo();
-          return;
-        case 'y':
-          e.preventDefault();
-          redo();
-          return;
         case 'c':
           e.preventDefault();
           copySelection();
@@ -189,13 +204,20 @@ export function installKeyboard(): () => void {
       zoomToSelection();
       return;
     }
+    // Shift+T: vis/skjul teksterne på tegningen
+    if (k === 't' && e.shiftKey) {
+      toggleDrawText();
+      return;
+    }
     const tool = TOOL_KEYS[k];
     if (tool && !e.shiftKey) ed.setTool(tool);
   };
   const onKeyUp = (e: KeyboardEvent) => getController()?.keyUp(e);
+  window.addEventListener('keydown', onCapture, true);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   return () => {
+    window.removeEventListener('keydown', onCapture, true);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
   };
