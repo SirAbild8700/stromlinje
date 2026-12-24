@@ -153,7 +153,7 @@ export function DirectoryPage() {
             Fra tavledesignet "{board.name}": {board.rows} skinner á {board.modulesPerRow} moduler (17,5 mm).
           </p>
         )}
-        <div className="strips-preview">
+        <div className="strips-preview light">
           <StripsView strips={strips} heightMm={prefs.heightMm} colors={prefs.colors} />
         </div>
       </section>

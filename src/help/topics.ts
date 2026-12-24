@@ -247,6 +247,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Rummets navn og areal finder selv en ledig plads, så det ikke står oven i symboler, kabler, skabe og døre. Med Vælg (V) kan du trække navnet et andet sted hen – så bliver det der. "Automatisk plads" i rummets egenskaber sætter det tilbage. Pladsen er den samme på udskriften.',
   },
   {
+    id: 'tema',
+    title: 'Lyst eller mørkt',
+    keywords: 'tema mørk sort nat dark mode hvid tegning baggrund farver windows',
+    text:
+      'Vis → Tema: lyst, mørkt eller som Windows. I det mørke tema er tegningen og tavlen også mørke, og en indlæst plantegning vendes, så stregerne er lyse. Vil du tegne på hvidt papir, så slå "Hold tegningen hvid i mørkt tema" til. Udskrifter og PDF er altid hvide, og valget huskes på computeren.',
+  },
+  {
     id: 'stoerrelse',
     title: 'Tekst og knapper større eller mindre',
     keywords: 'størrelse zoom kompakt normal stor skrift bogstaver læse syn bærbar skærm',

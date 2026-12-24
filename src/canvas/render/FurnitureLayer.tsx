@@ -5,7 +5,7 @@ import type { FurnitureRun, Point } from '../../model/types';
 import { sw, useRenderCtx } from './context';
 
 const pts = (p: Point[]) => p.map((q) => `${q.x},${q.y}`).join(' ');
-const STROKE = '#5b6472';
+const STROKE = 'var(--d-furn)';
 
 /** Inventar set ovenfra: bordplade, moduler, hvidevarer; hængende skabe stiplet. */
 export function FurnitureLayer({ runs }: { runs: FurnitureRun[] }) {
@@ -25,7 +25,7 @@ export function RunShape({ run: r, preview }: { run: FurnitureRun; preview?: boo
   const f = runFrame(r);
   const hanging = isHanging(r);
   const dash = hanging ? `${sw(ctx, 60, 5)} ${sw(ctx, 40, 3)}` : undefined;
-  const fill = r.kind === 'hoejskab' ? '#e9ecf0' : hasWorktop(r) ? '#f1ece4' : hanging ? 'none' : '#eef0f3';
+  const fill = r.kind === 'hoejskab' ? 'var(--d-furn-tall)' : hasWorktop(r) ? 'var(--d-furn-top)' : hanging ? 'none' : 'var(--d-furn-low)';
   const ts = Math.min(ctx.settings.textSizeMm * 0.5, r.depthMm * 0.28);
   const D = r.depthMm;
   return (
@@ -48,7 +48,7 @@ export function RunShape({ run: r, preview }: { run: FurnitureRun; preview?: boo
           const w = Math.min(m.widthMm - 120, 500);
           const h = Math.min(D - 160, 400);
           const corners = [runPoint(r, mid - w / 2, D * 0.5 - h / 2), runPoint(r, mid + w / 2, D * 0.5 - h / 2), runPoint(r, mid + w / 2, D * 0.5 + h / 2), runPoint(r, mid - w / 2, D * 0.5 + h / 2)];
-          out.push(<polygon key="v" points={pts(corners)} fill="#dfe8f1" stroke={STROKE} strokeWidth={sw(ctx, 6, 0.7)} strokeLinejoin="round" />);
+          out.push(<polygon key="v" points={pts(corners)} fill="var(--d-furn-appliance)" stroke={STROKE} strokeWidth={sw(ctx, 6, 0.7)} strokeLinejoin="round" />);
           out.push(<circle key="vh" cx={c.x} cy={c.y} r={Math.min(w, h) * 0.08} fill="none" stroke={STROKE} strokeWidth={sw(ctx, 5, 0.6)} />);
         } else if (m.content === 'kogeplade') {
           const rr = Math.min(m.widthMm, D) * 0.13;
@@ -59,20 +59,20 @@ export function RunShape({ run: r, preview }: { run: FurnitureRun; preview?: boo
             [0.22, 0.7],
           ]) {
             const c = runPoint(r, mid + ds * m.widthMm, dd * D);
-            out.push(<circle key={`k${ds}${dd}`} cx={c.x} cy={c.y} r={rr} fill="none" stroke="#3b3f46" strokeWidth={sw(ctx, 8, 0.8)} />);
+            out.push(<circle key={`k${ds}${dd}`} cx={c.x} cy={c.y} r={rr} fill="none" stroke="var(--d-furn-text)" strokeWidth={sw(ctx, 8, 0.8)} />);
           }
         } else if (CONTENT_SHORT[m.content]) {
           if (!ctx.hideText?.other) {
             const c = runPoint(r, mid, D * 0.55);
             out.push(
-              <text key="t" x={c.x} y={c.y} fontSize={ts} textAnchor="middle" dominantBaseline="central" fill="#3b4250" style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>
+              <text key="t" x={c.x} y={c.y} fontSize={ts} textAnchor="middle" dominantBaseline="central" fill="var(--d-furn-text)" style={{ fontFamily: 'Arial, sans-serif', fontWeight: 700 }}>
                 {CONTENT_SHORT[m.content]}
               </text>,
             );
           }
-          out.push(<line key="x1" {...seg(runPoint(r, s0 + 20, D - 20), runPoint(r, s1 - 20, D - 20))} stroke="#8c93a0" strokeWidth={sw(ctx, 5, 0.5)} />);
+          out.push(<line key="x1" {...seg(runPoint(r, s0 + 20, D - 20), runPoint(r, s1 - 20, D - 20))} stroke="var(--d-furn-2)" strokeWidth={sw(ctx, 5, 0.5)} />);
         } else if (m.content === 'pasliste') {
-          out.push(<line key="p" {...seg(runPoint(r, s0, 0), runPoint(r, s1, D))} stroke="#aab0ba" strokeWidth={sw(ctx, 4, 0.5)} />);
+          out.push(<line key="p" {...seg(runPoint(r, s0, 0), runPoint(r, s1, D))} stroke="var(--d-furn-2)" strokeWidth={sw(ctx, 4, 0.5)} />);
         }
         return <g key={i}>{out}</g>;
       })}
@@ -85,7 +85,7 @@ export function RunShape({ run: r, preview }: { run: FurnitureRun; preview?: boo
           fontSize={ts * 0.8}
           textAnchor="middle"
           dominantBaseline="central"
-          fill="#6b7280"
+          fill="var(--d-ink-3)"
           style={{ fontFamily: 'Arial, sans-serif' }}
         >
           {r.name}

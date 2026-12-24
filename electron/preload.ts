@@ -38,5 +38,6 @@ contextBridge.exposeInMainWorld('stromlinje', {
   priceDone: (slot?: string) => ipcRenderer.invoke('prices:done', slot),
   logError: (text: string) => ipcRenderer.invoke('log:error', text),
   setZoom: (factor: number) => webFrame.setZoomFactor(factor),
+  setTheme: (theme: string) => ipcRenderer.send('app:theme', theme),
   openErrorLog: () => ipcRenderer.invoke('log:open'),
 });

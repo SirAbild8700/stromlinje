@@ -4,8 +4,8 @@ import { fromLocal, roofGeom, roofOutline } from '../../roof/geometry';
 import { sw, useRenderCtx } from './context';
 
 const pts = (p: Point[]) => p.map((q) => `${q.x},${q.y}`).join(' ');
-const ROOF = '#8a5a2b';
-const TRUSS = '#b9895a';
+const ROOF = 'var(--d-roof)';
+const TRUSS = 'var(--d-truss)';
 
 /** Saddeltaget set ovenfra: tagfod (udhæng), kip og spær. Kan ikke vælges – rettes under Ark → Tag. */
 export function RoofLayer({ sheet }: { sheet: Sheet }) {

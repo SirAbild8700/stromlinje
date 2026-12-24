@@ -26,7 +26,8 @@ import { createRoof } from '../panels/RoofSection';
 import { openWhatsNew } from '../panels/WhatsNewDialog';
 import { anyText } from '../store/drawText';
 import { UI_SIZES } from '../store/uiSize';
-import { setDrawText, setProblemView, setRightHidden, setUiSize, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
+import { THEMES } from '../store/theme';
+import { setDrawText, setProblemView, setRightHidden, setTheme, setUiSize, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
 import { historyWorksOn } from './history';
 import { canPrintPage, printPage } from './pagePrint';
 import { useProject } from '../store/projectStore';
@@ -126,6 +127,9 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: 'Vis højre panel (egenskaber)', shortcut: 'F4', action: () => setRightHidden(!ed.rightHidden), checked: !ed.rightHidden },
       'sep',
       // Tekst og knapper i hele programmet (v0.37)
+      ...THEMES.map((t) => ({ label: `Tema: ${t.label}`, action: () => setTheme({ theme: t.id }), checked: ed.theme === t.id })),
+      { label: 'Hold tegningen hvid i mørkt tema', action: () => setTheme({ whitePaper: !useEditor.getState().whitePaper }), checked: ed.whitePaper, disabled: !ed.dark },
+      'sep' as const,
       ...UI_SIZES.map((z) => ({ label: `Størrelse: ${z.label.toLowerCase()}`, action: () => setUiSize(z.id), checked: ed.uiSize === z.id })),
       'sep' as const,
       ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({

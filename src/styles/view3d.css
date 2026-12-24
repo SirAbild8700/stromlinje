@@ -53,11 +53,13 @@
   position: absolute;
   left: 8px;
   bottom: 8px;
-  right: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 7px;
   font-size: var(--fs-xs);
   color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border-radius: var(--radius);
   pointer-events: none;
-  text-shadow: 0 0 3px var(--panel);
 }
 .view3d-label {
   position: absolute;

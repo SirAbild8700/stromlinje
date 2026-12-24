@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { FrontLayout } from '../assembly/front';
 import { buildAssembly3D } from './assembly3d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ROOM_FILL } from '../canvas/render/context';
+import { FLOOR_3D } from './colors';
 import { formatNumber, polygonArea, polygonCentroid } from '../model/geometry';
 import { cableRouteHeight, deviceHeight, deviceIntoWall, deviceMountPoint, openingHeight, openingSill, wallHeight } from '../model/heights';
 import type { Cable, Device, Opening, Point, ProjectSettings, Room, Sheet, Wall } from '../model/types';
@@ -283,7 +283,7 @@ export function buildRoom(r: Room, elev: number, sheetId: string, labels: boolea
   const shape = new THREE.Shape(r.points.map((p) => new THREE.Vector2(p.x * M, p.y * M)));
   const geo = new THREE.ShapeGeometry(shape);
   geo.rotateX(Math.PI / 2);
-  const mat = new THREE.MeshStandardMaterial({ color: ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt, side: THREE.DoubleSide, roughness: 1 });
+  const mat = new THREE.MeshStandardMaterial({ color: FLOOR_3D[r.type] ?? FLOOR_3D.almindeligt, side: THREE.DoubleSide, roughness: 1 });
   mat.userData.owned = true;
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = 1;

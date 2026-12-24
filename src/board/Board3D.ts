@@ -8,6 +8,7 @@ import type { BoardDesign, Project } from '../model/types';
 import { itemLabel, MODULE_MM, WIRE_COLORS, wireWidthMm } from './catalog';
 import { boardDepths, boardGeom, ductRects, itemRect, routeAll, terminalX, wire3d, type Point3 } from './layout';
 import { sideDefs } from './terminals';
+import { backdrop } from '../view3d/colors';
 
 export type ComponentMode = 'normal' | 'gennemsigtig' | 'skjult';
 
@@ -109,11 +110,17 @@ export class BoardScene {
   /** Til tests: antal ledere og komponenter i scenen. */
   stats = { wires: 0, items: 0, backSegments: 0 };
 
+  /** Mørk baggrund (v0.39); selve tavlen ser ens ud i begge temaer. */
+  setDark(dark: boolean) {
+    this.scene.background = new THREE.Color(backdrop(dark).sky);
+    if (this.framed) this.requestRender();
+  }
+
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color('#eef1f5');
+    this.setDark(false);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#cfc8bc', 2.1));
     const key = new THREE.DirectionalLight('#ffffff', 1.5);
     key.position.set(400, 600, 900);

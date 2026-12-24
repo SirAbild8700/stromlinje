@@ -8,7 +8,7 @@ import { openingGeometry } from '../model/walls';
 import { CableShape, DeviceShape, DimensionShape, OpeningShape, TextShape } from './render/Layers';
 import { glyphHalfWidth } from '../assembly/units';
 import { RunShape } from './render/FurnitureLayer';
-import { SELECT, sw, useRenderCtx } from './render/context';
+import { PAPER, SELECT, legible, sw, useRenderCtx } from './render/context';
 import type { Handle, Preview } from './preview';
 
 export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; selection: ItemRef[]; handles: Handle[] }) {
@@ -139,7 +139,7 @@ export function SelectionOverlay({ sheet, selection, handles }: { sheet: Sheet; 
           y={h.at.y - 4.5 / z}
           width={9 / z}
           height={9 / z}
-          fill={h.kind === 'dim-offset' ? SELECT : '#fff'}
+          fill={h.kind === 'dim-offset' ? SELECT : PAPER}
           stroke={SELECT}
           strokeWidth={1.5 / z}
         />
@@ -177,7 +177,7 @@ export function PreviewOverlay({ preview }: { preview: Preview | null }) {
                 points={(s.closed ? [...s.points, s.points[0]] : s.points).map((p) => `${p.x},${p.y}`).join(' ')}
                 fill={s.closed ? (s.color ?? '#2a7') : 'none'}
                 fillOpacity={s.closed ? 0.12 : 0}
-                stroke={s.color ?? '#2b4c7e'}
+                stroke={legible(s.color ?? 'var(--d-cable)', ctx.dark)}
                 strokeWidth={(s.width ?? 1.5) / z}
                 strokeDasharray={s.dashed ? `${6 / z} ${4 / z}` : undefined}
               />
@@ -191,18 +191,18 @@ export function PreviewOverlay({ preview }: { preview: Preview | null }) {
           case 'opening':
             return (
               <g key={i} opacity={0.85}>
-                <OpeningShape wall={s.wall} opening={s.opening} stroke="#1d5fd1" />
+                <OpeningShape wall={s.wall} opening={s.opening} stroke="var(--d-draft)" />
               </g>
             );
           case 'dimension':
-            return <DimensionShape key={i} dim={s.dim} color="#1d5fd1" />;
+            return <DimensionShape key={i} dim={s.dim} color="var(--d-draft)" />;
           case 'furniture':
             return <RunShape key={i} run={s.run} preview />;
           case 'label':
             return <Label key={i} at={s.at} text={s.text} z={z} />;
           case 'marker':
             return (
-              <g key={i} stroke="#1d5fd1" strokeWidth={1.2 / z}>
+              <g key={i} stroke="var(--d-draft)" strokeWidth={1.2 / z}>
                 <line x1={s.at.x - 7 / z} y1={s.at.y} x2={s.at.x + 7 / z} y2={s.at.y} />
                 <line x1={s.at.x} y1={s.at.y - 7 / z} x2={s.at.x} y2={s.at.y + 7 / z} />
               </g>
@@ -249,9 +249,9 @@ function SelectionBox({ a, b, z }: { a: { x: number; y: number }; b: { x: number
       y={r.y}
       width={r.w}
       height={r.h}
-      fill={crossing ? '#2a7' : '#1d5fd1'}
+      fill={crossing ? '#2a7' : 'var(--d-draft)'}
       fillOpacity={0.08}
-      stroke={crossing ? '#2a7' : '#1d5fd1'}
+      stroke={crossing ? '#2a7' : 'var(--d-draft)'}
       strokeWidth={1 / z}
       strokeDasharray={crossing ? `${5 / z} ${3 / z}` : undefined}
     />
@@ -285,11 +285,11 @@ function SmartLinkLines({ sheet, selection }: { sheet: Sheet; selection: ItemRef
               y1={a.y}
               x2={b.x}
               y2={b.y}
-              stroke={load ? '#0f8b7d' : '#7b3fb3'}
+              stroke={load ? 'var(--d-load)' : 'var(--d-input)'}
               strokeWidth={2 / z}
               strokeDasharray={load ? `${8 / z} ${5 / z}` : `${2 / z} ${4 / z}`}
             />
-            <text x={mx} y={my - 6 / z} fontSize={11 / z} fill={load ? '#0f8b7d' : '#7b3fb3'} textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            <text x={mx} y={my - 6 / z} fontSize={11 / z} fill={load ? 'var(--d-load)' : 'var(--d-input)'} textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
               {load ? `kanal ${l.index + 1}` : `indgang ${l.index + 1}`}
             </text>
           </g>
@@ -316,16 +316,16 @@ export function PlanOverlay({ sheet }: { sheet: Sheet }) {
         const bad = sol.warnings.some((w) => w.roomId === r.id && w.level !== 'info');
         return (
           <g key={r.id}>
-            <rect x={c.x} y={c.y} width={c.w} height={c.d} fill="none" stroke="#1d5fd1" strokeOpacity={0.5} strokeWidth={1.2 / z} strokeDasharray={`${6 / z} ${4 / z}`} />
+            <rect x={c.x} y={c.y} width={c.w} height={c.d} fill="none" stroke="var(--d-draft)" strokeOpacity={0.5} strokeWidth={1.2 / z} strokeDasharray={`${6 / z} ${4 / z}`} />
             {/* Mål langs nord- og vestsiden */}
-            <text x={c.x + c.w / 2} y={c.y + fs * 1.4} fontSize={fs} fill={bad ? '#b42318' : '#1d5fd1'} textAnchor="middle" style={font}>
+            <text x={c.x + c.w / 2} y={c.y + fs * 1.4} fontSize={fs} fill={bad ? 'var(--d-bad)' : 'var(--d-draft)'} textAnchor="middle" style={font}>
               {formatM(r.widthMm)}
             </text>
             <text
               x={c.x + fs * 1.4}
               y={c.y + c.d / 2}
               fontSize={fs}
-              fill={bad ? '#b42318' : '#1d5fd1'}
+              fill={bad ? 'var(--d-bad)' : 'var(--d-draft)'}
               textAnchor="middle"
               transform={`rotate(-90 ${c.x + fs * 1.4} ${c.y + c.d / 2})`}
               style={font}
@@ -351,7 +351,7 @@ export function PlanOverlay({ sheet }: { sheet: Sheet }) {
           const w = (text.length * 6.5 + 8) / z;
           return (
             <g key={link.id}>
-              <rect x={at.x - w / 2} y={at.y - fs * 0.8} width={w} height={fs * 1.6} rx={3 / z} fill={warn ? '#b42318' : '#1d5fd1'} fillOpacity={0.9} />
+              <rect x={at.x - w / 2} y={at.y - fs * 0.8} width={w} height={fs * 1.6} rx={3 / z} fill={warn ? 'var(--d-tag-bad)' : 'var(--d-tag)'} fillOpacity={0.9} />
               <text x={at.x} y={at.y} fontSize={fs} fill="#fff" textAnchor="middle" dominantBaseline="central" style={font}>
                 {text}
               </text>
@@ -378,9 +378,9 @@ function ControllerLinkLines({ sheet, selection }: { sheet: Sheet; selection: It
         if (!c) return null;
         return (
           <g key={s.id}>
-            <line x1={c.x} y1={c.y} x2={s.x} y2={s.y} stroke="#b4531f" strokeWidth={2 / z} strokeDasharray={`${3 / z} ${4 / z}`} />
+            <line x1={c.x} y1={c.y} x2={s.x} y2={s.y} stroke="var(--d-control)" strokeWidth={2 / z} strokeDasharray={`${3 / z} ${4 / z}`} />
             {s.props.port && (
-              <text x={(c.x + s.x) / 2} y={(c.y + s.y) / 2 - 6 / z} fontSize={11 / z} fill="#b4531f" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              <text x={(c.x + s.x) / 2} y={(c.y + s.y) / 2 - 6 / z} fontSize={11 / z} fill="var(--d-control)" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
                 {s.props.port}
               </text>
             )}

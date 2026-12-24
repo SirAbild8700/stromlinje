@@ -27,7 +27,7 @@ export function planPreview(tc: ToolController, p: Point) {
     tc.setStatus(`Klik for at rette ${roomName(plan, hit.cellId)}.`);
     return tc.api.setPreview({
       shapes: [
-        { t: 'polyline', points: rect(r), closed: true, color: '#1d5fd1', width: 2.5 },
+        { t: 'polyline', points: rect(r), closed: true, color: 'var(--d-draft)', width: 2.5 },
         { t: 'label', at: p, text: `${roomName(plan, hit.cellId)} ${formatM(r.w)} × ${formatM(r.d)}` },
       ],
     });
@@ -38,7 +38,7 @@ export function planPreview(tc: ToolController, p: Point) {
   tc.setStatus(`Klik for at sætte et nyt rum ind ${where}.`);
   return tc.api.setPreview({
     shapes: [
-      { t: 'polyline', points: rect(g), closed: true, color: '#1d5fd1', dashed: true, width: 2 },
+      { t: 'polyline', points: rect(g), closed: true, color: 'var(--d-draft)', dashed: true, width: 2 },
       { t: 'label', at: { x: g.x + g.w / 2, y: g.y + g.d / 2 }, text: `+ Nyt rum ${where}` },
     ],
   });

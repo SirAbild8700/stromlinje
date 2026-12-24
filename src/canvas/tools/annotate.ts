@@ -67,7 +67,7 @@ export function dimensionClick(tc: ToolController, e: PointerInfo) {
 export function calibratePreview(tc: ToolController, cursor: Point) {
   const shapes: PreviewShape[] = [{ t: 'marker', at: cursor }];
   if (tc.pts.length === 1) {
-    shapes.push({ t: 'polyline', points: [tc.pts[0], cursor], color: '#d0021b', width: 2 });
+    shapes.push({ t: 'polyline', points: [tc.pts[0], cursor], color: 'var(--d-live)', width: 2 });
     shapes.push({ t: 'marker', at: tc.pts[0] });
   }
   tc.api.setPreview({ shapes });

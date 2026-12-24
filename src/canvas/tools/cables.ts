@@ -18,7 +18,7 @@ export function cablePreview(tc: ToolController, cursor: Point) {
     const pts = [...tc.pts, s.point];
     const group = cableGroupId(tc, s.deviceId);
     const color = group ? tc.proj.groups.find((g) => g.id === group)?.color : undefined;
-    shapes.push({ t: 'polyline', points: pts, color: color ?? '#2b4c7e', width: 1.6 });
+    shapes.push({ t: 'polyline', points: pts, color: color ?? 'var(--d-cable)', width: 1.6 });
     const l = pts.reduce((sum, p, i) => (i === 0 ? 0 : sum + dist(pts[i - 1], p)), 0);
     shapes.push({ t: 'label', at: s.point, text: tc.typed ? `${tc.typed} ↵` : `${formatNumber(l / 1000, 2)} m` });
   }

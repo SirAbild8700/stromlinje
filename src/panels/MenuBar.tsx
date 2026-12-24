@@ -88,7 +88,7 @@ export function MenuBar() {
     <header className="menubar" ref={ref}>
       <div className="brand" title="Strømlinje">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
-          <path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#f5b400" stroke="#1b1d21" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#f5b400" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
         <span>Strømlinje</span>
       </div>

@@ -170,7 +170,7 @@ export function DocumentsPage() {
         </div>
         <section className="card docs-preview">
           <h3>Brugervejledningen</h3>
-          <div className="doc-paper print-doc" data-testid="guide-preview">
+          <div className="doc-paper print-doc light" data-testid="guide-preview">
             <GuidePrint data={data} date={date} />
           </div>
         </section>

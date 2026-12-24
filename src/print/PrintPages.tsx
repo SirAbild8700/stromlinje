@@ -47,7 +47,7 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
   const date = new Date().toLocaleDateString('da-DK');
   return (
     <svg
-      className="print-svg"
+      className="print-svg light"
       width={preview ? '100%' : `${L.paperW}mm`}
       height={preview ? '100%' : `${L.paperH}mm`}
       viewBox={`0 0 ${L.paperW} ${L.paperH}`}
@@ -117,7 +117,7 @@ function Legend({ project, sheet, x, y, w, h, options }: { project: Project; she
       const sw = 0.45;
       rows.push(
         <g key={'c' + c.key}>
-          <line x1={x + 2} y1={cy - 1} x2={x + 8.5} y2={cy - 1} stroke="#2b4c7e" strokeWidth={sw} strokeDasharray={cableDash(c.sample, sw)} />
+          <line x1={x + 2} y1={cy - 1} x2={x + 8.5} y2={cy - 1} stroke="var(--d-cable)" strokeWidth={sw} strokeDasharray={cableDash(c.sample, sw)} />
           <text x={x + 10} y={cy} fontSize={fs} style={FONT}>
             {c.label}
           </text>

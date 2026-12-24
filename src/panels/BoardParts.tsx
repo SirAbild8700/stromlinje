@@ -14,6 +14,8 @@ import { addReadyItem } from '../catalog/actions';
 import type { BoardPart, BoardPartKind, BoardTerminalDef, Project } from '../model/types';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
+import { useEditor } from '../store/editorStore';
+import { legible } from '../canvas/render/context';
 import { Check, Field, NumberInput, Select, TextInput } from './fields';
 
 export function updatePart(id: string, fn: (p: Draft<BoardPart>) => void) {
@@ -59,6 +61,7 @@ function groupsText(project: Project, p: BoardPart): string {
 
 /** Klemmeplanen vist som to rækker (foroven/forneden) med farve efter lederen. */
 export function TerminalPlan({ defs, testId }: { defs: BoardTerminalDef[]; testId?: string }) {
+  const dark = useEditor((s) => s.dark);
   return (
     <div className="term-plan" data-testid={testId}>
       {(['top', 'bottom'] as const).map((side) => (
@@ -67,7 +70,7 @@ export function TerminalPlan({ defs, testId }: { defs: BoardTerminalDef[]; testI
           {defs
             .filter((d) => d.side === side)
             .map((d, i) => (
-              <span key={i} className={'term-chip' + (d.role === 'kilde2' ? ' src2' : '')} title={terminalText(d)} style={{ borderColor: d.fn ? WIRE_COLORS[d.fn] : undefined }}>
+              <span key={i} className={'term-chip' + (d.role === 'kilde2' ? ' src2' : '')} title={terminalText(d)} style={{ borderColor: d.fn ? legible(WIRE_COLORS[d.fn], dark) : undefined }}>
                 {d.label}
               </span>
             ))}

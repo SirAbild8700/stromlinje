@@ -14,7 +14,7 @@ import { PlanOverlay, PreviewOverlay, SelectionOverlay } from './Overlay';
 import type { Preview } from './preview';
 import { ProblemList } from '../panels/ProblemList';
 import { StartCard } from '../panels/StartCard';
-import { setProblemView } from '../store/editorStore';
+import { darkDrawing, setProblemView } from '../store/editorStore';
 import { ProblemMarks } from './render/ProblemMarks';
 import { RenderContext, type RenderCtx } from './render/context';
 import { SheetDrawing } from './render/SheetDrawing';
@@ -76,6 +76,7 @@ export function DrawingCanvas() {
   const layers = useEditor((s) => s.layers);
   const colorByGroup = useEditor((s) => s.colorByGroup);
   const text = useEditor((s) => s.text);
+  const dark = useEditor(darkDrawing);
   const smartPick = useEditor((s) => s.smartPick);
   const showPlan = useEditor((s) => s.tool === 'plan' || s.rightTab === 'rumplan');
   const sheet = findSheet(project, activeSheetId);
@@ -234,8 +235,9 @@ export function DrawingCanvas() {
       showWallLengths: text.walls,
       hideText: { names: !text.names, numbers: !text.numbers, rooms: !text.rooms, other: !text.other },
       labelSheet: gestureBase ? findSheet(gestureBase, activeSheetId) : undefined,
+      dark,
     }),
-    [gestureBase, activeSheetId, viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
+    [dark, gestureBase, activeSheetId, viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);
@@ -246,7 +248,7 @@ export function DrawingCanvas() {
     <div className="canvas-wrap" ref={wrapRef}>
       <svg
         ref={svgRef}
-        className="canvas"
+        className={dark ? 'canvas' : 'canvas light'}
         tabIndex={0}
         width={canvasSize.w}
         height={canvasSize.h}
@@ -260,7 +262,7 @@ export function DrawingCanvas() {
         data-testid="canvas"
         data-tool={panning ? 'pan' : tool}
       >
-        <rect x={0} y={0} width={canvasSize.w} height={canvasSize.h} fill="#ffffff" />
+        <rect x={0} y={0} width={canvasSize.w} height={canvasSize.h} fill="var(--d-paper)" />
         <RenderContext.Provider value={ctx}>
           <g transform={transform}>
             {layers.grid && <Grid vp={vp} w={canvasSize.w} h={canvasSize.h} gridMm={project.settings.gridMm} />}

@@ -1,5 +1,14 @@
 # Ændringer
 
+## 0.39.0 – mørkt tema
+
+- **Vis → Tema** har tre valg: **lyst** (som hidtil), **mørkt** og **som Windows**, der følger den farve, du har valgt i Windows. Valget huskes på computeren. Programmet er lyst, indtil du vælger noget andet.
+- **Tegningen følger med:** vægge, rum, symboler, kabler, tavlen, strømvejsskemaet og baggrunden i 3D har fået mørke farver. Er en gruppes farve for mørk til at kunne ses, vises den lysere på tegningen – gruppens farve ændres ikke. Sorte og brune ledere i tavlen har fået en lys kant.
+- **En indlæst plantegning vendes,** så stregerne er lyse, og papiret er mørkt.
+- Vil du hellere tegne på hvidt papir, så slå **"Hold tegningen hvid i mørkt tema"** til i Vis-menuen. Så er kun menuer og paneler mørke.
+- **Udskrifter og PDF er altid hvide** med de samme farver som før. Det gælder også billedet fra "Gem billede" i 3D.
+- Den grå hjælpetekst er gjort lidt mørkere i det lyse tema, og hjælpen nederst i 3D har fået en baggrund, så den kan læses oven på lyse vægge.
+
 ## 0.38.0 – Senest brugt, færre felter ad gangen og hjælp til at komme i gang
 
 - **"Senest brugt" øverst i paletten:** de sidste seks symboler og varer, du har sat på tegningen, står klar øverst, og de bliver på deres plads, så du kan finde dem igen. "Mine varer" ligger lige nedenunder.

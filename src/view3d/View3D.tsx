@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { switchSheet } from '../app/commands';
 import { platform } from '../platform/platform';
 import { draftSheet, useProject } from '../store/projectStore';
-import { useEditor } from '../store/editorStore';
+import { darkDrawing, useEditor } from '../store/editorStore';
 import { currentTables, useTables } from '../calc/tables';
 import { sheetZones } from '../calc/cache';
 import { Scene3D, type SceneState } from './Scene3D';
@@ -85,6 +85,7 @@ export default function View3D() {
         selection: ed.selection,
         colorByGroup: ed.colorByGroup,
         snapGrid: ed.snapGrid,
+        dark: darkDrawing(ed),
         ...ed.view3d,
       };
     };
@@ -107,6 +108,7 @@ export default function View3D() {
           s.view3d !== p.view3d ||
           s.sim !== p.sim ||
           s.filter !== p.filter ||
+          darkDrawing(s) !== darkDrawing(p) ||
           s.colorByGroup !== p.colorByGroup) &&
         schedule(),
     );

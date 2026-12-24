@@ -53,7 +53,7 @@ function WirePath({ w, r, selected, dim, onDown }: { w: BoardWire; r: WireRoute;
   return (
     <g opacity={dim ? 0.45 : 1}>
       {selected && <path d={r.d} fill="none" stroke="#ff7a00" strokeWidth={width + 4} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} />}
-      <path d={r.d} fill="none" stroke="#00000033" strokeWidth={width + 0.8} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={r.d} fill="none" stroke="var(--d-wire-edge)" strokeWidth={width + 0.8} strokeLinecap="round" strokeLinejoin="round" />
       <path d={r.d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
       {w.kind === 'PE' && <path d={r.d} fill="none" stroke="#f2d218" strokeWidth={width * 0.45} strokeDasharray="6 6" strokeLinecap="butt" />}
       {onDown && <path d={r.d} fill="none" stroke="transparent" strokeWidth={Math.max(8, width + 6)} style={{ cursor: 'pointer' }} onPointerDown={onDown} data-wire={w.id} />}
@@ -198,11 +198,11 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
   return (
     <g>
       {/* Kassen */}
-      <rect x={0} y={0} width={g.W} height={g.H} rx={6} fill={b.material === 'metal' ? '#d9dde2' : '#eef0f2'} stroke="#6b7280" strokeWidth={1.2} />
-      <rect x={4} y={4} width={g.W - 8} height={g.H - 8} rx={4} fill="none" stroke="#c4c9d0" strokeWidth={0.6} />
+      <rect x={0} y={0} width={g.W} height={g.H} rx={6} fill={b.material === 'metal' ? 'var(--d-case-metal)' : 'var(--d-case)'} stroke="var(--d-case-line)" strokeWidth={1.2} />
+      <rect x={4} y={4} width={g.W - 8} height={g.H - 8} rx={4} fill="none" stroke="var(--d-case-line-2)" strokeWidth={0.6} />
       {/* Kanaler under lederne */}
       {ducts.map((d, i) => (
-        <rect key={'db' + i} x={d.x} y={d.y} width={d.w} height={d.h} fill="#c9ced6" stroke="#9aa1ab" strokeWidth={0.5} />
+        <rect key={'db' + i} x={d.x} y={d.y} width={d.w} height={d.h} fill="var(--d-duct)" stroke="var(--d-duct-line)" strokeWidth={0.5} />
       ))}
       {/* DIN-skinner */}
       {Array.from({ length: b.rows }, (_, r) => (
@@ -284,10 +284,10 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
       {/* Kanalernes låg (lederne inde i kanalerne ses svagt) */}
       {ducts.map((d, i) => (
         <g key={'dl' + i} pointerEvents="none">
-          <rect x={d.x} y={d.y} width={d.w} height={d.h} fill="#dfe3e8" fillOpacity={0.72} stroke="#9aa1ab" strokeWidth={0.5} />
+          <rect x={d.x} y={d.y} width={d.w} height={d.h} fill="var(--d-duct-lid)" fillOpacity={0.72} stroke="var(--d-duct-line)" strokeWidth={0.5} />
           {d.w > d.h
-            ? Array.from({ length: Math.floor(d.w / 12) }, (_, k) => <line key={k} x1={d.x + 6 + k * 12} y1={d.y} x2={d.x + 6 + k * 12} y2={d.y + 3} stroke="#9aa1ab" strokeWidth={0.5} />)
-            : Array.from({ length: Math.floor(d.h / 12) }, (_, k) => <line key={k} x1={d.x} y1={d.y + 6 + k * 12} x2={d.x + 3} y2={d.y + 6 + k * 12} stroke="#9aa1ab" strokeWidth={0.5} />)}
+            ? Array.from({ length: Math.floor(d.w / 12) }, (_, k) => <line key={k} x1={d.x + 6 + k * 12} y1={d.y} x2={d.x + 6 + k * 12} y2={d.y + 3} stroke="var(--d-duct-line)" strokeWidth={0.5} />)
+            : Array.from({ length: Math.floor(d.h / 12) }, (_, k) => <line key={k} x1={d.x} y1={d.y + 6 + k * 12} x2={d.x + 3} y2={d.y + 6 + k * 12} stroke="var(--d-duct-line)" strokeWidth={0.5} />)}
         </g>
       ))}
       {/* Øvrige ledere (oven på kanalerne) */}
@@ -310,21 +310,15 @@ export function BoardSvg(props: BoardSvgProps): ReactNode {
         const r = routes.get(w.id);
         if (!r?.backD) return null;
         return (
-          <path
-            key={'bk' + w.id}
-            d={r.backD}
-            fill="none"
-            stroke={WIRE_COLORS[w.kind]}
-            strokeWidth={1.4}
-            strokeDasharray="5 3"
-            opacity={sel?.kind === 'wire' && sel.id === w.id ? 1 : 0.85}
-            pointerEvents="none"
-          />
+          <g key={'bk' + w.id} fill="none" strokeDasharray="5 3" opacity={sel?.kind === 'wire' && sel.id === w.id ? 1 : 0.85} pointerEvents="none">
+            <path d={r.backD} stroke="var(--d-wire-halo)" strokeWidth={2.4} />
+            <path d={r.backD} stroke={WIRE_COLORS[w.kind]} strokeWidth={1.4} />
+          </g>
         );
       })}
       {/* Afgange */}
       {[...exitLabels.values()].map((e) => (
-        <text key={e.label} x={e.x} y={g.H - 12} fontSize={5} fill="#374151" textAnchor="start" transform={`rotate(-90 ${e.x} ${g.H - 12})`} style={{ fontFamily: 'system-ui, sans-serif' }}>
+        <text key={e.label} x={e.x} y={g.H - 12} fontSize={5} fill="var(--d-ink-2)" textAnchor="start" transform={`rotate(-90 ${e.x} ${g.H - 12})`} style={{ fontFamily: 'system-ui, sans-serif' }}>
           {e.label}
         </text>
       ))}

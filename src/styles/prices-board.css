@@ -112,7 +112,7 @@
 .sup-btn.direct {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-accent);
+  color: var(--on-color);
 }
 .sup-btn.link-edit {
   color: var(--muted);
@@ -286,6 +286,7 @@
   border-radius: var(--round);
   margin-right: 5px;
   vertical-align: middle;
+  box-shadow: 0 0 0 1px var(--d-swatch-edge);
 }
 .bd-warn {
   font-size: var(--fs-s);
@@ -332,8 +333,11 @@
   bottom: 6px;
   left: 10px;
   margin: 0;
+  padding: 3px 7px;
   font-size: var(--fs-xs);
   color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border-radius: var(--radius);
 }
 
 /* Tavlekomponenter og klemmeplaner (v0.32) */

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { applyUiSize, readUiSize, saveUiSize, type UiSize } from './uiSize';
+import { applyTheme, isDark, readTheme, saveTheme, type Theme, type ThemePrefs } from './theme';
 import { readTextPrefs, saveTextPrefs, toggleText, type TextKinds } from './drawText';
 import { readProblemView, saveProblemView, type ProblemView } from './problemView';
 import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
@@ -146,6 +147,10 @@ interface EditorState {
   problems: ProblemView;
   /** Tekst og knapper: kompakt, normal eller stor (v0.37). */
   uiSize: UiSize;
+  /** Lyst, mørkt eller som Windows (v0.39); `dark` = det, der vises nu. */
+  theme: Theme;
+  whitePaper: boolean;
+  dark: boolean;
   rightTab: RightPanelTab;
   propsTab: PropsTab;
   /** Højre panels bredde i px (træk i venstre kant; huskes). */
@@ -232,6 +237,7 @@ export function savePanelPrefs(width: number, hidden: boolean) {
   }
 }
 
+const themePrefs = readTheme();
 const textPrefs = readTextPrefs();
 
 export const useEditor = create<EditorState>((set, get) => ({
@@ -277,6 +283,9 @@ export const useEditor = create<EditorState>((set, get) => ({
   textMenu: false,
   problems: readProblemView(),
   uiSize: readUiSize(),
+  theme: themePrefs.theme,
+  whitePaper: themePrefs.whitePaper,
+  dark: isDark(themePrefs.theme),
   rightTab: 'egenskaber',
   propsTab: 'generelt',
   rightWidth: panelPrefs.width ?? RIGHT_PANEL_WIDTH,
@@ -386,3 +395,14 @@ export function setUiSize(uiSize: UiSize) {
   applyUiSize(uiSize);
   saveUiSize(uiSize);
 }
+
+/** Vis → Tema (v0.39). Uden ændring: slå op igen (Windows skiftede mellem lyst og mørkt). */
+export function setTheme(patch: Partial<ThemePrefs> = {}) {
+  const ed = useEditor.getState();
+  const p: ThemePrefs = { theme: ed.theme, whitePaper: ed.whitePaper, ...patch };
+  ed.set({ ...p, dark: applyTheme(p.theme) });
+  saveTheme(p);
+}
+
+/** Er selve tegningen (2D, 3D og tavlen) mørk? Den kan holdes hvid i det mørke tema. */
+export const darkDrawing = (s: { dark: boolean; whitePaper: boolean }) => s.dark && !s.whitePaper;

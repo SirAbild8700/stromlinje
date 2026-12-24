@@ -181,6 +181,8 @@
   border-radius: var(--round);
   margin-top: 4px;
   flex-shrink: 0;
+  /* Mørke farver skal kunne ses på en mørk side (kanten er gennemsigtig i det lyse tema) */
+  box-shadow: 0 0 0 1px var(--d-swatch-edge);
 }
 .group-name {
   border: none;

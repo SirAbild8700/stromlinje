@@ -64,6 +64,8 @@ export interface StromlinjeBridge {
   logError(text: string): Promise<void>;
   /** Vinduets zoom (Vis → Størrelse, v0.37). */
   setZoom?(factor: number): void;
+  /** Lyst/mørkt vindue: titellinje, dialoger og baggrund (Vis → Tema, v0.39). */
+  setTheme?(theme: 'light' | 'dark' | 'system'): void;
   /** Vis Fejllog.txt i Stifinder. */
   openErrorLog(): Promise<void>;
 }

@@ -5,7 +5,7 @@ import { frontLayout } from '../assembly/front';
 import type { Device } from '../model/types';
 import type { DeviceAssembly3D } from './build';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { DEFAULT_CABLE, INK } from '../canvas/render/context';
+import { CABLE_3D, INK_3D, backdrop } from './colors';
 import { cableRouteHeight, deviceCenterFromMountPoint, deviceHeight, deviceIntoWall, deviceMountPoint, sheetElevation } from '../model/heights';
 import { syncCablesToDevice } from '../model/ops';
 import type { Group, ItemRef, Project, Sheet } from '../model/types';
@@ -44,6 +44,8 @@ export interface SceneState {
   roof: 'vis' | 'gennemsigtig' | 'skjul';
   trusses: boolean;
   roofTrim: boolean;
+  /** Mørk baggrund og gitter (v0.39). */
+  dark: boolean;
   /** Tændte lamper i simuleringen. */
   lit: Set<string>;
   /** Filter pr. ark: kun disse symboler/kabler vises normalt (v0.17). */
@@ -109,7 +111,7 @@ export class Scene3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color('#eef1f5');
+    this.scene.background = new THREE.Color(backdrop(false).sky);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#d9d3c8', 2.0));
     const sun = new THREE.DirectionalLight('#ffffff', 1.4);
     sun.position.set(6, 14, 9);
@@ -219,7 +221,7 @@ export class Scene3D {
       const issues = sheetAssemblyIssues(sheet);
       for (const d of sheet.devices) {
         const g = d.groupId ? groups.get(d.groupId) : undefined;
-        const col = color(d.groupId, INK);
+        const col = color(d.groupId, INK_3D);
         const asm = assembly3dFor(d, sheet, issues);
         const sig = asm && asm !== 'member' ? JSON.stringify(asm) : asm;
         const inFurn = !!sheet.furniture?.length && !getSymbol(d.symbolId).wallMounted && runsContaining(sheet, d).length > 0;
@@ -234,7 +236,7 @@ export class Scene3D {
       for (const c of sheet.cables) {
         const from = c.fromDeviceId ? sheet.devices.find((x) => x.id === c.fromDeviceId) : undefined;
         const to = c.toDeviceId ? sheet.devices.find((x) => x.id === c.toDeviceId) : undefined;
-        const col = color(c.groupId, DEFAULT_CABLE);
+        const col = color(c.groupId, CABLE_3D);
         put(`c:${c.id}`, [c, from, to, settings, elev, col, sheet.roof, sheet.walls], () => buildCable(c, sheet, settings, elev, col, sid));
       }
     }
@@ -259,14 +261,16 @@ export class Scene3D {
     const elev = sheet ? sheetElevation(project, sheet) : 0;
     const box = this.contentBox();
     const size = box ? Math.ceil(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) + 6) : 20;
-    const key = `${size}:${elev}`;
+    const back = backdrop(state.dark);
+    (this.scene.background as THREE.Color).set(back.sky);
+    const key = `${size}:${elev}:${state.dark}`;
     if (this.grid && this.grid.userData.key === key) return;
     if (this.grid) {
       this.scene.remove(this.grid);
       this.grid.geometry.dispose();
       (this.grid.material as THREE.Material).dispose();
     }
-    this.grid = new THREE.GridHelper(size, size, '#c3c9d2', '#dde1e7');
+    this.grid = new THREE.GridHelper(size, size, back.axis, back.line);
     const c = box ? box.getCenter(new THREE.Vector3()) : new THREE.Vector3();
     this.grid.position.set(Math.round(c.x), elev * M - 0.001, Math.round(c.z));
     this.grid.userData.key = key;
@@ -587,10 +591,17 @@ export class Scene3D {
     }
   };
 
-  /** PNG af den aktuelle visning. */
+  /** PNG af den aktuelle visning – altid på lys baggrund, ligesom udskrift. */
   snapshot(): string {
+    const s = this.state;
+    if (s?.dark) this.updateGrid(s.project, { ...s, dark: false });
     this.renderNow();
-    return this.renderer.domElement.toDataURL('image/png');
+    const png = this.renderer.domElement.toDataURL('image/png');
+    if (s?.dark) {
+      this.updateGrid(s.project, s);
+      this.renderNow();
+    }
+    return png;
   }
 }
 

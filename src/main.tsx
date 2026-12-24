@@ -7,6 +7,7 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import { installErrorLog } from './app/errorLog';
 import { DialogHost } from './ui/dialogs';
 import { applyUiSize, readUiSize } from './store/uiSize';
+import { applyTheme, onSystemTheme, readTheme } from './store/theme';
 
 // Før noget andet skriver i localStorage: var programmet brugt før, og er det opdateret siden sidst?
 initWhatsNew();
@@ -16,6 +17,10 @@ installErrorLog();
 
 // Vis → Størrelse (v0.37): sættes, før noget tegnes.
 applyUiSize(readUiSize());
+
+// Vis → Tema (v0.39): også før noget tegnes, så vinduet ikke blinker hvidt.
+applyTheme(readTheme().theme);
+onSystemTheme(() => setTheme());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -29,7 +34,7 @@ createRoot(document.getElementById('root')!).render(
 
 // Adgang til tilstanden fra udviklerværktøjer (F12) og automatiske tests.
 import { useProject } from './store/projectStore';
-import { useEditor } from './store/editorStore';
+import { setTheme, useEditor } from './store/editorStore';
 import { useTables } from './calc/tables';
 import * as userdata from './userdata/actions';
 import { useCatalog } from './catalog/store';

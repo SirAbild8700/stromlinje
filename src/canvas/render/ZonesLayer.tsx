@@ -62,7 +62,7 @@ export function ZonesLayer({ sheet }: { sheet: Sheet }) {
         z.zone1.length ? (
           <g key={z.id}>
             {z.zone2 && <path d={path(z.zone2)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.08} stroke="#3d8fd6" strokeWidth={sw(ctx, 8, 1)} strokeDasharray={dash} />}
-            <path d={path(z.zone1)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.16} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1.2)} strokeDasharray={dash} />
+            <path d={path(z.zone1)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.16} stroke="var(--d-zone)" strokeWidth={sw(ctx, 10, 1.2)} strokeDasharray={dash} />
           </g>
         ) : null,
       )}
@@ -94,7 +94,7 @@ export function ZoneTextsLayer({ sheet }: { sheet: Sheet }) {
   return (
     <g pointerEvents="none">
       {texts.map((t) => (
-        <text key={t.key} fontSize={t.size} textAnchor="middle" fill="#1d5d99" {...halo(t.size)} style={{ fontFamily: 'Arial, sans-serif' }} data-zone-text={t.key}>
+        <text key={t.key} fontSize={t.size} textAnchor="middle" fill="var(--d-zone-text)" {...halo(t.size)} style={{ fontFamily: 'Arial, sans-serif' }} data-zone-text={t.key}>
           {t.lines.map((l, i) => (
             <tspan key={i} x={t.at.x} y={t.at.y + i * t.size * 1.15}>
               {l}

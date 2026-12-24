@@ -10,7 +10,8 @@ import { useCatalog } from '../catalog/store';
 import { findReady, READY_ITEMS } from '../catalog/ready';
 import { addReadyItem } from '../catalog/actions';
 import { addPart, BoardPartEditor } from '../panels/BoardParts';
-import { useEditor } from '../store/editorStore';
+import { darkDrawing, useEditor } from '../store/editorStore';
+import { legible } from '../canvas/render/context';
 import { boardHeat, boardSpace } from '../board/heat';
 import { boardGeom, dragCorner, routeAll, terminalPos } from '../board/layout';
 import { tablesFrom, TT, useTables } from '../calc/tables';
@@ -111,6 +112,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
 
   // Hop hertil fra regeltjekket ("Vis i tavlen")
   const focus = useEditor((s) => s.boardFocus);
+  const dark = useEditor(darkDrawing);
   useEffect(() => {
     if (!focus) return;
     if (focus.boardId !== board.id) {
@@ -518,6 +520,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
         <svg
           style={{ display: mode === '3d' ? 'none' : undefined, cursor: tool === 'vælg' ? 'default' : 'crosshair' }}
           ref={svgRef}
+          className={dark ? undefined : 'light'}
           width={size.w}
           height={size.h}
           onPointerDown={onBgDown}
@@ -527,7 +530,7 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
           onContextMenu={(e) => e.preventDefault()}
           data-testid="board-svg"
         >
-          <rect width={size.w} height={size.h} fill="#f6f7f9" />
+          <rect width={size.w} height={size.h} fill="var(--d-board)" />
           <g transform={`translate(${v.x} ${v.y}) scale(${v.s})`}>
             <BoardSvg
               board={view}
@@ -856,6 +859,7 @@ function ItemCatalogField({ item, onChange }: { item: BoardItem; onChange: (id: 
 
 /** Komponentens klemmer med de ledere, der sidder på dem (rød = forkert leder på klemmen). */
 function ItemTerminals({ board, item, project }: { board: BoardDesign; item: BoardItem; project: Project }) {
+  const dark = useEditor((s) => s.dark);
   const catalog = useCatalog((s) => s.catalog);
   const ci = useMemo(() => boardItemCatalog(project, item, allItems(catalog, project)), [project, item, catalog]);
   const at = (side: 'top' | 'bottom', i: number) =>
@@ -879,7 +883,7 @@ function ItemTerminals({ board, item, project }: { board: BoardDesign; item: Boa
                   key={i}
                   className={'term-chip' + (bad ? ' bad' : '') + (d.role === 'kilde2' ? ' src2' : '')}
                   title={`${terminalText(d)}${ws.length ? ` – ${ws.map((w) => WIRE_KIND_LABEL[w.kind]).join(', ')}` : ' – ingen leder'}`}
-                  style={{ borderColor: d.fn ? WIRE_COLORS[d.fn] : undefined, opacity: ws.length ? 1 : 0.6 }}
+                  style={{ borderColor: d.fn ? legible(WIRE_COLORS[d.fn], dark) : undefined, opacity: ws.length ? 1 : 0.6 }}
                   data-testid={`term-${side}-${i}`}
                 >
                   {d.label}

@@ -1,6 +1,7 @@
 /** 3D-visning af tavlen (indlæses først, når den bruges). */
 import { useEffect, useRef, useState } from 'react';
 import type { BoardDesign, Project } from '../model/types';
+import { darkDrawing, useEditor } from '../store/editorStore';
 import { BoardScene, type Board3DOptions, type ComponentMode } from './Board3D';
 
 declare global {
@@ -13,6 +14,7 @@ export default function BoardView3D({ board, project }: { board: BoardDesign; pr
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
+  const dark = useEditor(darkDrawing);
   const [opt, setOpt] = useState<Board3DOptions>({ components: 'normal', ducts: true, walls: true });
 
   useEffect(() => {
@@ -34,6 +36,10 @@ export default function BoardView3D({ board, project }: { board: BoardDesign; pr
   useEffect(() => {
     sceneRef.current?.build(board, project, opt);
   }, [board, project, opt]);
+
+  useEffect(() => {
+    sceneRef.current?.setDark(dark);
+  }, [dark]);
 
   const comp = (c: ComponentMode, label: string) => (
     <button className={opt.components === c ? 'on' : ''} onClick={() => setOpt({ ...opt, components: c })} data-comp={c}>

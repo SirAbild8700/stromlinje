@@ -1,9 +1,13 @@
 /* Farver, grundlæggende elementer og knapper (fra styles.css, delt op i v0.27) */
-:root {
-  /*
-   * Udseendets regler (v0.38). Farver, skrift, hjørner og skygger står KUN her – resten af CSS'en bruger navnene
-   * (tests/styles.test.ts holder øje). Et mørkt tema er en ny udgave af listen.
-   */
+/*
+ * Udseendets regler (v0.38). Farver, skrift, hjørner og skygger står KUN her – resten af programmet bruger navnene
+ * (tests/styles.test.ts holder øje). Farverne findes i to udgaver (v0.39): lys og mørk (Vis → Tema, store/theme.ts).
+ * Klassen .light giver altid de lyse farver – til papir (udskrift og visning af udskrift) og en hvid tegning.
+ */
+:root,
+.light {
+  color-scheme: light;
+  color: var(--text);
 
   /* Flader og streger */
   --bg: #f4f5f7;
@@ -16,7 +20,7 @@
   /* Tekst */
   --text: #1b1d21;
   --text-2: #434a55;
-  --muted: #69707c;
+  --muted: #626975;
   /* Det valgte og det vigtigste */
   --accent: #1d5fd1;
   --accent-strong: #174eae;
@@ -24,6 +28,8 @@
   --accent-faint: #f3f7ff;
   --accent-line: #b7cbf3;
   --on-accent: #ffffff;
+  /* Tekst på en farve, ejeren selv har valgt (forhandlere) – ens i begge temaer */
+  --on-color: #ffffff;
   /* I orden, advarsel og fejl: tekst, baggrund og kant */
   --ok: #1c6b34;
   --ok-soft: #e8f5ec;
@@ -48,7 +54,7 @@
   --live: #ff3b30;
   --pe-green: #5aa02c;
   --pe-yellow: #e6c619;
-  /* Mørke beskeder, og papir, der altid er hvidt */
+  /* Beskeder i modsat farve af siden, og papir, der altid er hvidt */
   --dark: #1f2733;
   --paper: #ffffff;
   --ink: #000000;
@@ -58,6 +64,70 @@
   --shadow-m: 0 8px 28px rgba(15, 23, 42, 0.18);
   --shadow-l: 0 20px 56px rgba(15, 23, 42, 0.3);
 
+  /* Tegningen: streger og tekst, papir og gitter */
+  --d-ink: #1b1d21;
+  --d-ink-2: #4b5058;
+  --d-ink-3: #6b7280;
+  --d-paper: #ffffff;
+  --d-grid: #e6e8ec;
+  --d-grid-2: #cfd3da;
+  --d-cable: #2b4c7e;
+  /* Vægge */
+  --d-wall-ext: #6b7079;
+  --d-wall-int: #9aa0a8;
+  --d-wall-light: #c3c7cd;
+  /* Rum efter type */
+  --d-room: #f3f1ea;
+  --d-room-bath: #dbeefa;
+  --d-room-wet: #e3f2fb;
+  --d-room-kitchen: #fcefd9;
+  --d-room-utility: #eef4e2;
+  --d-room-tech: #ece6f5;
+  --d-room-garage: #ebebeb;
+  --d-room-shed: #efe9e1;
+  --d-room-outdoor: #e6f3e2;
+  --d-room-basement: #ededf2;
+  --d-room-attic: #f4efe6;
+  --d-room-basin: #b9dcf5;
+  --d-zone: #2370b5;
+  --d-zone-text: #1d5d99;
+  /* Tag og inventar */
+  --d-roof: #8a5a2b;
+  --d-truss: #b9895a;
+  --d-furn: #5b6472;
+  --d-furn-2: #8c93a0;
+  --d-furn-text: #3b4250;
+  --d-furn-tall: #e9ecf0;
+  --d-furn-top: #f1ece4;
+  --d-furn-low: #eef0f3;
+  --d-furn-appliance: #dfe8f1;
+  /* Det, man er ved at tegne, og hjælpelinjer */
+  --d-draft: #1d5fd1;
+  --d-tag: #1d5fd1;
+  --d-tag-bad: #b42318;
+  --d-bad: #b42318;
+  --d-load: #0f8b7d;
+  --d-input: #7b3fb3;
+  --d-control: #b4531f;
+  /* Strøm på (grøn), spænding (rød) og lampe tændt */
+  --d-on: #2e9a4b;
+  --d-live: #e11d1d;
+  --d-off: #c5cad2;
+  --d-lit: #fff7cc;
+  /* Tavlen: baggrund, kasse, kanaler og skinne. Kanten gør mørke ledere synlige */
+  --d-board: #f6f7f9;
+  --d-case: #eef0f2;
+  --d-case-metal: #d9dde2;
+  --d-case-line: #6b7280;
+  --d-case-line-2: #c4c9d0;
+  --d-duct: #c9ced6;
+  --d-duct-lid: #dfe3e8;
+  --d-duct-line: #9aa1ab;
+  --d-wire-edge: #00000033;
+  --d-wire-halo: transparent;
+  --d-swatch-edge: transparent;
+}
+:root {
   /* To slags hjørner: knapper og felter, kort og vinduer (+ runde mærker) */
   --radius: 6px;
   --radius-l: 10px;
@@ -72,7 +142,111 @@
   --fs-xl: 20px;
   /* Alt, der kan trykkes på, er mindst så højt */
   --tap: 24px;
-  color-scheme: light;
+}
+/* Mørkt tema (v0.39): de samme navne med mørke farver. Læg nye farver ind begge steder. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #14171b;
+  --panel: #1d2127;
+  --panel-2: #22272e;
+  --hover: #2a3038;
+  --line-soft: #272c34;
+  --line: #343b45;
+  --line-strong: #4b5563;
+  --text: #e7eaef;
+  --text-2: #c3c9d3;
+  --muted: #9aa3b0;
+  --accent: #82b2ff;
+  --accent-strong: #a9caff;
+  --accent-soft: #21344f;
+  --accent-faint: #1e2835;
+  --accent-line: #41659c;
+  --on-accent: #0b1a30;
+  --on-color: #ffffff;
+  --ok: #84d69c;
+  --ok-soft: #1a3424;
+  --ok-line: #3b6f4d;
+  --warn: #f3b95f;
+  --warn-soft: #382b14;
+  --warn-line: #7d5e28;
+  --danger: #ff9c92;
+  --danger-soft: #422120;
+  --danger-line: #8d433e;
+  --gold: #ebc658;
+  --gold-soft: #383015;
+  --gold-line: #7d6a27;
+  --smart: #62d3c3;
+  --smart-soft: #16332f;
+  --smart-line: #2f6a62;
+  --smart-in: #cfaaf2;
+  --smart-in-soft: #33264a;
+  --live: #ff5d53;
+  --pe-green: #5aa02c;
+  --pe-yellow: #e6c619;
+  --dark: #dfe4ec;
+  --paper: #ffffff;
+  --ink: #000000;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-s: 0 1px 4px rgba(0, 0, 0, 0.45);
+  --shadow-m: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --shadow-l: 0 20px 56px rgba(0, 0, 0, 0.7);
+
+  --d-ink: #e4e8ee;
+  --d-ink-2: #b7bec9;
+  --d-ink-3: #98a1ae;
+  --d-paper: #181b20;
+  --d-grid: #22262d;
+  --d-grid-2: #313741;
+  --d-cable: #94b6e6;
+  --d-wall-ext: #7a828e;
+  --d-wall-int: #5b626d;
+  --d-wall-light: #434a54;
+  --d-room: #23262b;
+  --d-room-bath: #17293a;
+  --d-room-wet: #192733;
+  --d-room-kitchen: #30281a;
+  --d-room-utility: #232b1b;
+  --d-room-tech: #28233a;
+  --d-room-garage: #26282b;
+  --d-room-shed: #2b2620;
+  --d-room-outdoor: #1b2b1a;
+  --d-room-basement: #25262f;
+  --d-room-attic: #2a261e;
+  --d-room-basin: #1b3f5c;
+  --d-zone: #5ea6e6;
+  --d-zone-text: #9accf7;
+  --d-roof: #cf9a66;
+  --d-truss: #9a764f;
+  --d-furn: #8a94a3;
+  --d-furn-2: #6b7482;
+  --d-furn-text: #d3d9e2;
+  --d-furn-tall: #2f353e;
+  --d-furn-top: #37332b;
+  --d-furn-low: #2a2f37;
+  --d-furn-appliance: #26333f;
+  --d-draft: #82b2ff;
+  --d-tag: #1d5fd1;
+  --d-tag-bad: #b42318;
+  --d-bad: #ff9c92;
+  --d-load: #4fcaba;
+  --d-input: #c69af0;
+  --d-control: #f09a68;
+  --d-on: #45b766;
+  --d-live: #ff6a60;
+  --d-off: #6b7482;
+  --d-lit: #4a4015;
+  --d-board: #14171b;
+  --d-case: #2b3038;
+  --d-case-metal: #373d46;
+  --d-case-line: #7b8593;
+  --d-case-line-2: #454d58;
+  --d-duct: #3a414b;
+  --d-duct-lid: #333a43;
+  --d-duct-line: #626c7a;
+  --d-wire-edge: #ffffff99;
+  --d-wire-halo: #ffffff99;
+  --d-swatch-edge: #ffffff4d;
 }
 /* Vis → Størrelse: kompakt giver plads til mere; stor forstørrer hele vinduet (store/uiSize.ts) */
 html[data-size='kompakt'] {

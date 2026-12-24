@@ -14,7 +14,11 @@ import { SymbolGlyph } from './SymbolGlyph';
 
 const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
 
+/** På en mørk tegning vendes plantegningens lyst og mørkt (farverne bevares), så papiret ikke lyser op (v0.39). */
+const DARK_UNDERLAY = { filter: 'invert(1) hue-rotate(180deg)', mixBlendMode: 'screen' as const };
+
 export const UnderlayLayer = memo(function UnderlayLayer({ underlay }: { underlay?: Underlay }) {
+  const { dark } = useRenderCtx();
   if (!underlay || !underlay.visible) return null;
   const u = underlay;
   return (
@@ -27,7 +31,7 @@ export const UnderlayLayer = memo(function UnderlayLayer({ underlay }: { underla
       opacity={u.opacity}
       transform={u.rotationDeg ? `rotate(${u.rotationDeg} ${u.x} ${u.y})` : undefined}
       preserveAspectRatio="none"
-      style={{ imageRendering: 'auto' }}
+      style={{ imageRendering: 'auto', ...(dark ? DARK_UNDERLAY : undefined) }}
     />
   );
 });
@@ -44,7 +48,7 @@ export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] })
             key={r.id}
             points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
             fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt}
-            stroke={zone ? '#2370b5' : 'none'}
+            stroke={zone ? 'var(--d-zone)' : 'none'}
             strokeWidth={zone ? sw(ctx, 10, 1) : undefined}
           />
         );
@@ -71,7 +75,7 @@ export function RoomNamesLayer({ sheet }: { sheet: Sheet }) {
           <g key={r.id} className="room-name" data-room-name={r.id}>
             {ctx.mode === 'screen' && <rect x={l.box.x} y={l.box.y} width={l.box.w} height={l.box.h} fill="transparent" />}
             {l.lines.map((t, i) => (
-              <text key={i} x={l.x} y={l.y + t.dy} fontSize={t.size} textAnchor="middle" fill={zone ? '#1d5d99' : t.bold ? INK : '#555'} fontWeight={t.bold ? 600 : 400} {...halo(t.size)} style={FONT}>
+              <text key={i} x={l.x} y={l.y + t.dy} fontSize={t.size} textAnchor="middle" fill={zone ? 'var(--d-zone-text)' : t.bold ? INK : 'var(--d-ink-2)'} fontWeight={t.bold ? 600 : 400} {...halo(t.size)} style={FONT}>
                 {t.text}
               </text>
             ))}
@@ -82,7 +86,7 @@ export function RoomNamesLayer({ sheet }: { sheet: Sheet }) {
   );
 }
 
-const WALL_FILL: Record<string, string> = { ydervæg: '#6b7079', indervæg: '#9aa0a8', letvæg: '#c3c7cd' };
+const WALL_FILL: Record<string, string> = { ydervæg: 'var(--d-wall-ext)', indervæg: 'var(--d-wall-int)', letvæg: 'var(--d-wall-light)' };
 
 export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls: Wall[]; openings: Opening[] }) {
   const ctx = useRenderCtx();
@@ -103,7 +107,7 @@ export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls:
           .sort((a, b) => a.thicknessMm - b.thicknessMm)
           .map((w) => {
             const poly = polys.get(w.id);
-            return poly ? <polygon key={w.id} points={poly.map((p) => `${p.x},${p.y}`).join(' ')} fill={WALL_FILL[w.kind] ?? '#999'} /> : null;
+            return poly ? <polygon key={w.id} points={poly.map((p) => `${p.x},${p.y}`).join(' ')} fill={WALL_FILL[w.kind] ?? 'var(--d-wall-int)'} /> : null;
           })}
       </g>
       {openings.map((o) => {
@@ -134,7 +138,7 @@ function WallLength({ wall: w }: { wall: Wall }) {
       x={p.x}
       y={p.y}
       fontSize={ts}
-      fill="#1d5fd1"
+      fill="var(--d-draft)"
       textAnchor="middle"
       dominantBaseline="central"
       transform={`rotate(${ang} ${p.x} ${p.y})`}
@@ -372,15 +376,15 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
                 cx={p.x - sz * 0.45}
                 cy={p.y - sz * 0.45}
                 r={sz * 0.12}
-                fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#c5cad2'}
-                stroke="#fff"
+                fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? 'var(--d-on)' : 'var(--d-live)') : 'var(--d-off)'}
+                stroke={PAPER}
                 strokeWidth={sw(ctx, size * 0.02, 1)}
               >
                 <title>{sock.swapped ? 'Fase og nul byttet om' : sock.live ? (sock.pe ? 'Spænding – OK' : 'Spænding, men ingen jord') : 'Ingen spænding'}</title>
               </circle>
             )}
             {isSw && (
-              <text x={p.x} y={p.y + sz * 0.85 + (many ? size * 0.1 : 0)} fontSize={sz * 0.34} textAnchor="middle" fontWeight={700} fill={pos ? '#2e9a4b' : '#6b7280'} style={FONT} data-sw={u.id}>
+              <text x={p.x} y={p.y + sz * 0.85 + (many ? size * 0.1 : 0)} fontSize={sz * 0.34} textAnchor="middle" fontWeight={700} fill={pos ? 'var(--d-on)' : 'var(--d-ink-3)'} style={FONT} data-sw={u.id}>
                 {u.profile === 'korr' || u.profile === 'kryds' ? (pos ? 'B' : 'A') : u.profile === 'krone' ? `${pos & 1 ? '1' : '–'}/${pos & 2 ? '2' : '–'}` : pos ? 'TIL' : 'FRA'}
               </text>
             )}
@@ -388,7 +392,7 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
         );
       })}
       {sim?.tripped && profileOf(d) === 'board' && (
-        <text x={d.x} y={d.y - size * 0.75} fontSize={size * 0.32} textAnchor="middle" fontWeight={800} fill="#e11d1d" style={FONT}>
+        <text x={d.x} y={d.y - size * 0.75} fontSize={size * 0.32} textAnchor="middle" fontWeight={800} fill="var(--d-live)" style={FONT}>
           UDLØST
         </text>
       )}

@@ -24,8 +24,8 @@ export const Grid = memo(function Grid({ vp, w, h, gridMm }: { vp: Viewport; w: 
   const sw = 1 / vp.zoom;
   return (
     <g pointerEvents="none">
-      <path d={minor.join('')} stroke="#e6e8ec" strokeWidth={sw} fill="none" />
-      <path d={majorD.join('')} stroke="#cfd3da" strokeWidth={sw} fill="none" />
+      <path d={minor.join('')} stroke="var(--d-grid)" strokeWidth={sw} fill="none" />
+      <path d={majorD.join('')} stroke="var(--d-grid-2)" strokeWidth={sw} fill="none" />
     </g>
   );
 });

@@ -25,6 +25,8 @@ export interface RenderCtx {
   hideText?: { names: boolean; numbers: boolean; rooms: boolean; other: boolean };
   /** Arket før det igangværende træk: rumnavnene finder først ny plads, når trækket er slut (v0.37). */
   labelSheet?: Sheet;
+  /** Mørk tegning (v0.39): gruppernes og forsyningernes egne farver gøres lyse nok til den mørke baggrund. */
+  dark?: boolean;
 }
 
 export const RenderContext = createContext<RenderCtx | null>(null);
@@ -38,12 +40,13 @@ export function useRenderCtx(): RenderCtx {
 /** Gennemsigtighed for det, der er filtreret fra. */
 export const FILTER_DIM = 0.14;
 
-export const INK = '#1b1d21';
-export const PAPER = '#ffffff';
+/** Farverne står i styles/base.css (`--d-…`), så tegningen følger temaet, og papir (`.light`) altid er lyst. */
+export const INK = 'var(--d-ink)';
+export const PAPER = 'var(--d-paper)';
 export const SELECT = '#ff7a00';
-export const DEFAULT_CABLE = '#2b4c7e';
+export const DEFAULT_CABLE = 'var(--d-cable)';
 
-/** Tynd lys kant om en tekst, så en streg bagved ikke forstyrrer (v0.37). `size` = skriftstørrelsen. */
+/** Tynd kant i papirets farve om en tekst, så en streg bagved ikke forstyrrer (v0.37). `size` = skriftstørrelsen. */
 export const halo = (size: number) => ({ stroke: PAPER, strokeWidth: size * 0.22, strokeLinejoin: 'round' as const, paintOrder: 'stroke' as const });
 
 /** Stregbredde i verdens-mm; på skærm aldrig tyndere end minPx. */
@@ -52,32 +55,36 @@ export function sw(ctx: RenderCtx, mm: number, minPx = 1): number {
   return Math.max(mm, minPx / ctx.zoom);
 }
 
+/** En farve, ejeren selv har valgt: på mørk baggrund gøres den lys nok til at kunne ses – samme kulør. */
+export const legible = (color: string, dark: boolean | undefined): string => (dark ? `oklch(from ${color} max(l, 0.7) c h)` : color);
+
 export function groupColor(ctx: RenderCtx, groupId: string | undefined, fallback: string): string {
   if (!ctx.colorByGroup || !groupId) return fallback;
-  return ctx.groups.get(groupId)?.color ?? fallback;
+  const color = ctx.groups.get(groupId)?.color;
+  return color ? legible(color, ctx.dark) : fallback;
 }
 
 /** Farve for et symbol/kabel: lavvolt-forsyningens farve, ellers gruppens. */
 export function itemColor(ctx: RenderCtx, item: { groupId?: string; dcSupplyId?: string }, fallback: string): string {
   if (ctx.colorByGroup && item.dcSupplyId) {
     const s = ctx.dcSupplies?.get(item.dcSupplyId);
-    if (s) return s.color;
+    if (s) return legible(s.color, ctx.dark);
   }
   return groupColor(ctx, item.groupId, fallback);
 }
 
 export const ROOM_FILL: Record<string, string> = {
-  almindeligt: '#f3f1ea',
-  baderum: '#dbeefa',
-  vådrum: '#e3f2fb',
-  køkken: '#fcefd9',
-  bryggers: '#eef4e2',
-  teknikrum: '#ece6f5',
-  garage: '#ebebeb',
-  udhus: '#efe9e1',
-  udendørs: '#e6f3e2',
-  kælder: '#ededf2',
-  loft: '#f4efe6',
-  badekar: '#b9dcf5',
-  brusebassin: '#b9dcf5',
+  almindeligt: 'var(--d-room)',
+  baderum: 'var(--d-room-bath)',
+  vådrum: 'var(--d-room-wet)',
+  køkken: 'var(--d-room-kitchen)',
+  bryggers: 'var(--d-room-utility)',
+  teknikrum: 'var(--d-room-tech)',
+  garage: 'var(--d-room-garage)',
+  udhus: 'var(--d-room-shed)',
+  udendørs: 'var(--d-room-outdoor)',
+  kælder: 'var(--d-room-basement)',
+  loft: 'var(--d-room-attic)',
+  badekar: 'var(--d-room-basin)',
+  brusebassin: 'var(--d-room-basin)',
 };

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, shell } from 'electron';
 import fsSync, { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { mergePdfs, pageCount } from './pdfMerge';
@@ -51,14 +51,39 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
+// --- Tema (v0.39): valget huskes også her, så vinduet åbner i den rigtige farve --------------------------
+type Theme = 'light' | 'dark' | 'system';
+const isTheme = (t: unknown): t is Theme => t === 'light' || t === 'dark' || t === 'system';
+/** Vinduets baggrund = `--bg` i styles/base.css. */
+const windowColor = () => (nativeTheme.shouldUseDarkColors ? '#14171b' : '#f4f5f7');
+ipcMain.on('app:theme', (_e, theme: unknown) => {
+  if (!isTheme(theme)) return;
+  nativeTheme.themeSource = theme;
+  const s = readSettings();
+  if ((s.theme ?? 'light') !== theme) {
+    try {
+      writeSettings({ ...s, theme });
+    } catch {
+      /* ikke vigtigt: temaet sættes igen, når programmet er åbnet */
+    }
+  }
+});
+/** Under udskrift er vinduets baggrund hvid (sidemargener males med den). */
+let printing = false;
+nativeTheme.on('updated', () => {
+  if (!printing) mainWindow?.setBackgroundColor(windowColor());
+});
+
 function createWindow() {
+  const theme = readSettings().theme;
+  nativeTheme.themeSource = isTheme(theme) ? theme : 'light';
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 900,
     minHeight: 600,
     title: 'Strømlinje',
-    backgroundColor: '#f4f5f7',
+    backgroundColor: windowColor(),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -239,6 +264,7 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
   });
   if (r.canceled || !r.filePath) return null;
   // Sidemargener males med vinduets baggrundsfarve – sæt den til hvid under udskrift.
+  printing = true;
   mainWindow?.setBackgroundColor('#ffffff');
   let pdf: Buffer;
   try {
@@ -250,7 +276,8 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
       preferCSSPageSize: true,
     });
   } finally {
-    mainWindow?.setBackgroundColor('#f4f5f7');
+    printing = false;
+    mainWindow?.setBackgroundColor(windowColor());
   }
   await fs.writeFile(r.filePath, pdf);
   void shell.openPath(r.filePath);
@@ -261,11 +288,13 @@ ipcMain.handle('pdf:export', async (e, args: { suggestedName: string; pageSize: 
 let folder: { filePath: string; parts: Uint8Array[]; cover?: Uint8Array } | null = null;
 
 async function printPart(e: Electron.IpcMainInvokeEvent, pageSize: 'A4' | 'A3', landscape: boolean): Promise<Uint8Array> {
+  printing = true;
   mainWindow?.setBackgroundColor('#ffffff');
   try {
     return await e.sender.printToPDF({ pageSize, landscape, printBackground: true, margins: { marginType: 'none' }, preferCSSPageSize: true });
   } finally {
-    mainWindow?.setBackgroundColor('#f4f5f7');
+    printing = false;
+    mainWindow?.setBackgroundColor(windowColor());
   }
 }
 
@@ -394,6 +423,8 @@ interface AppSettings {
   dataDir?: string;
   /** Prisbog/katalog er flyttet fra programmets interne mappe (før v0.22). */
   migrated?: boolean;
+  /** Lyst eller mørkt vindue (v0.39). */
+  theme?: Theme;
 }
 const settingsPath = () => path.join(app.getPath('userData'), 'indstillinger.json');
 function readSettings(): AppSettings {

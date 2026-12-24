@@ -163,15 +163,17 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
       if (pa && pb) {
         const dx = Math.max(40, Math.abs(pb.x - pa.x) / 2);
         const d = `M${pa.x},${pa.y} C${pa.x + (right ? dx : -dx) + off},${pa.y} ${pb.x - (right ? dx : -dx) + off},${pb.y} ${pb.x},${pb.y}`;
-        if (st === 'L') wires.push(<path key={key + 'g'} d={d} stroke="#ff3b30" strokeOpacity={0.35} strokeWidth={7} fill="none" />);
+        if (st === 'L') wires.push(<path key={key + 'g'} d={d} stroke="var(--live)" strokeOpacity={0.35} strokeWidth={7} fill="none" />);
+        // På mørk baggrund får lederne en lys kant, så sort og brun kan ses
+        wires.push(<path key={key + 'k'} d={d} stroke="var(--d-wire-halo)" strokeWidth={4} fill="none" />);
         wires.push(<path key={key} d={d} stroke={col} strokeWidth={2} fill="none" strokeDasharray={k.color === 'gulgrøn' ? '6 4' : undefined} />);
-        if (k.color === 'gulgrøn') wires.push(<path key={key + 'y'} d={d} stroke="#e6c619" strokeWidth={2} fill="none" strokeDasharray="6 4" strokeDashoffset={6} />);
+        if (k.color === 'gulgrøn') wires.push(<path key={key + 'y'} d={d} stroke="var(--pe-yellow)" strokeWidth={2} fill="none" strokeDasharray="6 4" strokeDashoffset={6} />);
       }
       for (const [p, t] of [
         [pa, ta],
         [pb, tb],
       ] as const)
-        if (p && !t) wires.push(<circle key={key + p.x + p.y} cx={p.x} cy={p.y} r={4} fill="#e11d1d" stroke="#fff" />);
+        if (p && !t) wires.push(<circle key={key + p.x + p.y} cx={p.x} cy={p.y} r={4} fill="var(--d-live)" stroke="var(--panel)" />);
     });
   }
   return (
@@ -184,7 +186,7 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
         const issue = sim?.issues.some((x) => x.deviceIds?.includes(b.d.id) && x.level !== 'info');
         return (
           <g key={b.d.id} data-device={b.d.id}>
-            <rect x={b.x} y={b.y} width={BOX_W} height={b.h} rx={6} fill={lit ? '#fff7cc' : '#fff'} stroke={issue ? '#e11d1d' : '#9aa1ab'} strokeWidth={issue ? 1.8 : 1} />
+            <rect x={b.x} y={b.y} width={BOX_W} height={b.h} rx={6} fill={lit ? 'var(--d-lit)' : 'var(--panel)'} stroke={issue ? 'var(--d-live)' : 'var(--muted)'} strokeWidth={issue ? 1.8 : 1} />
             <text
               x={b.x + 8}
               y={b.y + 18}
@@ -195,8 +197,8 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
               <title>{name(b.d)}</title>
               {short(name(b.d), profileOf(b.d) === 'lamp' || sock ? 21 : 24)}
             </text>
-            {p === 'lamp' && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={8} fill={lit ? '#ffd400' : '#e5e7eb'} stroke={lit ? '#e0a800' : '#9ca3af'} />}
-            {sock && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={6} fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#d1d5db'} />}
+            {p === 'lamp' && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={8} fill={lit ? '#ffd400' : 'var(--hover)'} stroke={lit ? '#e0a800' : 'var(--muted)'} />}
+            {sock && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={6} fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? 'var(--d-on)' : 'var(--d-live)') : 'var(--d-off)'} />}
             {sim &&
               unitsOf(b.d)
                 .filter((u) => isSwitchProfile(u.profile) || (u.uid && sim.sockets.has(u.id)))
@@ -206,12 +208,12 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
                   const y = row >= 0 ? b.y + HEAD + row * ROW : b.y + 5;
                   if (!isSwitchProfile(u.profile)) {
                     const so = sim.sockets.get(u.id)!;
-                    return <circle key={u.id} cx={b.x + BOX_W - 16} cy={y + 9} r={6} fill={so.swapped ? '#e07b18' : so.live ? (so.pe ? '#2e9a4b' : '#e11d1d') : '#d1d5db'} />;
+                    return <circle key={u.id} cx={b.x + BOX_W - 16} cy={y + 9} r={6} fill={so.swapped ? '#e07b18' : so.live ? (so.pe ? 'var(--d-on)' : 'var(--d-live)') : 'var(--d-off)'} />;
                   }
                   const pos = useEditor.getState().sim.switches[u.id] ?? 0;
                   return (
                     <g key={u.id} onClick={() => toggleSwitch(u.id, u.profile === 'krone')} style={{ cursor: 'pointer' }} data-testid={`sw-${u.id}`}>
-                      <rect x={b.x + BOX_W - 52} y={y} width={44} height={18} rx={9} fill={pos ? '#2e9a4b' : '#cbd5e1'} />
+                      <rect x={b.x + BOX_W - 52} y={y} width={44} height={18} rx={9} fill={pos ? 'var(--d-on)' : 'var(--line)'} />
                       <text x={b.x + BOX_W - 30} y={y + 13} textAnchor="middle" className="circuit-sw">
                         {u.profile === 'krone' ? `${pos & 1 ? '1' : '–'}/${pos & 2 ? '2' : '–'}` : u.profile === 'korr' || u.profile === 'kryds' ? (pos ? 'B' : 'A') : pos ? 'TIL' : 'FRA'}
                       </text>
@@ -231,7 +233,7 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
                   </text>
                   {g && sim && r.id.endsWith(':N') && (
                     <g onClick={() => toggleMcb(g.id)} style={{ cursor: 'pointer' }} data-testid={`mcb-${g.id}`}>
-                      <rect x={b.x + BOX_W - 62} y={b.y + HEAD + (i - 1) * ROW + 2} width={54} height={ROW * 2 - 4} rx={4} fill={tripped ? '#fde2e2' : off ? '#e5e7eb' : '#dcfce7'} stroke={tripped ? '#e11d1d' : '#9aa1ab'} />
+                      <rect x={b.x + BOX_W - 62} y={b.y + HEAD + (i - 1) * ROW + 2} width={54} height={ROW * 2 - 4} rx={4} fill={tripped ? 'var(--danger-soft)' : off ? 'var(--hover)' : 'var(--ok-soft)'} stroke={tripped ? 'var(--d-live)' : 'var(--muted)'} />
                       <text x={b.x + BOX_W - 35} y={b.y + HEAD + (i - 1) * ROW + 20} textAnchor="middle" className="circuit-sw">
                         {tripped ? 'UDLØST' : off ? 'FRA' : 'TIL'}
                       </text>
