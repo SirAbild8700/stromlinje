@@ -179,7 +179,7 @@ function AreaSwitch() {
   const section = useEditor((s) => s.section);
   const cur = areaOf(section).id;
   return (
-    <nav className="section-switch" aria-label="Områder">
+    <nav className="tabs plain section-switch" aria-label="Områder">
       {AREAS.filter((a) => !a.hidden).map((a) => (
         <button
           key={a.id}
@@ -203,7 +203,7 @@ export function SubNav() {
   const area = areaOf(section);
   if (area.pages.length < 2) return null;
   return (
-    <nav className="sub-nav" aria-label={area.label} data-testid="sub-nav">
+    <nav className="tabs sub-nav" aria-label={area.label} data-testid="sub-nav">
       <span className="sub-nav-title">{area.label}</span>
       {area.pages.map((p) => {
         const on = pageMatches(p, section);

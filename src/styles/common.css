@@ -1,0 +1,211 @@
+/* Fælles byggesten (v0.38): én slags faner, faste regler for knapper, tomme sider og foldede felter */
+
+/* ---- Faner ----
+ * Alle faner er .tabs med .on på den valgte: tekst med en blå streg. .fill deler bredden, .plain har ingen bundlinje,
+ * og .over har stregen øverst (arkene under tegningen). .seg er ikke faner, men valg af en måde (fx 2D eller 3D).
+ */
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.tabs.plain {
+  border-bottom: none;
+}
+.tabs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 7px 12px;
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabs.fill {
+  gap: 0;
+}
+.tabs.fill > button {
+  flex: 1 1 auto;
+  padding: 8px 4px;
+}
+.tabs > button.on {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.tabs.over > button.on {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.tabs > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ---- Knapper ----
+ * .primary: det, man oftest vil (højst én pr. kort eller vindue). Almindelig: resten. .danger: sletter noget.
+ * .small: i lister og tabeller. .link: hop til noget andet. Knapper er aldrig bredere end deres tekst.
+ */
+.card > button:not(.rule-area-head, .rule-head),
+.section > button,
+.props > button,
+.bd-section > button,
+.catalog-sub > button,
+.empty-state > button {
+  align-self: flex-start;
+}
+
+/* ---- Tomme sider: én sætning og én knap (ui/EmptyState.tsx) ---- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 0;
+}
+.empty-state > p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+/* Hele siden er tom: så står teksten i et kort */
+.page > .empty-state {
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+/* ---- "Hvordan vil du begynde?" midt på en tom tegning (panels/StartCard.tsx) ---- */
+.start-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  width: min(660px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-m);
+}
+.start-card h2 {
+  margin: 0;
+  padding-right: 32px;
+  font-size: var(--fs-l);
+}
+.start-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-l);
+  line-height: 1;
+}
+.start-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.start-choices > button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  line-height: 1.4;
+}
+.start-choices > button span {
+  color: var(--muted);
+}
+.start-choices > button.first {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.start-choices > button.first b {
+  color: var(--accent-strong);
+}
+.start-choices > button.first span {
+  color: var(--text-2);
+}
+.start-choices > button:hover:not(:disabled),
+.start-choices > button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.start-recent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.start-recent h3 {
+  margin: 0 0 2px;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.start-file {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 5px 8px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  border: none;
+  background: none;
+  text-align: left;
+}
+.start-file > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.start-recent > .link {
+  margin-top: 6px;
+}
+
+/* ---- "Flere felter" i Egenskaber (panels/MoreFields.tsx) ---- */
+.props > button.more-fields {
+  align-self: stretch;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+}
+.props > button.more-fields:hover b {
+  text-decoration: underline;
+}
+.more-filled {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}

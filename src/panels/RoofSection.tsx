@@ -35,14 +35,16 @@ export function RoofSection({ sheet }: { sheet: Sheet }) {
     const hasWalls = sheet.walls.length > 0;
     return (
       <Section title="Tag">
-        <p className="muted small">
-          Saddeltag med gitterspær lægges automatisk over ydervæggene. Så kan du sætte dåser på spærene i loftrummet og spots, lamper og sensorer i
-          udhænget.
-        </p>
-        <button className="primary" disabled={!hasWalls} onClick={() => createRoof(sheet.id)} data-testid="roof-create">
-          Opret saddeltag
-        </button>
-        {!hasWalls && <p className="muted small">Tegn ydervæggene først.</p>}
+        {hasWalls ? (
+          <>
+            <p className="muted small">Lægges over ydervæggene, så du kan sætte dåser på spærene og spots, lamper og sensorer i udhænget.</p>
+            <button onClick={() => createRoof(sheet.id)} data-testid="roof-create">
+              Opret saddeltag
+            </button>
+          </>
+        ) : (
+          <p className="muted small">Når ydervæggene er tegnet, kan du lægge et saddeltag over dem her.</p>
+        )}
       </Section>
     );
   }

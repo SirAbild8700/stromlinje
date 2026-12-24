@@ -121,8 +121,7 @@ export function GroupsPanel() {
       </div>
       {project.groups.length === 0 && (
         <p className="muted small">
-          Ingen grupper endnu. Opret grupperne fra tavlen (fx "1 – Stik stue"), og tildel symboler og kabler. Kabler, der tegnes fra et symbol, arver
-          symbolets gruppe.
+          Opret grupperne fra tavlen (fx "1 – Stik stue"), og vælg gruppen, før du sætter symbolerne. Kabler får symbolets gruppe.
         </p>
       )}
       <ul className="group-list">

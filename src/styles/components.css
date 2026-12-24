@@ -82,21 +82,21 @@
   height: 18px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .phase-max {
   position: absolute;
   inset: 0 auto 0 0;
-  background: repeating-linear-gradient(45deg, #dbe6f8, #dbe6f8 5px, #eef3fc 5px, #eef3fc 10px);
+  background: repeating-linear-gradient(45deg, var(--accent-soft), var(--accent-soft) 5px, var(--accent-faint) 5px, var(--accent-faint) 10px);
 }
 .phase-typ {
   position: absolute;
   inset: 0 auto 0 0;
-  background: #3f7ad8;
+  background: var(--accent);
 }
 .phase-typ.over {
-  background: #d9822b;
+  background: var(--warn);
 }
 .phase-fuse {
   position: absolute;
@@ -130,8 +130,8 @@
   padding: 6px 8px;
 }
 .route-count.warn {
-  border-color: #f0c48a;
-  background: #fff6ea;
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
 }
 
 /* Inventar */
@@ -225,8 +225,8 @@
   overflow-x: auto;
 }
 .wiring-cores select.loose {
-  border-color: #e11d1d;
-  background: #fff1f1;
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 .core-name {
   font-size: var(--fs-m);
@@ -238,8 +238,8 @@
   position: relative;
   width: 26px;
   height: 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: var(--round);
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
   vertical-align: middle;
 }
 .core-dot {
@@ -248,11 +248,11 @@
 }
 .core-swatch.gg,
 .core-dot.gg {
-  background: repeating-linear-gradient(45deg, #5aa02c, #5aa02c 4px, #e6c619 4px, #e6c619 8px) !important;
+  background: repeating-linear-gradient(45deg, var(--pe-green), var(--pe-green) 4px, var(--pe-yellow) 4px, var(--pe-yellow) 8px) !important;
 }
 .core-swatch.live,
 .core-dot.live {
-  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.45);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 45%, transparent);
 }
 .core-mark {
   position: absolute;
@@ -262,10 +262,10 @@
   height: 12px;
 }
 .wiring-box {
-  border: 2px solid #c8ced7;
-  border-radius: 10px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-l);
   padding: 8px;
-  background: #fbfbfa;
+  background: var(--panel-2);
   align-self: start;
 }
 .wiring-box-title {
@@ -278,20 +278,20 @@
   gap: 8px;
   padding: 4px 6px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius);
   margin-bottom: 4px;
-  background: #fff;
+  background: var(--panel);
   font-size: var(--fs-m);
 }
 .wiring-term.junction {
-  background: #f1f5f9;
+  background: var(--hover);
 }
 .wiring-term.bridge {
-  background: #fff7e6;
+  background: var(--warn-soft);
 }
 .wiring-term.live {
-  border-color: #ff3b30;
-  box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.2);
+  border-color: var(--live);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--live) 20%, transparent);
 }
 .term-label {
   min-width: 110px;
@@ -312,20 +312,20 @@
 .circuit-title {
   font-size: var(--fs-m);
   font-weight: 600;
-  fill: #1b1d21;
+  fill: var(--text);
 }
 .circuit-row {
   font-size: var(--fs-xs);
-  fill: #4b5563;
+  fill: var(--text-2);
 }
 .circuit-row.live {
-  fill: #c62828;
+  fill: var(--danger);
   font-weight: 600;
 }
 .circuit-sw {
   font-size: var(--fs-xs);
   font-weight: 700;
-  fill: #1b1d21;
+  fill: var(--text);
   pointer-events: none;
 }
 .issue-list {
@@ -356,9 +356,9 @@
   color: var(--muted);
 }
 .toggle.sim-on {
-  background: #fff3c4;
-  color: #8a5a00;
-  border-color: #f0c64a;
+  background: var(--gold-soft);
+  color: var(--warn);
+  border-color: var(--gold-line);
 }
 .asm-row-btns {
   display: flex;
@@ -375,7 +375,7 @@
   border: 1px solid var(--line-strong);
   border-left: 4px solid var(--danger);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-m);
   overflow: auto;
   align-self: flex-start;
   height: fit-content;
@@ -407,7 +407,7 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(20, 24, 30, 0.35);
+  background: var(--overlay);
   display: flex;
   align-items: flex-start;
   justify-content: center;

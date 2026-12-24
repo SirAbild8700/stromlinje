@@ -9,6 +9,7 @@ import { mergeIssues, type SimResult } from '../wiring/simulate';
 import { COLOR_HEX, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf } from '../wiring/terminals';
 import { toggleMcb, toggleSwitch, useSimulation } from '../wiring/useWiring';
 import { getProduct } from '../smart/catalog';
+import { EmptyState, toDrawing } from '../ui/EmptyState';
 
 const BOX_W = 190;
 const ROW = 17;
@@ -40,6 +41,18 @@ export function CircuitsPage() {
     if (!group) return [...sheet.cables, ...plan.links].some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
     return plan.groupOf.get(d.id) === group;
   });
+  // Kun tavler på skemaet (de er altid med) = ingen kabler at vise
+  if (!devs.some((d) => profileOf(d) !== 'board') && !group)
+    return (
+      <div className="page circuits-page" data-testid="circuits-page">
+        <div className="page-head">
+          <h2>Strømveje og simulering</h2>
+        </div>
+        <EmptyState action={toDrawing} testId="circuits-empty">
+          Skemaet viser lederne mellem symbolerne på {sheet.name}, når du har tegnet kabler mellem dem.
+        </EmptyState>
+      </div>
+    );
   const issues = mergeIssues(sim.issues.filter((x) => !group || !x.deviceIds?.length || x.deviceIds.some((id) => devs.some((d) => d.id === id))));
   const lampsOn = [...sim.lamps.values()].filter(Boolean).length;
   return (

@@ -38,6 +38,7 @@ import { usePrices } from '../prices/store';
 import { useEditor, type CableChoiceState } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { StatusBadge, fmt } from './common';
+import { EmptyState, toGroups } from '../ui/EmptyState';
 
 const kr = (n: number | null | undefined, d = 0) => (n === null || n === undefined ? '–' : `${fmt(n, d)} kr.`);
 const mm2 = (s: number) => `${s.toLocaleString('da-DK')} mm²`;
@@ -147,7 +148,9 @@ export function CableChoicePage() {
         <div className="page-head">
           <h2>Kabelvalg</h2>
         </div>
-        <p className="muted">Projektet har ingen grupper endnu. Opret dem under Tavle → Gruppeskema, og giv kablerne en gruppe på tegningen.</p>
+        <EmptyState action={toGroups} testId="cablechoice-empty">
+          Her prøver du andre kabeltværsnit for en gruppe, når du har oprettet den og givet kablerne gruppen på tegningen.
+        </EmptyState>
       </div>
     );
   }

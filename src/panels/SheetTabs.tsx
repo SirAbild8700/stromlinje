@@ -8,11 +8,12 @@ export function SheetTabs() {
   const active = useEditor((s) => s.activeSheetId);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   return (
-    <div className="sheet-tabs">
+    <div className="tabs plain over sheet-tabs">
       {sheets.map((s) => (
         <button
           key={s.id}
-          className={'sheet-tab' + (s.id === active ? ' active' : '')}
+          className={s.id === active ? 'on' : ''}
+          aria-current={s.id === active ? 'page' : undefined}
           onClick={() => switchSheet(s.id)}
           onDoubleClick={() => renameSheetCmd(s.id)}
           onContextMenu={(e) => {
@@ -24,7 +25,7 @@ export function SheetTabs() {
           {s.name}
         </button>
       ))}
-      <button className="sheet-tab add" onClick={addSheetCmd} title="Nyt ark (etage/bygning)">
+      <button className="add" onClick={addSheetCmd} title="Nyt ark (etage/bygning)">
         +
       </button>
       {menu && (

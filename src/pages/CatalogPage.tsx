@@ -38,6 +38,7 @@ import { confirmDialog } from '../ui/dialogs';
 import { itemSummary, ItemEditor, withField } from './CatalogEditor';
 import { CategoryDialog, NewItemDialog, openNewItem } from './CategoryDialog';
 import { SupplierDot } from './SuppliersCard';
+import { EmptyState } from '../ui/EmptyState';
 
 const select = (id: string | null) => useEditor.getState().set({ catalogItemId: id });
 
@@ -147,6 +148,7 @@ export function CatalogView() {
 
   return (
     <div className="catalog-page" data-testid="catalog-page">
+      {catalog.items.length > 0 && (
       <div className="row-gap items-intro">
         <p className="muted small grow">
           Dine faste varer – de bruges i alle projekter. Vælg en kategori til venstre, klik på en overskrift for at sortere, og sæt flueben for at rette flere
@@ -156,6 +158,7 @@ export function CatalogView() {
           + Ny vare
         </button>
       </div>
+      )}
       {missing.length > 0 && (
         <div className="note" data-testid="catalog-missing">
           Projektet bruger {missing.length} {missing.length === 1 ? 'vare' : 'varer'}, som ikke er i dit katalog (fx fra en anden computer).{' '}
@@ -176,6 +179,7 @@ export function CatalogView() {
           onDropItems={(ids, id) => setItemsCategory(ids, id)}
         />
         <section className="card catalog-list">
+          {catalog.items.length > 0 && (
           <div className="row-gap catalog-filters">
             <input className="grow" placeholder="Søg på navn, EL-nr., mærke, felter …" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="catalog-search" />
             <select value={brand} onChange={(e) => setBrand(e.target.value)} aria-label="Mærke" data-testid="catalog-brand-filter">
@@ -218,11 +222,12 @@ export function CatalogView() {
               )}
             </div>
           </div>
+          )}
           {checked.size > 0 && <BulkBar ids={[...checked]} cats={cats} fields={fields} brands={brands} book={book} onDone={() => setChecked(new Set())} />}
           {catalog.items.length === 0 ? (
-            <div className="muted small catalog-empty">
-              Kataloget er tomt. Opret en vare med "+ Ny vare" (tom, fra et symbol på tegningen eller fra prisbogen), eller gem en linje fra materialelisten (☆).
-            </div>
+            <EmptyState action={{ label: '+ Ny vare', onClick: () => setNewOpen(true), testId: 'catalog-new' }} testId="catalog-empty">
+              Læg de varer ind, du plejer at bruge – fra et symbol på tegningen, fra prisbogen eller fra en linje i materialelisten (☆).
+            </EmptyState>
           ) : (
             <div className="catalog-table-wrap">
               <table className="grid-table catalog-table" data-testid="catalog-table">
@@ -277,9 +282,11 @@ export function CatalogView() {
               {list.length === 0 && <p className="muted small">Ingen varer passer til filteret.</p>}
             </div>
           )}
-          <div className="muted small">
-            {list.length} af {catalog.items.length} varer{checked.size ? ` · ${checked.size} valgt` : ''}
-          </div>
+          {catalog.items.length > 0 && (
+            <div className="muted small">
+              {list.length} af {catalog.items.length} varer{checked.size ? ` · ${checked.size} valgt` : ''}
+            </div>
+          )}
         </section>
         {sel && (
           <section className="card catalog-edit">

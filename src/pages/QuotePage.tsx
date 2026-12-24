@@ -34,6 +34,7 @@ import { FAELLES } from '../stages/stages';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { confirmDialog } from '../ui/dialogs';
+import { EmptyState, toDrawing } from '../ui/EmptyState';
 
 const DETAIL_OPTIONS: { value: Quote['detail']; label: string }[] = [
   { value: 'kategorier', label: 'Sum pr. kategori' },
@@ -84,6 +85,12 @@ export function QuotePage() {
 
       <section className="card" data-testid="budget">
         <h3>Budget</h3>
+        {lineCount === 0 ? (
+          <EmptyState action={toDrawing} testId="budget-empty">
+            Budgettet lægger priserne på materialelisten sammen, og den er tom, til du har tegnet noget.
+          </EmptyState>
+        ) : (
+          <>
         {!hasStages && (
           <p className="muted small">
             Del projektet op i etaper (Tegning → Egenskaber for projektet → Etaper), så kan du se, hvad hver omgang koster.
@@ -146,6 +153,8 @@ export function QuotePage() {
           <p className="muted small">
             Købes alt på én gang: {kr(budget.wholeNet)} kr. ekskl. moms (metre og antal rundes op i hver etape for sig).
           </p>
+        )}
+          </>
         )}
       </section>
 

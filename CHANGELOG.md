@@ -1,5 +1,17 @@
 # Ændringer
 
+## 0.38.0 – Senest brugt, færre felter ad gangen og hjælp til at komme i gang
+
+- **"Senest brugt" øverst i paletten:** de sidste seks symboler og varer, du har sat på tegningen, står klar øverst, og de bliver på deres plads, så du kan finde dem igen. "Mine varer" ligger lige nedenunder.
+- **Symbolerne vises som felter med korte navne,** tre i hver række, så der er langt flere på skærmen ad gangen. Hold musen over for at se hele navnet. Du kan folde kategorierne sammen, og det huskes. Søgningen finder både det korte og det lange navn.
+- **Egenskaber starter med det, du bruger mest.** Resten ligger under **"Flere felter"**:
+  - **Symbol:** symbol, gruppe, etape, betegnelse, montagehøjde og effekt står fremme. Antal, kapslingsklasse, typisk effekt, rotation, mærkestrøm og noter er foldet sammen.
+  - **Kabel:** gruppe, etape, kabel og føringsvej står fremme sammen med længden, og hvad kablet tåler i forhold til sikringen. Tværsnit, fastgørelse, afstande, fast længde og noter er foldet sammen.
+  - Er noget udfyldt i de foldede felter, står det på linjen, fx "IP44 · Noter". Programmet husker, om du har foldet dem ud. Fanerne er de samme som før.
+- **En tom tegning spørger, hvordan du vil begynde:** tast rummenes mål, tegn over en plantegning, eller tegn frit – de samme måder som under Hus. I et nyt projekt står dine seneste projekter der også. Kortet forsvinder, når du går i gang.
+- **Tomme sider hjælper dig videre** med én sætning og én knap, fx "Gå til tegningen", i stedet for tomme tabeller. Hjælpeteksterne på siderne og i værktøjslinjen er kortet ned – hele forklaringen ligger bag **?**.
+- **Ens udseende overalt:** samme farver, tekststørrelser, faner og knapper på alle sider. Den vigtigste knap på siden er blå, og en knap, der er slået til, er lyseblå.
+
 ## 0.37.0 – fejl på tegningen, rumnavne der flytter sig, større tekst
 
 - **Fejl og advarsler vises på tegningen.** Et rødt **!** er en fejl, og et orange er en advarsel ved netop det symbol, kabel eller rum. En lille prik betyder, at fejlen gælder hele gruppen (fx spændingsfald).

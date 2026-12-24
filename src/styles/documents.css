@@ -1,7 +1,7 @@
 /* Etaper, budget og tilbud (v0.28) */
 .stage-row {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 6px 8px;
   margin: 6px 0;
   background: var(--panel-2);
@@ -142,7 +142,7 @@
   font-weight: 600;
 }
 .quote-sum .sum-gross td {
-  border-top: 2px solid var(--text, #222);
+  border-top: 2px solid var(--text);
   font-weight: 700;
 }
 
@@ -246,14 +246,14 @@
   margin-left: auto;
 }
 .verify-status.vs-godkendt {
-  background: #e8f5e9;
-  border-color: #a5d6a7;
-  color: #1b5e20;
+  background: var(--ok-soft);
+  border-color: var(--ok-line);
+  color: var(--ok);
 }
 .verify-status.vs-fejl {
-  background: #fdecea;
-  border-color: #f2b8b5;
-  color: #8e1c1c;
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+  color: var(--danger);
 }
 .verify-status.vs-ikke-færdig {
   background: var(--panel-2);
@@ -279,7 +279,7 @@
   white-space: nowrap;
 }
 .verify-items tr.vi-nej td {
-  background: #fdecea;
+  background: var(--danger-soft);
 }
 .vi-suggest {
   color: var(--accent);
@@ -291,18 +291,18 @@
   min-width: 48px;
   min-height: 32px;
   padding: 4px 12px;
-  font-size: 14px;
+  font-size: var(--fs-l);
 }
 .answer-seg button.ans-nej.on,
 .okfail-seg button.fail {
-  background: #fdecea;
+  background: var(--danger-soft);
   color: var(--danger);
-  border-color: #f2b8b5;
+  border-color: var(--danger-line);
 }
 .answer-seg button.ans-ja.on {
-  background: #e8f5e9;
-  color: #1b5e20;
-  border-color: #a5d6a7;
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok-line);
 }
 .verify-table td {
   vertical-align: top;
@@ -314,22 +314,22 @@
 }
 td.vm-ok input,
 .vm-field.vm-ok input {
-  background: #edf7ee;
-  border-color: #a5d6a7;
+  background: var(--ok-soft);
+  border-color: var(--ok-line);
 }
 td.vm-advarsel input,
 .vm-field.vm-advarsel input {
-  background: #fff4e0;
-  border-color: #f0c27a;
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
 }
 td.vm-fejl input,
 .vm-field.vm-fejl input {
-  background: #fdecea;
-  border-color: #e57373;
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
 }
 td.vm-fejl .okfail-seg {
-  outline: 2px solid #e57373;
-  border-radius: 5px;
+  outline: 2px solid var(--danger-line);
+  border-radius: var(--radius);
 }
 .vm-field {
   display: inline-flex;
@@ -464,9 +464,9 @@ td.vm-fejl .okfail-seg {
 }
 .strips-preview {
   overflow-x: auto;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-l);
   padding: 10px;
   margin-top: 8px;
 }
@@ -578,7 +578,7 @@ td.vm-fejl .okfail-seg {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--muted, #667);
+  color: var(--muted);
   margin: 6px 0 2px;
 }
 .folder-part-row {
@@ -599,16 +599,16 @@ td.vm-fejl .okfail-seg {
   top: 0;
 }
 .doc-paper {
-  background: #fff;
-  color: #000;
+  background: var(--paper);
+  color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
   font-size: 9.5pt;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 12mm;
   max-height: calc(100vh - 220px);
   overflow: auto;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-s);
 }
 .print-doc .guide-doc h2 {
   font-size: 12pt;
@@ -729,7 +729,7 @@ td.vm-fejl .okfail-seg {
   break-before: page;
 }
 .ok-text {
-  color: #1f7a3a;
+  color: var(--ok);
 }
 .folder-result-path {
   word-break: break-all;

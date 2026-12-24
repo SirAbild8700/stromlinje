@@ -40,6 +40,7 @@ import {
   type VerifyContext,
   type VerifyResult,
 } from '../verify/verify';
+import { EmptyState, toGroups } from '../ui/EmptyState';
 
 const SECTIONS: VerifySection[] = ['generelt', 'eftersyn', 'saerlige', 'afproevning'];
 const n = (v: number | null | undefined, d = 2) => (v === null || v === undefined ? '' : v.toLocaleString('da-DK', { maximumFractionDigits: d }));
@@ -109,11 +110,11 @@ export function VerifyPage() {
       </p>
 
       {scopes.length > 1 && (
-        <div className="seg verify-scopes" role="tablist">
+        <div className="tabs verify-scopes" role="tablist">
           {scopes.map((s) => {
             const has = !!project.verifications?.[s.id];
             return (
-              <button key={s.id || 'alt'} className={s.id === scopeId ? 'on' : ''} onClick={() => select(s.id)} data-testid={`verify-scope-${s.id || 'alt'}`}>
+              <button key={s.id || 'alt'} role="tab" aria-selected={s.id === scopeId} className={s.id === scopeId ? 'on' : ''} onClick={() => select(s.id)} data-testid={`verify-scope-${s.id || 'alt'}`}>
                 {s.name}
                 {has && <span className="muted"> ✎</span>}
               </button>
@@ -122,7 +123,12 @@ export function VerifyPage() {
         </div>
       )}
 
-      {!v ? (
+      {!v && ctx.groups.length === 0 ? (
+        <EmptyState action={toGroups} testId="verify-empty">
+          {scopeId === WHOLE ? 'Skemaet laves af grupperne' : `Etapen "${scopeName}" har ingen grupper endnu, og skemaet laves af dem`}, så opret dem først – eller
+          udskriv et tomt skema til papir.
+        </EmptyState>
+      ) : !v ? (
         <section className="card">
           <p className="muted small">
             {scopeId === WHOLE

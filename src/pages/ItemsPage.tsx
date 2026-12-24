@@ -27,6 +27,7 @@ export function ItemsPage() {
   const saving = savingCat || savingPrices;
   const [imp, setImp] = useState<{ name: string; table: Table } | null>(null);
   const setup = useEditor((s) => s.suppliersOpen);
+  const importPrices = () => void startPriceImport(setImp);
   const n = (x: number) => x.toLocaleString('da-DK');
   const tab = (id: Section, label: string, count: number | null, testid: string) => (
     <button role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => useEditor.getState().set({ section: id })} data-testid={testid}>
@@ -37,11 +38,6 @@ export function ItemsPage() {
     <div className="page items-page" data-testid="items-page">
       <div className="page-head">
         <h2>Varer</h2>
-        <div className="seg" role="tablist" aria-label="Visning">
-          {tab('katalog', 'Mine varer', items, 'items-tab-mine')}
-          {tab('priser', 'Alle priser', prices, 'items-tab-priser')}
-          {tab('sammenlign', 'Sammenlign', null, 'items-tab-sammenlign')}
-        </div>
         <div className="btn-row">
           <span className="muted small">
             {saving ? 'Gemmer …' : 'Gemt i '}
@@ -55,16 +51,23 @@ export function ItemsPage() {
           >
             Forhandlere …
           </button>
-          <button className="primary" onClick={() => startPriceImport(setImp)} data-testid="price-import">
-            Importér prisfil…
-          </button>
+          {!(view === 'priser' && prices === 0) && (
+            <button className={view === 'priser' ? 'primary' : ''} onClick={importPrices} data-testid="price-import">
+              Importér prisfil…
+            </button>
+          )}
         </div>
+      </div>
+      <div className="tabs" role="tablist" aria-label="Visning">
+        {tab('katalog', 'Mine varer', items, 'items-tab-mine')}
+        {tab('priser', 'Alle priser', prices, 'items-tab-priser')}
+        {tab('sammenlign', 'Sammenlign', null, 'items-tab-sammenlign')}
       </div>
       <SupplierChips />
       {setup && <SuppliersCard />}
       {setup && <AutoPricesCard />}
       <HelpScope place="katalog">
-        {view === 'katalog' ? <CatalogView /> : view === 'priser' ? <PriceListView /> : <CompareView />}
+        {view === 'katalog' ? <CatalogView /> : view === 'priser' ? <PriceListView onImport={importPrices} /> : <CompareView />}
       </HelpScope>
       {imp && <PriceImportDialog fileName={imp.name} table={imp.table} onClose={() => setImp(null)} />}
     </div>

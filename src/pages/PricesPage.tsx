@@ -10,6 +10,7 @@ import { readTable, type Table } from '../prices/importFile';
 import { usePrices } from '../prices/store';
 import { useProject } from '../store/projectStore';
 import { alertDialog, confirmDialog } from '../ui/dialogs';
+import { EmptyState } from '../ui/EmptyState';
 
 const dateDa = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('da-DK');
 
@@ -27,7 +28,7 @@ export async function startPriceImport(setImp: (v: { name: string; table: Table 
 }
 
 /** Varer → Alle priser: prisbogen (priser pr. EL-nr. og forhandler) med søgning og manuel indtastning. */
-export function PriceListView() {
+export function PriceListView({ onImport }: { onImport: () => void }) {
   const book = usePrices((s) => s.book);
   const project = useProject((s) => s.project);
   const [query, setQuery] = useState('');
@@ -65,12 +66,15 @@ export function PriceListView() {
 
   return (
     <div className="prices-page" data-testid="prices-page">
+      {all > 0 && (
       <p className="muted small">
         Alle priser pr. EL-nr. og forhandler (prisbogen) – fælles for alle projekter. Priserne er nettopriser ekskl. moms. Importér en prisliste,
         favoritliste eller ordrehistorik fra forhandlerens webshop (CSV eller Excel), eller skriv priserne ind her eller direkte i materialelisten. Tryk ☆ for
         at gøre en pris til en vare under Mine varer. Skjulte forhandlere vises ikke her.
       </p>
+      )}
       <section className="card">
+        {all > 0 && (
         <div className="row-inline">
           <input className="search" placeholder="Søg på EL-nr. eller betegnelse …" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="price-search" />
           <label className="check">
@@ -81,13 +85,18 @@ export function PriceListView() {
             Eksportér prisbog (CSV)…
           </button>
         </div>
+        )}
         <div className="row-inline">
           <input placeholder="EL-nr." value={newEl} onChange={(e) => setNewEl(e.target.value)} style={{ width: 120 }} data-testid="price-new-el" />
           <input placeholder="Betegnelse" value={newName} onChange={(e) => setNewName(e.target.value)} style={{ flex: 1 }} />
           <button onClick={addItem}>+ Tilføj pris</button>
         </div>
-        {items.length === 0 ? (
-          <p className="muted">{all === 0 ? 'Prisbogen er tom. Importér en prisfil, eller tilføj varer.' : 'Ingen varer passer til søgningen.'}</p>
+        {all === 0 ? (
+          <EmptyState action={{ label: 'Importér prisfil…', onClick: onImport, testId: 'price-import' }} testId="prices-empty">
+            Hent en prisliste, favoritliste eller ordrehistorik fra forhandlerens webshop (CSV eller Excel), eller tilføj den første pris i hånden ovenfor.
+          </EmptyState>
+        ) : items.length === 0 ? (
+          <p className="muted">Ingen varer passer til søgningen.</p>
         ) : (
           <table className="grid-table prices-table">
             <thead>

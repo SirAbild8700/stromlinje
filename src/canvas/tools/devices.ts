@@ -10,6 +10,7 @@ import { roofGeom, snapToTruss, soffitHeightAt, trussMountHeight, zoneAt } from 
 import { PLACE_LABEL } from '../../furniture/catalog';
 import { RI, tablesFrom, useTables } from '../../calc/tables';
 import { furnitureHeight, placeOptions } from '../../furniture/geometry';
+import { itemKey, noteSymbolUsed } from '../../store/recentSymbols';
 import type { PointerInfo, ToolController } from '../controller';
 import { defaultDcSupply } from './cables';
 
@@ -120,4 +121,6 @@ export function deviceClick(tc: ToolController, e: PointerInfo) {
   tc.mutateSheet((s) => {
     s.devices.push(d);
   });
+  const { activeCatalogId } = tc.ed;
+  noteSymbolUsed(activeCatalogId && d.catalogId === activeCatalogId ? itemKey(activeCatalogId) : d.symbolId);
 }

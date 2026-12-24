@@ -316,7 +316,7 @@ export function NewItemDialog({ categoryId, onClose }: { categoryId: string; onC
   const shown = visibleSuppliers(book);
   return (
     <Modal title="Ny vare" onClose={() => onClose()} wide testid="new-item-dialog">
-      <div className="seg small" role="tablist">
+      <div className="tabs" role="tablist">
         {(
           [
             ['tom', 'Tom vare'],
@@ -325,7 +325,7 @@ export function NewItemDialog({ categoryId, onClose }: { categoryId: string; onC
             ['faerdig', 'Færdige varer'],
           ] as [NewSource, string][]
         ).map(([k, l]) => (
-          <button key={k} className={src === k ? 'on' : ''} onClick={() => (setSrc(k), k !== 'tom' && !categoryId && setCat(''), k === 'tom' && !cat && setCat('k-andet'))} data-testid={`new-item-${k}`}>
+          <button key={k} role="tab" aria-selected={src === k} className={src === k ? 'on' : ''} onClick={() => (setSrc(k), k !== 'tom' && !categoryId && setCat(''), k === 'tom' && !cat && setCat('k-andet'))} data-testid={`new-item-${k}`}>
             {l}
           </button>
         ))}

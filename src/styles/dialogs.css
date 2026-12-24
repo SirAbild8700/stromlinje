@@ -3,15 +3,15 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.35);
+  background: var(--overlay);
   display: grid;
   place-items: center;
   z-index: 100;
 }
 .modal {
   background: var(--panel);
-  border-radius: 10px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-l);
   padding: 18px 20px;
   width: min(440px, calc(100vw - 32px));
   display: flex;
@@ -25,7 +25,7 @@
 }
 .modal h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-l);
 }
 .modal-label,
 .modal-message {
@@ -70,7 +70,7 @@ kbd {
   background: var(--panel-2);
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 0 5px;
   white-space: nowrap;
 }
@@ -84,8 +84,8 @@ kbd {
   position: fixed;
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-m);
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -115,8 +115,8 @@ kbd {
 }
 .print-preview {
   border: 1px solid var(--line-strong);
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
-  background: #fff;
+  box-shadow: var(--shadow-s);
+  background: var(--paper);
   width: 100%;
 }
 .print-preview svg {

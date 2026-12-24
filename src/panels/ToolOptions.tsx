@@ -9,7 +9,7 @@ import { SymbolIcon } from '../canvas/render/SymbolGlyph';
 import { NumberInput } from './fields';
 import { cableChoices } from '../catalog/catalog';
 import { useCatalog } from '../catalog/store';
-import { AutoHelp } from '../help/HelpTip';
+import { AutoHelp, HelpTip } from '../help/HelpTip';
 import { HOUSE_LABEL, HOUSE_MODES } from './Toolbar';
 import { importUnderlayCmd } from '../app/commands';
 import { useBuilder } from '../canvas/tools/builder';
@@ -48,6 +48,7 @@ export function ToolOptions() {
   const houseMode = useEditor((s) => houseModeOf(s));
   const set = ed.set;
   const wallMeasure = useEditor((s) => s.wallMeasure);
+  const selected = useEditor((s) => s.selection.length > 0);
   const catalog = useCatalog((s) => s.catalog);
   const cables = cableChoices(catalog, CABLE_PRESETS);
   const dcSelect = (
@@ -127,13 +128,13 @@ export function ToolOptions() {
           <label className="opt">
             <input type="checkbox" checked={ed.text.walls} onChange={(e) => setDrawText({ walls: e.target.checked })} /> Vis væglængder
           </label>
-          <span className="opt-hint">
-            {wallMeasure === 'inderside'
-              ? 'Klik/tast rummets indvendige hjørner – væggene lægges udenom, når du lukker figuren (eller dobbeltklikker).'
-              : ed.wallMode === 'linje'
-                ? 'Låst til vandret/lodret · Shift: 15°-trin · tast længde/vinkel (fx 3,6m eller 3,6m<30) og Enter.'
-                : 'Klik to modsatte hjørner.'}
-          </span>
+          {wallMeasure === 'inderside' ? (
+            <Hint more={`Væggene lægges udenom, når du lukker figuren ved første punkt eller dobbeltklikker. ${LOCK_HELP}`}>Klik på de indvendige hjørner</Hint>
+          ) : ed.wallMode === 'linje' ? (
+            <Hint more={`Dobbeltklik eller Esc slutter væggen. ${LOCK_HELP}`}>Klik fra hjørne til hjørne</Hint>
+          ) : (
+            <Hint>Klik på to modsatte hjørner</Hint>
+          )}
         </>
       );
       break;
@@ -142,7 +143,9 @@ export function ToolOptions() {
         houseMode === 'fri' ? (
           <>
             {wallKindSelect}
-            <span className="opt-hint">{'Klik/tast de indvendige hjørner (fx 3,6m<30) – luk med Enter eller første punkt. Rettes rumplanen, følger rummet med.'}</span>
+            <Hint more={`Luk rummet med Enter eller ved første punkt. Ligger det op ad rumplanen, følger det med, når planen rettes. ${LOCK_HELP}`}>
+              Klik på de indvendige hjørner
+            </Hint>
           </>
         ) : (
           <>
@@ -159,11 +162,11 @@ export function ToolOptions() {
                 Hjørner (uden vægge)
               </button>
             </span>
-            <span className="opt-hint">
-              {ed.roomMode === 'klik'
-                ? 'Klik inde mellem væggene og giv rummet et navn; typen (bad, køkken …) vælges under Egenskaber. Tip: dobbeltklik i et rum med Vælg.'
-                : 'Klik på hjørnerne; luk med Enter eller første punkt. Badekar/brusebassin: giv det typen badekar/brusebassin.'}
-            </span>
+            {ed.roomMode === 'klik' ? (
+              <Hint more="Rummets type (bad, køkken …) vælges bagefter i Egenskaber. Du kan også dobbeltklikke i et rum, når Vælg er valgt.">Klik i et rum, og giv det et navn</Hint>
+            ) : (
+              <Hint more="Et badekar eller brusebassin tegnes som et rum inde i badet og får typen badekar eller brusebassin i Egenskaber.">Klik på hjørnerne, og slut med Enter</Hint>
+            )}
           </>
         );
       break;
@@ -173,13 +176,11 @@ export function ToolOptions() {
           <button onClick={() => void importUnderlayCmd()} data-testid="house-import-underlay">
             {underlay ? 'Indlæs en anden plantegning …' : 'Indlæs plantegning (PDF eller billede) …'}
           </button>
-          <span className="opt-hint">
-            {!underlay
-              ? 'Indlæs først plantegningen. Så kalibrerer du målestokken og tegner væggene ovenpå.'
-              : underlay === 'ukalibreret'
-                ? 'Kalibrér: klik på to punkter med et kendt mål (fx en ydervæg), og tast det rigtige mål.'
-                : 'Målestokken er kalibreret. Klik to punkter med et kendt mål for at rette den – eller vælg Vægge og tegn ovenpå.'}
-          </span>
+          {underlay && (
+            <Hint more={underlay === 'kalibreret' ? 'Passer målestokken ikke, så klik på to punkter med et kendt mål, og tast det rigtige mål.' : undefined}>
+              {underlay === 'ukalibreret' ? 'Klik på to punkter med et kendt mål, fx en ydervæg' : 'Målestokken er sat – vælg Vægge, og tegn ovenpå'}
+            </Hint>
+          )}
         </>
       );
       break;
@@ -189,7 +190,7 @@ export function ToolOptions() {
           <label className="opt">
             <input type="checkbox" checked={ed.text.walls} onChange={(e) => setDrawText({ walls: e.target.checked })} /> Vis væglængder
           </label>
-          <span className="opt-hint">Klik ved siden af et rum for at sætte et nyt rum ind dér. Klik i et rum for at rette målene. Indstillinger i fanen Rumplan.</span>
+          <Hint more="Klik i et rum for at rette dets mål. Vægtykkelser og udvendige mål står i fanen Rumplan til højre.">Klik ved siden af et rum for at sætte et nyt ind</Hint>
         </>
       );
       break;
@@ -239,7 +240,9 @@ export function ToolOptions() {
               ))}
             </span>
           )}
-          <span className="opt-hint">Vælg symbol i paletten til venstre · R drejer{hasRoof && !sym.wallMounted ? ' · under udhænget sidder det i beklædningen' : ''}</span>
+          <Hint more={hasRoof && !sym.wallMounted ? 'Under udhænget sætter symbolet sig i beklædningen. Esc slutter.' : 'Stikkontakter, afbrydere og andet på væg sætter sig selv på nærmeste væg. Esc slutter.'}>
+            Klik, hvor det skal sidde · R drejer
+          </Hint>
         </>
       );
       break;
@@ -249,7 +252,7 @@ export function ToolOptions() {
         <>
           {groupSelect}
           <BuilderLast />
-          <span className="opt-hint">Klik på væggen, hvor den skal sidde – så bygger du den · Shift+klik sætter det samme ind igen · R drejer</span>
+          <Hint more="Så åbner vinduet, hvor du vælger komponenter, montage og serie. Shift+klik sætter det samme ind igen uden vinduet. R drejer.">Klik på væggen, hvor det skal sidde</Hint>
         </>
       );
       break;
@@ -287,9 +290,11 @@ export function ToolOptions() {
               </select>
             </label>
           )}
-          <span className="opt-hint">
-            {k.wall ? 'Sætter sig med bagkanten mod nærmeste væg' : 'Fritstående – dybden går til venstre for retningen (kan vendes)'} · moduler og indhold rettes under Egenskaber
-          </span>
+          <Hint
+            more={`${k.wall ? 'Bagkanten sætter sig mod nærmeste væg.' : 'Fritstående: dybden går til venstre for retningen og kan vendes.'} Moduler og indhold rettes i Egenskaber.`}
+          >
+            {furn.mode === 'række' ? 'Klik ved start og slut' : 'Klik for hvert modul'}
+          </Hint>
         </>
       );
       break;
@@ -330,9 +335,9 @@ export function ToolOptions() {
       break;
     case 'select':
       content = (
-        <span className="opt-hint">
-          Klik for at vælge · Shift+klik tilføjer · træk for at markere (højre→venstre tager alt, der røres) · R drejer · Delete sletter · dobbeltklik i et rum: navn
-        </span>
+        <Hint more="Shift+klik lægger til markeringen. Trækker du en ramme fra højre mod venstre, tages alt, den rører. R drejer, Delete sletter, og dobbeltklik i et rum giver det navn og type.">
+          {selected ? 'Træk for at flytte · R drejer · Delete sletter' : 'Klik for at vælge · træk en ramme om flere'}
+        </Hint>
       );
       break;
     default:
@@ -346,6 +351,18 @@ export function ToolOptions() {
         <ViewSwitch />
       </div>
     </>
+  );
+}
+
+const LOCK_HELP = 'Retningen er låst til vandret og lodret; hold Shift for trin på 15°. Et præcist mål tastes og sluttes med Enter, fx 3,6m eller 3,6m<30 (30° skråt).';
+
+/** Kort hjælp til værktøjet: det vigtigste i få ord, resten bag "?" (v0.38). */
+function Hint({ children, more }: { children: string; more?: string }) {
+  return (
+    <span className="opt-hint">
+      <span>{children}</span>
+      {more && <HelpTip text={more} title="Sådan gør du" />}
+    </span>
   );
 }
 
@@ -363,8 +380,10 @@ function HouseBar({ mode }: { mode: HouseMode }) {
           </button>
         ))}
       </span>
-      <span className="house-help">{m.help}</span>
-      <AutoHelp k="værktøj:Hus" />
+      <span className="house-help">
+        <span>{m.brief}</span>
+        <HelpTip text={m.help} title={m.label} />
+      </span>
     </div>
   );
 }

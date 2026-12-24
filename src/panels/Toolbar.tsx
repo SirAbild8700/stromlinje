@@ -21,28 +21,31 @@ export const TOOLS: { id: ToolId; label: string; key: string }[] = [
 
 export const TOOL_KEYS: Record<string, ToolId> = Object.fromEntries(TOOLS.map((t) => [t.key.toLowerCase(), t.id]));
 
-/** Måderne under "Hus" med kort forklaring (vises øverst, når Hus er valgt). */
-export const HOUSE_MODES: { id: HouseMode; label: string; key: string; help: string }[] = [
+/** Måderne under "Hus" med få ord (vises øverst, når Hus er valgt) og hele forklaringen (bag "?" og ved hover). */
+export const HOUSE_MODES: { id: HouseMode; label: string; key: string; brief: string; help: string }[] = [
   {
     id: 'plan',
     label: 'Indvendige mål',
     key: 'P',
+    brief: 'Tast målene rum for rum',
     help: 'Rumplan: tast rummenes indvendige mål rum for rum – væggene regnes ud og lægges selv. Bedst til et helt hus.',
   },
   {
     id: 'fri',
     label: 'Rum i fri hånd',
     key: 'U',
+    brief: 'Til skæve rum og tilbygninger',
     help: 'Klik eller tast rummets indvendige hjørner (fx 3,6m<30) – væggene lægges udenom. Til skæve rum og tilbygninger, også op ad rumplanen.',
   },
-  { id: 'vaegge', label: 'Vægge', key: 'W', help: 'Tegn væggene én ad gangen eller som rektangel, målt til midten eller indersiden.' },
+  { id: 'vaegge', label: 'Vægge', key: 'W', brief: 'Tegn væg for væg', help: 'Tegn væggene én ad gangen eller som rektangel, målt til midten eller indersiden.' },
   {
     id: 'underlag',
     label: 'Over en plantegning',
     key: 'L',
+    brief: 'Tegn ovenpå en PDF eller et billede',
     help: 'Indlæs en plantegning (PDF eller billede), kalibrér målestokken ud fra et kendt mål, og tegn væggene ovenpå.',
   },
-  { id: 'rum', label: 'Rum ved klik', key: 'U', help: 'Klik i et rum mellem væggene for at give det navn og type (fx bad eller køkken).' },
+  { id: 'rum', label: 'Rum ved klik', key: 'U', brief: 'Giv rummene navn og type', help: 'Klik i et rum mellem væggene for at give det navn og type (fx bad eller køkken).' },
 ];
 
 export const HOUSE_LABEL = 'Hus';

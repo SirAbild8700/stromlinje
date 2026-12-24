@@ -1,23 +1,76 @@
 /* Farver, grundlæggende elementer og knapper (fra styles.css, delt op i v0.27) */
 :root {
+  /*
+   * Udseendets regler (v0.38). Farver, skrift, hjørner og skygger står KUN her – resten af CSS'en bruger navnene
+   * (tests/styles.test.ts holder øje). Et mørkt tema er en ny udgave af listen.
+   */
+
+  /* Flader og streger */
   --bg: #f4f5f7;
   --panel: #ffffff;
   --panel-2: #f8f9fb;
+  --hover: #eef1f5;
+  --line-soft: #eef0f3;
   --line: #dde1e7;
   --line-strong: #c8ced7;
+  /* Tekst */
   --text: #1b1d21;
+  --text-2: #434a55;
   --muted: #69707c;
+  /* Det valgte og det vigtigste */
   --accent: #1d5fd1;
+  --accent-strong: #174eae;
   --accent-soft: #e6eefc;
-  --warn: #b25b00;
-  --danger: #c62828;
-  --yellow: #f5b400;
+  --accent-faint: #f3f7ff;
+  --accent-line: #b7cbf3;
+  --on-accent: #ffffff;
+  /* I orden, advarsel og fejl: tekst, baggrund og kant */
+  --ok: #1c6b34;
+  --ok-soft: #e8f5ec;
+  --ok-line: #a5d6b0;
+  --warn: #945000;
+  --warn-soft: #fff4de;
+  --warn-line: #f0cb8c;
+  --danger: #b92020;
+  --danger-soft: #fdecea;
+  --danger-line: #f0b5b0;
+  /* Favoritter og strøm på */
+  --gold: #856400;
+  --gold-soft: #fff6d6;
+  --gold-line: #ecce6e;
+  /* Smarthome: moduler og indgange */
+  --smart: #0b6e63;
+  --smart-soft: #e9f7f4;
+  --smart-line: #b9e0da;
+  --smart-in: #5b2d87;
+  --smart-in-soft: #efe5f8;
+  /* Ledere */
+  --live: #ff3b30;
+  --pe-green: #5aa02c;
+  --pe-yellow: #e6c619;
+  /* Mørke beskeder, og papir, der altid er hvidt */
+  --dark: #1f2733;
+  --paper: #ffffff;
+  --ink: #000000;
+  /* Skygger: lille, menu og vindue */
+  --overlay: rgba(15, 23, 42, 0.35);
+  --shadow-s: 0 1px 4px rgba(15, 23, 42, 0.12);
+  --shadow-m: 0 8px 28px rgba(15, 23, 42, 0.18);
+  --shadow-l: 0 20px 56px rgba(15, 23, 42, 0.3);
+
+  /* To slags hjørner: knapper og felter, kort og vinduer (+ runde mærker) */
   --radius: 6px;
+  --radius-l: 10px;
+  --round: 999px;
+
+  /* Fem størrelser skrift: småt, bitekst, tekst, overskrift og sidetitel (mindst 12) */
   --font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  /* Skrift og klikflader (v0.37): mindst 12 til tekst og 24 til alt, der kan trykkes på */
   --fs-xs: 12px;
   --fs-s: 12.5px;
   --fs-m: 13px;
+  --fs-l: 15px;
+  --fs-xl: 20px;
+  /* Alt, der kan trykkes på, er mindst så højt */
   --tap: 24px;
   color-scheme: light;
 }
@@ -65,26 +118,32 @@ input:not([type='checkbox'], [type='radio'], [type='range']) {
   min-height: var(--tap);
 }
 button:hover:not(:disabled) {
-  background: #eef1f5;
+  background: var(--hover);
 }
 button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* Valgt (værktøj, visning, filter …) ser ens ud overalt */
+button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 button.primary:hover:not(:disabled) {
-  background: #174eae;
+  background: var(--accent-strong);
 }
 button.danger {
   color: var(--danger);
-  border-color: #e7b7b7;
+  border-color: var(--danger-line);
 }
 button.danger:hover:not(:disabled) {
-  background: #fdeeee;
+  background: var(--danger-soft);
 }
 button.small {
   padding: 2px 8px;
@@ -95,9 +154,9 @@ input,
 select,
 textarea {
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius);
   padding: 4px 7px;
-  background: #fff;
+  background: var(--panel);
   min-width: 0;
 }
 input:focus,

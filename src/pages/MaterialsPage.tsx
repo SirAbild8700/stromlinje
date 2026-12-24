@@ -21,6 +21,7 @@ import { useEditor } from '../store/editorStore';
 import { showOnDrawing } from '../app/commands';
 import { openCatalogItem, saveLineData, saveLineToCatalog, setLineLocal } from '../catalog/actions';
 import { currentCatalog, useCatalog } from '../catalog/store';
+import { EmptyState, toDrawing } from '../ui/EmptyState';
 
 function setOverride(key: string, patch: Partial<MaterialLineOverride>) {
   useProject.getState().mutate((d) => {
@@ -264,6 +265,12 @@ export function MaterialsPage() {
           <button onClick={print}>Udskriv / PDF…</button>
         </div>
       </div>
+      {lines.length === 0 ? (
+        <EmptyState action={toDrawing} testId="materials-empty">
+          {scope ? 'Der er intet materiale i dette udsnit endnu' : 'Listen laver sig selv'}, når du sætter symboler, tegner kabler og opretter grupper.
+        </EmptyState>
+      ) : (
+        <>
       <p className="muted small">
         Listen laves automatisk ud fra tegningen og tavlen. Skriv EL-nummer og ret betegnelsen direkte i listen – rettelserne gemmes i kataloget (Varer) og
         bruges i alle projekter. Vælg "Rettelser kun i dette projekt" under ⋯ for at rette en linje kun her. Knapperne
@@ -277,6 +284,8 @@ export function MaterialsPage() {
 
       <SupplierChips />
       <TotalsCard totals={totals} book={book} bySupplier={bySupplier} setBySupplier={setBySupplier} />
+        </>
+      )}
 
       {bySupplier
         ? [...book.suppliers.map((s) => s.id as string), 'ingen', 'mangler'].map((sid) => {
@@ -309,7 +318,7 @@ export function MaterialsPage() {
               </section>
             );
           })}
-      {visible.length === 0 && <p className="muted">Der er intet materiale endnu. Placér symboler, tegn kabler og opret grupper.</p>}
+      {visible.length === 0 && lines.length > 0 && <p className="muted">Alle linjer er skjult.</p>}
       {hiddenCount > 0 && (
         <label className="check">
           <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />

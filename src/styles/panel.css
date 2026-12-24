@@ -1,23 +1,5 @@
 /* Højre panel og grupper (fra styles.css, delt op i v0.27) */
 /* Højre panel */
-.tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-}
-.tabs button {
-  flex: 1;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  padding: 9px 4px;
-  color: var(--muted);
-  font-weight: 600;
-}
-.tabs button.active {
-  color: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
 .tab-body {
   flex: 1;
   overflow-y: auto;
@@ -35,7 +17,7 @@
 }
 .props-title h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-l);
 }
 .symbol-head {
   display: flex;
@@ -121,7 +103,7 @@
   font-size: var(--fs-s);
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: #4a515c;
+  color: var(--text-2);
 }
 .muted {
   color: var(--muted);
@@ -139,7 +121,7 @@
 }
 .kv td {
   padding: 3px 0;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--line-soft);
 }
 .kv td:last-child {
   text-align: right;
@@ -181,12 +163,12 @@
 }
 .group-item {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-l);
   padding: 6px 8px;
 }
 .group-item.active {
-  border-color: #9fb9ee;
-  background: #f6f9ff;
+  border-color: var(--accent-line);
+  background: var(--accent-faint);
 }
 .group-row {
   display: flex;
@@ -196,7 +178,7 @@
 .swatch {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: var(--round);
   margin-top: 4px;
   flex-shrink: 0;
 }
@@ -239,8 +221,8 @@
   width: 16px;
   height: 16px;
   padding: 0;
-  border-radius: 50%;
-  border: 2px solid #fff;
+  border-radius: var(--round);
+  border: 2px solid var(--panel);
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 .color-dot.active {

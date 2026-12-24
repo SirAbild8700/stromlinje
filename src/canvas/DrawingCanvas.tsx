@@ -13,6 +13,7 @@ import { handlesForSelection } from './handles';
 import { PlanOverlay, PreviewOverlay, SelectionOverlay } from './Overlay';
 import type { Preview } from './preview';
 import { ProblemList } from '../panels/ProblemList';
+import { StartCard } from '../panels/StartCard';
 import { setProblemView } from '../store/editorStore';
 import { ProblemMarks } from './render/ProblemMarks';
 import { RenderContext, type RenderCtx } from './render/context';
@@ -285,6 +286,7 @@ export function DrawingCanvas() {
         </RenderContext.Provider>
       </svg>
       {found && <ProblemList data={found} />}
+      <StartCard />
       {!sheet && <div className="canvas-empty">Intet ark valgt</div>}
     </div>
   );

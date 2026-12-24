@@ -82,13 +82,13 @@ export function RightPanel() {
           savePanelPrefs(RIGHT_PANEL_WIDTH, false);
         }}
       />
-      <div className="tabs" role="tablist">
+      <div className="tabs fill" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
-            className={tab === t.id ? 'active' : ''}
+            className={tab === t.id ? 'on' : ''}
             onClick={() => useEditor.getState().set({ rightTab: t.id })}
           >
             {t.label}

@@ -366,10 +366,12 @@ export function WiringSection({ device, sheet }: { device: Device; sheet: Sheet 
           ))}
         </ul>
       )}
-      <button onClick={() => useEditor.getState().set({ wiringDeviceId: device.id })} data-testid="open-wiring">
-        Forbind ledere…
-      </button>
-      <AutoHelp k="knap:Forbind ledere" />
+      <div className="btn-row">
+        <button onClick={() => useEditor.getState().set({ wiringDeviceId: device.id })} data-testid="open-wiring">
+          Forbind ledere…
+        </button>
+        <AutoHelp k="knap:Forbind ledere" />
+      </div>
     </div>
   );
 }

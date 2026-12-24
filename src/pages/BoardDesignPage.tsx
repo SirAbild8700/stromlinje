@@ -24,6 +24,7 @@ import { confirmDialog } from '../ui/dialogs';
 import { layerHasKey } from '../ui/layers';
 import { StatusBadge } from './common';
 import { AutoHelp } from '../help/HelpTip';
+import { EmptyState } from '../ui/EmptyState';
 
 const STYLES: { value: BoardWireStyle; label: string }[] = [
   { value: 'bundt', label: 'Vinkelrette bundter' },
@@ -68,15 +69,9 @@ export function BoardDesignPage() {
         <div className="page-head">
           <h2>Tavledesign</h2>
         </div>
-        <section className="card">
-          <p>
-            Her bygger du tavlen op: komponenterne på DIN-skinnerne, ledernes føring og hvor meget plads og varme der er. Grupper, fejlstrømsafbrydere,
-            24 V-forsyninger og Shelly Pro-moduler hentes fra projektet og placeres automatisk – derefter flytter du rundt, som du vil.
-          </p>
-          <button className="primary" onClick={create} data-testid="board-create">
-            Opret tavle ud fra projektet
-          </button>
-        </section>
+        <EmptyState action={{ label: 'Opret tavle ud fra projektet', onClick: create, testId: 'board-create' }}>
+          Grupper, fejlstrømsafbrydere, 24 V-forsyninger og Shelly Pro-moduler sættes selv på DIN-skinnerne – derefter flytter du rundt og ser plads, ledere og varme.
+        </EmptyState>
       </div>
     );
   return <Designer key={board.id} board={board} boards={boards} setBoardId={setBoardId} onCreate={create} />;
@@ -409,10 +404,12 @@ function Designer({ board, boards, setBoardId, onCreate }: { board: BoardDesign;
           >
             Tilføj manglende
           </button>
-          <button onClick={suggest} data-testid="board-suggest">
-            Foreslå ledninger
-          </button>
-          <AutoHelp k="knap:Foreslå ledninger" />
+          <div className="btn-row">
+            <button onClick={suggest} data-testid="board-suggest">
+              Foreslå ledninger
+            </button>
+            <AutoHelp k="knap:Foreslå ledninger" />
+          </div>
           {board.wires.length > 0 && (
             <button
               onClick={async () => {

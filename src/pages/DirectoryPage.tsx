@@ -11,6 +11,7 @@ import { printDocument, type DocSpec } from '../print/PrintDialog';
 import { usePagePrint } from '../app/pagePrint';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
+import { EmptyState, toGroups } from '../ui/EmptyState';
 
 /** Strimlernes opsætning – huskes, mens programmet kører. */
 export const stripPrefs = { paper: 'A4' as 'A4' | 'A3', heightMm: 12, colors: true, boardId: '' };
@@ -56,6 +57,18 @@ export function DirectoryPage() {
   const printList = () => printDocument(directoryDoc(project, prefs.boardId));
   usePagePrint(printList);
 
+  if (rows.length === 0)
+    return (
+      <div className="page directory-page" data-testid="directory-page">
+        <div className="page-head">
+          <h2>Gruppefortegnelse</h2>
+        </div>
+        <EmptyState action={toGroups} testId="directory-empty">
+          Listen til tavlelågen og strimlerne til DIN-skinnerne laves af grupperne, så opret dem først.
+        </EmptyState>
+      </div>
+    );
+
   return (
     <div className="page directory-page" data-testid="directory-page">
       <div className="page-head">
@@ -76,36 +89,32 @@ export function DirectoryPage() {
 
       <section className="card" data-testid="directory-list">
         <h3>Liste til tavlelågen</h3>
-        {rows.length === 0 ? (
-          <p className="muted small">Projektet har ingen grupper endnu (Tavle → Gruppeskema).</p>
-        ) : (
-          <table className="grid-table dir-edit">
-            <thead>
-              <tr>
-                <th>Gruppe</th>
-                <th>Sikring</th>
-                <th>Fejlstrømsafbryder</th>
-                <th>Fase</th>
-                <th>Forsyner (tekst på fortegnelsen)</th>
+        <table className="grid-table dir-edit">
+          <thead>
+            <tr>
+              <th>Gruppe</th>
+              <th>Sikring</th>
+              <th>Fejlstrømsafbryder</th>
+              <th>Fase</th>
+              <th>Forsyner (tekst på fortegnelsen)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.group.id} data-testid={`dir-row-${r.group.number}`}>
+                <td>
+                  <span className="swatch inline" style={{ background: r.group.color }} /> {r.group.number} {r.group.name}
+                </td>
+                <td>{r.protection}</td>
+                <td>{r.rcd}</td>
+                <td>{r.phase}</td>
+                <td className="dir-text">
+                  <TextInput value={r.group.directoryText ?? ''} onChange={(v) => setDirectoryText(r.group.id, v)} placeholder={r.auto} />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.group.id} data-testid={`dir-row-${r.group.number}`}>
-                  <td>
-                    <span className="swatch inline" style={{ background: r.group.color }} /> {r.group.number} {r.group.name}
-                  </td>
-                  <td>{r.protection}</td>
-                  <td>{r.rcd}</td>
-                  <td>{r.phase}</td>
-                  <td className="dir-text">
-                    <TextInput value={r.group.directoryText ?? ''} onChange={(v) => setDirectoryText(r.group.id, v)} placeholder={r.auto} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <section className="card" data-testid="directory-strips">

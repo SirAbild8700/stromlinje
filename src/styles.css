@@ -1,5 +1,6 @@
 /* Programmets udseende. Delt op i src/styles/ i v0.27 – rækkefølgen her er rækkefølgen i CSS (senere regler vinder). */
 @import './styles/base.css';
+@import './styles/common.css';
 @import './styles/layout.css';
 @import './styles/panel.css';
 @import './styles/dialogs.css';

@@ -26,6 +26,7 @@ import { maxOf, PHASES, supplyLoad, type Phase } from '../calc/supply';
 import { inGroup } from '../assembly/units';
 import { openCableChoice } from './CableChoicePage';
 import { BoardPartsCard } from '../panels/BoardParts';
+import { EmptyState } from '../ui/EmptyState';
 
 function upSupply(fn: (s: Draft<SupplySettings>) => void) {
   useProject.getState().mutate((d) => fn(d.settings.supply));
@@ -55,9 +56,11 @@ export function BoardPage() {
       <div className="page-head">
         <h2>Tavle og grupper</h2>
         <div className="btn-row">
-          <button className="primary" onClick={addGroup}>
-            + Ny gruppe
-          </button>
+          {project.groups.length > 0 && (
+            <button className="primary" onClick={addGroup}>
+              + Ny gruppe
+            </button>
+          )}
           <button onClick={print}>Udskriv / PDF…</button>
         </div>
       </div>
@@ -75,7 +78,9 @@ export function BoardPage() {
           </p>
         )}
         {project.groups.length === 0 ? (
-          <p className="muted">Ingen grupper endnu. Klik på "+ Ny gruppe".</p>
+          <EmptyState action={{ label: '+ Ny gruppe', onClick: addGroup }} testId="groups-empty">
+            Opret den første gruppe, og giv symboler og kabler gruppen på tegningen – så regner programmet sikring, kabel og spændingsfald efter.
+          </EmptyState>
         ) : (
           <table className="grid-table groups-table">
             <thead>
@@ -139,10 +144,12 @@ export function BoardPage() {
             </tbody>
           </table>
         )}
-        <p className="muted small">
-          Længde = længste vej gennem gruppens kabler fra tavlen til et symbol (uden spild). * = gruppen er ikke forbundet til en tavle med kabler, så
-          den samlede kabellængde bruges.
-        </p>
+        {project.groups.length > 0 && (
+          <p className="muted small">
+            Længde = længste vej gennem gruppens kabler fra tavlen til et symbol (uden spild). * = gruppen er ikke forbundet til en tavle med kabler, så
+            den samlede kabellængde bruges.
+          </p>
+        )}
       </section>
 
       <section className="card">

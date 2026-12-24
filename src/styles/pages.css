@@ -1,31 +1,11 @@
 /* Sider (tavle, materialer, tabeller), udskrift af dokumenter og regeltjek (fra styles.css, delt op i v0.27) */
 /* Sider (tavle, materialer, tabeller) */
-.section-switch {
-  display: flex;
-  gap: 2px;
-  margin-left: 18px;
-  background: #eef1f5;
-  border-radius: 7px;
-  padding: 2px;
-}
-.section-switch button {
-  border: none;
-  background: transparent;
-  padding: 3px 12px;
-  border-radius: 5px;
-  font-weight: 600;
-  color: #4a515c;
-}
-.section-switch button.on {
-  background: #fff;
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
-}
 .page-wrap {
   overflow-y: auto;
   display: block;
 }
 .page {
+  width: 100%;
   max-width: 1280px;
   margin: 0 auto;
   padding: 18px 24px 60px;
@@ -42,7 +22,7 @@
 }
 .page-head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-xl);
 }
 .cards {
   display: grid;
@@ -52,7 +32,7 @@
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-l);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -61,7 +41,7 @@
 }
 .card h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-l);
 }
 .row4 {
   display: grid;
@@ -70,15 +50,15 @@
   align-items: start;
 }
 .banner {
-  background: #f2f6fd;
-  border: 1px solid #c9d8f5;
-  border-radius: 8px;
+  background: var(--accent-faint);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-l);
   padding: 10px 14px;
   line-height: 1.5;
 }
 .warn-banner {
-  background: #fff7e8;
-  border-color: #f1d39b;
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
 }
 button.link {
   position: relative;
@@ -110,31 +90,31 @@ button.link::before {
   font-size: var(--fs-s);
   font-weight: 600;
   padding: 1px 8px 1px 3px;
-  border-radius: 999px;
+  border-radius: var(--round);
   white-space: nowrap;
-  background: #eef0f3;
-  color: #4a515c;
+  background: var(--hover);
+  color: var(--text-2);
 }
 .badge-icon {
   display: inline-grid;
   place-items: center;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: var(--round);
   font-size: var(--fs-xs);
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
 }
 .badge-ok {
-  background: #e3f5e8;
-  color: #1c6b34;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 .badge-advarsel {
-  background: #fff1d6;
-  color: #8a5300;
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 .badge-fejl {
-  background: #fde4e4;
-  color: #a81f1f;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 .badge-info {
   padding-left: 8px;
@@ -155,7 +135,7 @@ button.link::before {
 }
 .grid-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--line-soft);
   vertical-align: middle;
 }
 .grid-table .num {
@@ -175,13 +155,13 @@ button.link::before {
   cursor: pointer;
 }
 .grid-table tr.clickable:hover td {
-  background: #f6f8fb;
+  background: var(--panel-2);
 }
 .grid-table tr.open td {
-  background: #eef3fd;
+  background: var(--accent-soft);
 }
 .grid-table tr.weakest td {
-  background: #fff7e8;
+  background: var(--warn-soft);
 }
 .grid-table tr.hidden-row td {
   opacity: 0.45;
@@ -194,7 +174,7 @@ button.link::before {
   vertical-align: middle;
 }
 .detail-row > td {
-  background: #fbfcfe;
+  background: var(--panel-2);
   padding: 0;
 }
 .group-detail {
@@ -208,7 +188,7 @@ button.link::before {
   font-size: var(--fs-s);
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: #4a515c;
+  color: var(--text-2);
 }
 .group-detail-calc {
   display: flex;
@@ -254,7 +234,7 @@ button.link::before {
   text-align: left;
   color: var(--text);
   font-weight: 600;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--line-soft);
 }
 .cell-input {
   width: 72px !important;
@@ -377,22 +357,16 @@ button.link::before {
 }
 
 /* Regeltjek */
-.page-tabs {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
 .rule-card {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-l);
   overflow: hidden;
 }
 .rule-card.rule-fejl {
-  border-color: #f0b9b9;
+  border-color: var(--danger-line);
 }
 .rule-card.rule-advarsel {
-  border-color: #f1d39b;
+  border-color: var(--warn-line);
 }
 .rule-card.rule-ikke-relevant,
 .rule-card.rule-slået-fra {
@@ -429,7 +403,7 @@ button.link::before {
 }
 .rule-about {
   margin: 0;
-  color: #3a404a;
+  color: var(--text-2);
   line-height: 1.45;
 }
 .rule-about.muted {
@@ -474,14 +448,14 @@ button.link::before {
   grid-template-columns: 1fr 420px;
   gap: 14px;
   padding: 8px 0;
-  border-bottom: 1px solid #eef0f3;
+  border-bottom: 1px solid var(--line-soft);
   align-items: start;
 }
 .checklist li.cl-ok .cl-text > span:first-child {
-  color: #1c6b34;
+  color: var(--ok);
 }
 .checklist li.cl-mangler .cl-text > span:first-child {
-  color: #a81f1f;
+  color: var(--danger);
 }
 .checklist li.cl-ikke-relevant {
   opacity: 0.6;
@@ -503,7 +477,7 @@ button.link::before {
 
 .checked-note {
   margin: 2px 0 0;
-  color: #1c6b34;
+  color: var(--ok);
 }
 
 .rule-areas {
@@ -536,14 +510,14 @@ button.link::before {
   color: var(--muted);
 }
 .lvl-ok {
-  color: #1c6b34;
+  color: var(--ok);
 }
 .lvl-fejl {
-  color: #a81f1f;
+  color: var(--danger);
   font-weight: 600;
 }
 .lvl-advarsel {
-  color: #8a5300;
+  color: var(--warn);
   font-weight: 600;
 }
 
@@ -579,18 +553,18 @@ button.link::before {
   border-top: 2px solid var(--line);
 }
 .cc-plus {
-  color: #1f7a3a;
+  color: var(--ok);
 }
 .cc-minus,
 .cc-missing {
-  color: #b3261e;
+  color: var(--danger);
 }
 .cc-pieces tr.cc-changed td {
-  background: #f2f6fd;
+  background: var(--accent-faint);
 }
 .cc-pieces td.cc-dot {
   text-align: center;
-  color: var(--accent, #2f6fdf);
+  color: var(--accent);
 }
 .cc-notes,
 .cc-problems {
@@ -611,5 +585,5 @@ button.link::before {
 }
 .cc-unknown {
   margin: 0;
-  color: #8a5300;
+  color: var(--warn);
 }

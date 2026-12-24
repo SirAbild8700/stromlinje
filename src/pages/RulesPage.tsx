@@ -17,6 +17,8 @@ import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { promptText } from '../ui/dialogs';
 import { LEVEL_LABEL, StatusBadge, UnverifiedBanner } from './common';
+import { EmptyState, toDrawing } from '../ui/EmptyState';
+import { hasInstallation } from '../app/start';
 
 function upBuilding(fn: (b: Draft<BuildingSettings>) => void) {
   useProject.getState().mutate((d) => {
@@ -58,6 +60,7 @@ export function RulesPage() {
   for (const r of runs) for (const f of r.findings) if (f.level === 'fejl' || f.level === 'advarsel') counts[f.level]++;
   // Fejl først, så advarsler; inden for hvert niveau i reglernes rækkefølge
   const problems = [...runs.filter((r) => r.status === 'fejl'), ...runs.filter((r) => r.status === 'advarsel')];
+  const nothing = problems.length === 0 && !hasInstallation(project);
   const checklist = applicableChecklist(project);
   const done = checklist.filter((i) => project.checklist?.[i.id]?.status).length;
 
@@ -69,7 +72,7 @@ export function RulesPage() {
       <div className="page-head">
         <h2>Regeltjek</h2>
         <div className="btn-row">
-          {counts.fejl > 0 ? <StatusBadge level="fejl" text={`${counts.fejl} fejl`} /> : <StatusBadge level="ok" text="ingen fejl" />}
+          {counts.fejl > 0 ? <StatusBadge level="fejl" text={`${counts.fejl} fejl`} /> : !nothing && <StatusBadge level="ok" text="ingen fejl" />}
           {counts.advarsel > 0 && <StatusBadge level="advarsel" text={`${counts.advarsel} ${counts.advarsel === 1 ? 'advarsel' : 'advarsler'}`} />}
           <span className="muted small">
             Tjekliste {done}/{checklist.length}
@@ -79,11 +82,11 @@ export function RulesPage() {
       </div>
       <UnverifiedBanner count={unverified} />
 
-      <div className="tabs page-tabs">
-        <button className={tab === 'auto' ? 'active' : ''} onClick={() => setTab('auto')}>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'auto'} className={tab === 'auto' ? 'on' : ''} onClick={() => setTab('auto')}>
           Automatisk tjek
         </button>
-        <button className={tab === 'tjekliste' ? 'active' : ''} onClick={() => setTab('tjekliste')}>
+        <button role="tab" aria-selected={tab === 'tjekliste'} className={tab === 'tjekliste' ? 'on' : ''} onClick={() => setTab('tjekliste')}>
           Tjekliste ({done}/{checklist.length})
         </button>
       </div>
@@ -92,7 +95,15 @@ export function RulesPage() {
         <>
           <section className="card" data-testid="rules-problems">
             <h3>Fejl og advarsler</h3>
-            {problems.length === 0 ? <p className="status-line lvl-ok">✓ Ingen fejl eller advarsler i det, der er tegnet.</p> : problems.map((r) => <RuleCard key={r.rule.id} run={r} />)}
+            {nothing ? (
+              <EmptyState action={toDrawing} testId="rules-empty">
+                Der er ikke noget at tjekke endnu – fejl og advarsler kommer her, når du har tegnet symboler, kabler eller grupper.
+              </EmptyState>
+            ) : problems.length === 0 ? (
+              <p className="status-line lvl-ok">✓ Ingen fejl eller advarsler i det, der er tegnet.</p>
+            ) : (
+              problems.map((r) => <RuleCard key={r.rule.id} run={r} />)
+            )}
           </section>
           <section className="card rule-areas" data-testid="rules-ok">
             <h3>Det øvrige</h3>

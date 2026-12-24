@@ -1,9 +1,9 @@
 /* Smarthome, rumplan og lavvolt (fra styles.css, delt op i v0.27) */
 /* Smarthome */
 .smart-module {
-  border: 1px solid #b9e0da;
-  background: #f3fbf9;
-  border-radius: 8px;
+  border: 1px solid var(--smart-line);
+  background: var(--smart-soft);
+  border-radius: var(--radius-l);
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -13,7 +13,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #0b6e63;
+  color: var(--smart);
 }
 .smart-row {
   display: grid;
@@ -45,15 +45,15 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: #dff3ef;
-  color: #0b6e63;
-  border-radius: 999px;
+  background: var(--smart-soft);
+  color: var(--smart);
+  border-radius: var(--round);
   padding: 1px 4px 1px 8px;
   font-size: var(--fs-s);
 }
 .chip.input {
-  background: #efe5f8;
-  color: #5b2d87;
+  background: var(--smart-in-soft);
+  color: var(--smart-in);
 }
 .chip button {
   border: none;
@@ -65,7 +65,7 @@
 }
 .smart-controlled {
   margin: 0;
-  color: #0b6e63;
+  color: var(--smart);
 }
 .smart-groups {
   display: flex;
@@ -93,7 +93,7 @@
 }
 .modal-error {
   margin: 0;
-  color: #b42318;
+  color: var(--danger);
   font-size: var(--fs-m);
 }
 .plan-table {
@@ -124,7 +124,7 @@
   background: var(--accent-soft);
 }
 .plan-table tr.warn td {
-  background: #fdecea;
+  background: var(--danger-soft);
 }
 .plan-result {
   margin: 2px 0 0;
@@ -139,10 +139,10 @@
   gap: 4px;
 }
 .plan-warnings li.fejl {
-  color: #b42318;
+  color: var(--danger);
 }
 .plan-warnings li.advarsel {
-  color: #9a5b00;
+  color: var(--warn);
 }
 .plan-warnings li.info {
   color: var(--muted);
@@ -153,7 +153,7 @@
   line-height: 1.5;
 }
 .plan-panel .ok {
-  color: #127a3a;
+  color: var(--ok);
   margin: 0;
 }
 .note {
@@ -175,7 +175,7 @@
   gap: 8px;
 }
 .group-name small.bad {
-  color: #b42318;
+  color: var(--danger);
 }
 .row-end {
   display: flex;
@@ -189,8 +189,8 @@
   padding: 6px 8px;
 }
 .lv-result.bad {
-  background: #fdecea;
-  color: #b42318;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 .lv-sensors ul {
   list-style: none;
@@ -222,7 +222,7 @@
   align-items: center;
 }
 .bld-chip {
-  border-radius: 999px;
+  border-radius: var(--round);
   padding: 2px 10px;
   font-size: var(--fs-s);
   background: var(--panel-2);
@@ -291,7 +291,7 @@
   gap: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 2px 4px 2px 8px;
 }
 .bld-item-name {
@@ -351,7 +351,7 @@
   text-align: right;
 }
 .bld-parts tr.missing td:first-child {
-  border-left: 3px solid var(--yellow);
+  border-left: 3px solid var(--warn);
 }
 .bld-parts input.bld-el {
   width: 110px;

@@ -117,6 +117,9 @@ test('størrelsen vælges under Vis og huskes; knapper og tekst er store nok', a
   await page.getByText('Vis', { exact: true }).first().click();
   await page.getByText('Størrelse: normal').click();
 
+  // Måleskemaet laves af grupperne (v0.38: uden grupper er siden tom)
+  await page.click('[data-area=tavle]');
+  await page.locator('[data-testid=groups-empty] button').click();
   await page.click('[data-area=kontrol]');
   await page.click('[data-section=maaleskema]');
   await page.click('[data-testid=verify-create]');

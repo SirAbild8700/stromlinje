@@ -12,6 +12,13 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: 'begynd',
+    title: 'Kom i gang med et nyt projekt',
+    keywords: 'begynde start tom tegning startkort seneste projekter åbn nyt projekt',
+    text:
+      'Er tegningen tom, spørger et kort midt på siden, hvordan du vil begynde: tast rummenes mål, tegn over en plantegning, eller tegn frit. Det er de samme måder som under Hus. I et nyt projekt står dine seneste projekter også på kortet. Kortet forsvinder, når du går i gang, og kan lukkes med ×.',
+  },
+  {
     id: 'faner',
     title: 'Faner og panel',
     keywords: 'navigation tegning tavle kontrol indkøb egenskaber panel bredde skjul F4 søg ctrl+k',
@@ -55,8 +62,26 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Dobbeltklik i et rum med Vælg (eller brug Hus → "Rum ved klik") for at oprette rummet eller give det et nyt navn. Vælg rumtypen (fx baderum) under Egenskaber – den bruges i regeltjekket. Badekar og brusebassin tegnes med "Hjørner (uden vægge)".',
   },
   { id: 'grupper', title: 'Grupper', keywords: 'gruppe aktiv sikring', text: 'Opret grupperne under fanen Grupper, og gør den gruppe aktiv, du arbejder på.' },
-  { id: 'symboler', title: 'Symboler', keywords: 'palette placér', text: 'Placér symboler fra paletten. Vægsymboler sætter sig selv på væggen.' },
-  { id: 'kabler', title: 'Kabler', keywords: 'kabel føring fastgørelse', text: 'Tegn kabler med K fra symbol til symbol. Angiv føring og fastgørelse i Egenskaber.' },
+  {
+    id: 'symboler',
+    title: 'Symboler',
+    keywords: 'palette palet placér senest brugt kort navn fold',
+    text:
+      'Placér symboler fra paletten til venstre. Vægsymboler sætter sig selv på væggen. Øverst står "Senest brugt" med de sidste seks symboler og varer, du har sat, og derefter dine egne varer. Hold musen over et symbol for at se hele navnet, og klik på en overskrift for at folde den sammen – det huskes.',
+  },
+  {
+    id: 'kabler',
+    title: 'Kabler',
+    keywords: 'kabel føring fastgørelse tværsnit længde',
+    text: 'Tegn kabler med K fra symbol til symbol. Vælg kabel og føringsvej i Egenskaber. Tværsnit, fastgørelse, afstande og fast længde ligger under "Flere felter".',
+  },
+  {
+    id: 'flere-felter',
+    title: 'Flere felter i Egenskaber',
+    keywords: 'skjulte felter kapslingsklasse ip antal rotation spejlet noter typisk effekt mærkestrøm selv tværsnit fastgørelse længde',
+    text:
+      'De felter, du bruger mest, står først i Egenskaber for symboler og kabler. Resten ligger under "Flere felter". Er noget udfyldt derinde, står det på linjen, fx "IP44 · Noter". Programmet husker, om du har foldet dem ud.',
+  },
   {
     id: '3d',
     title: '3D',

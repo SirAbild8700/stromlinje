@@ -26,6 +26,8 @@ import { LowVoltageDeviceSection } from '../LowVoltageSection';
 import { AutoHelp, HelpScope } from '../../help/HelpTip';
 import { updateItems, common, GroupSelect, worstLevel } from './shared';
 import { ItemStageField } from '../StagesSection';
+import { filledDeviceFields } from '../filledFields';
+import { MoreFields } from '../MoreFields';
 
 export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet }) {
   const ids = items.map((i) => i.id);
@@ -69,7 +71,7 @@ export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet })
           <AutoHelp k="knap:Find alle" />
         </div>
       )}
-      <div className="props-tabs" role="tablist" data-testid="props-tabs">
+      <div className="tabs fill props-tabs" role="tablist" data-testid="props-tabs">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -149,68 +151,10 @@ export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet })
                 onChange={(v) => upProp('mountingHeightMm', v)}
               />
             </Field>
-            <Field label="Antal">
-              <NumberInput value={common(items, (d) => d.props.quantity)} allowEmpty min={0} onChange={(v) => upProp('quantity', v)} />
-            </Field>
-          </div>
-          <div className="row2">
-            <Field label="Kapslingsklasse">
-              <select
-                value={common(items, (d) => d.props.ipRating) ?? ''}
-                onChange={(e) => upProp('ipRating', e.target.value || undefined)}
-                onKeyDown={(e) => e.stopPropagation()}
-              >
-                <option value="">—</option>
-                {IP_RATINGS.map((ip) => (
-                  <option key={ip}>{ip}</option>
-                ))}
-              </select>
-            </Field>
             <Field label="Effekt, maks.">
               <NumberInput value={common(items, (d) => d.props.powerW)} unit="W" allowEmpty min={0} onChange={(v) => upProp('powerW', v)} />
             </Field>
           </div>
-          {!lowVoltage && <TypicalPowerField items={items} upProp={upProp} />}
-          <div className="row2">
-            <Field label="Rotation">
-              <NumberInput
-                value={common(items, (d) => d.rotationDeg)}
-                unit="°"
-                onChange={(v) =>
-                  up((d, s) => {
-                    d.rotationDeg = (((v ?? 0) % 360) + 360) % 360;
-                    syncCablesToDevice(s, d);
-                  })
-                }
-              />
-            </Field>
-            <Field label="Spejlet">
-              <Check checked={!!common(items, (d) => d.mirrored)} onChange={(v) => up((d) => void (d.mirrored = v))} label="Spejlvend" />
-            </Field>
-          </div>
-          {(symbolId?.startsWith('stik-') || !symbolId) && (
-            <div className="row2">
-              <Field label="Mærkestrøm (stikkontakt)" hint="BEK 1082 § 45 – tom: 13 A antages">
-                <Select
-                  value={common(items, (d) => d.props.ratedCurrentA) ?? 0}
-                  options={[
-                    { value: 0, label: '(13 A antaget)' },
-                    { value: 10, label: '10 A' },
-                    { value: 13, label: '13 A' },
-                    { value: 16, label: '16 A' },
-                    { value: 32, label: '32 A' },
-                  ]}
-                  onChange={(v) => upProp('ratedCurrentA', v || undefined)}
-                />
-              </Field>
-              <Field label="Forsyning">
-                <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="SELV/PELV" />
-              </Field>
-            </div>
-          )}
-          {symbolId && !symbolId.startsWith('stik-') && !lowVoltage && (
-            <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
-          )}
           <DeviceRoofSection items={items} sheet={sheet} />
           <DeviceFurnitureSection items={items} sheet={sheet} />
           {lowVoltage && (
@@ -218,9 +162,69 @@ export function DeviceProps({ items, sheet }: { items: Device[]; sheet: Sheet })
               <LowVoltageDeviceSection items={items} sheet={sheet} />
             </HelpScope>
           )}
-          <Field label="Noter">
-            <TextInput value={common(items, (d) => d.props.notes) ?? ''} onChange={(v) => upProp('notes', v || undefined)} multiline />
-          </Field>
+          <MoreFields id="symbol" filled={filledDeviceFields(items)}>
+            <div className="row2">
+              <Field label="Kapslingsklasse">
+                <select
+                  value={common(items, (d) => d.props.ipRating) ?? ''}
+                  onChange={(e) => upProp('ipRating', e.target.value || undefined)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  <option value="">—</option>
+                  {IP_RATINGS.map((ip) => (
+                    <option key={ip}>{ip}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Antal">
+                <NumberInput value={common(items, (d) => d.props.quantity)} allowEmpty min={0} onChange={(v) => upProp('quantity', v)} />
+              </Field>
+            </div>
+            {!lowVoltage && <TypicalPowerField items={items} upProp={upProp} />}
+            <div className="row2">
+              <Field label="Rotation">
+                <NumberInput
+                  value={common(items, (d) => d.rotationDeg)}
+                  unit="°"
+                  onChange={(v) =>
+                    up((d, s) => {
+                      d.rotationDeg = (((v ?? 0) % 360) + 360) % 360;
+                      syncCablesToDevice(s, d);
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Spejlet">
+                <Check checked={!!common(items, (d) => d.mirrored)} onChange={(v) => up((d) => void (d.mirrored = v))} label="Spejlvend" />
+              </Field>
+            </div>
+            {(symbolId?.startsWith('stik-') || !symbolId) && (
+              <div className="row2">
+                <Field label="Mærkestrøm (stikkontakt)" hint="BEK 1082 § 45 – tom: 13 A antages">
+                  <Select
+                    value={common(items, (d) => d.props.ratedCurrentA) ?? 0}
+                    options={[
+                      { value: 0, label: '(13 A antaget)' },
+                      { value: 10, label: '10 A' },
+                      { value: 13, label: '13 A' },
+                      { value: 16, label: '16 A' },
+                      { value: 32, label: '32 A' },
+                    ]}
+                    onChange={(v) => upProp('ratedCurrentA', v || undefined)}
+                  />
+                </Field>
+                <Field label="Forsyning">
+                  <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="SELV/PELV" />
+                </Field>
+              </div>
+            )}
+            {symbolId && !symbolId.startsWith('stik-') && !lowVoltage && (
+              <Check checked={!!common(items, (d) => d.props.selv)} onChange={(v) => upProp('selv', v || undefined)} label="Forsynet ved SELV/PELV (ekstra lav spænding)" />
+            )}
+            <Field label="Noter">
+              <TextInput value={common(items, (d) => d.props.notes) ?? ''} onChange={(v) => upProp('notes', v || undefined)} multiline />
+            </Field>
+          </MoreFields>
           {items.length === 1 && (
             <p className="muted small">
               {connected.length === 0 ? 'Ingen kabler tilsluttet.' : `${connected.length} kabel${connected.length > 1 ? 'er' : ''} tilsluttet.`}

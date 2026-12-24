@@ -14,6 +14,7 @@ import { stageChoices } from '../stages/stages';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
 import { SupplierDot } from './SuppliersCard';
+import { EmptyState, toDrawing } from '../ui/EmptyState';
 
 type Sort = 'spar' | 'navn' | 'beloeb';
 
@@ -67,7 +68,9 @@ export function CompareView() {
       <section className="card">
         <h3>Forhandlere for projektet</h3>
         {total === 0 ? (
-          <p className="muted">Materialelisten er tom.</p>
+          <EmptyState action={toDrawing} testId="compare-empty">
+            Her ser du, hvad projektets materialer koster hos hver forhandler, når der er noget på materialelisten.
+          </EmptyState>
         ) : (
           <table className="grid-table compare-table" data-testid="compare-table">
             <thead>

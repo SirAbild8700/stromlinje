@@ -4,9 +4,9 @@
   position: relative;
 }
 .toggle.filter-on {
-  background: #e8f6ee;
-  color: #1f7a45;
-  border-color: #8fd1aa;
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok-line);
 }
 .filter-banner {
   display: flex;
@@ -14,15 +14,15 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 5px 10px;
-  background: #e8f6ee;
-  border-bottom: 1px solid #b6e0c6;
+  background: var(--ok-soft);
+  border-bottom: 1px solid var(--ok-line);
   font-size: var(--fs-m);
 }
 .filter-dot {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
-  background: #2e9a4b;
+  border-radius: var(--round);
+  background: var(--ok);
   flex-shrink: 0;
 }
 .filter-text {
@@ -44,8 +44,8 @@
   gap: 6px;
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(20, 30, 50, 0.18);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-m);
   padding: 10px 12px;
 }
 .filter-panel-head {
@@ -148,11 +148,11 @@ button.link.basis-link:hover {
 /* Varekatalog (v0.18) */
 .cat-star {
   min-width: 26px;
-  color: #846400;
+  color: var(--gold);
 }
 .cat-star.on {
-  background: #fff6d6;
-  border-color: #ecd27a;
+  background: var(--gold-soft);
+  border-color: var(--gold-line);
 }
 .catalog-page {
   max-width: none;
@@ -211,30 +211,30 @@ button.link.basis-link:hover {
   background: var(--accent-soft);
 }
 .catalog-row.checked td {
-  background: #f3f7ff;
+  background: var(--accent-faint);
 }
 .catalog-row .fav {
   border: none;
   background: none;
   padding: 0 2px;
-  font-size: 16px;
-  color: #8a7430;
+  font-size: var(--fs-l);
+  color: var(--gold);
   cursor: pointer;
 }
 .catalog-row .fav.on {
-  color: #a37a00;
+  color: var(--gold);
 }
 .catalog-ico {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--radius);
   background: var(--panel-2);
   border: 1px solid var(--line);
   flex-shrink: 0;
 }
 .catalog-name {
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   display: flex;
   gap: 6px;
   align-items: center;
@@ -243,8 +243,8 @@ button.link.basis-link:hover {
 .catalog-name .badge {
   font-size: var(--fs-xs);
   padding: 0 6px;
-  background: #fff6d6;
-  color: #7a5b00;
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 .catalog-name .badge.muted {
   background: var(--panel-2);
@@ -257,7 +257,7 @@ button.link.basis-link:hover {
 }
 .catalog-editor h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-l);
 }
 .catalog-sub {
   border-top: 1px solid var(--line);
@@ -338,7 +338,7 @@ button.link.basis-link:hover {
 }
 .cat-node.over {
   border-color: var(--accent);
-  background: #eef4ff;
+  background: var(--accent-soft);
 }
 .cat-name {
   flex: 1;
@@ -393,7 +393,7 @@ button.link.basis-link:hover {
   flex-direction: column;
   gap: 3px;
   padding: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-m);
 }
 .catalog-table-wrap {
   overflow-x: auto;
@@ -428,12 +428,12 @@ button.link.basis-link:hover {
   border: none;
   background: none;
   padding: 0 2px;
-  font-size: 16px;
-  color: #8a7430;
+  font-size: var(--fs-l);
+  color: var(--gold);
   cursor: pointer;
 }
 .catalog-table .fav.on {
-  color: #a37a00;
+  color: var(--gold);
 }
 .catalog-name-cell {
   min-width: 220px;
@@ -448,7 +448,7 @@ button.link.basis-link:hover {
   color: var(--warn);
 }
 .cheapest-cell {
-  background: #eaf7ee;
+  background: var(--ok-soft);
   font-weight: 600;
 }
 .bulk-bar {
@@ -458,8 +458,8 @@ button.link.basis-link:hover {
   flex-wrap: wrap;
   padding: 6px 8px;
   border-radius: var(--radius);
-  background: #eef4ff;
-  border: 1px solid #c9d8f6;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
 }
 .bulk-group {
   display: inline-flex;
@@ -481,9 +481,7 @@ button.link.basis-link:hover {
   flex-wrap: wrap;
   gap: 4px;
 }
-.palette-mine .palette-cat-title {
-  color: #8a6a00;
-}
+
 @media (max-width: 1100px) {
   .catalog-layout,
   .catalog-layout.with-editor {
@@ -515,15 +513,15 @@ button.link.basis-link:hover {
 
 /* Mine data (v0.22) */
 .ok-banner {
-  background: #eef8f0;
-  border-color: #b9dfc2;
+  background: var(--ok-soft);
+  border-color: var(--ok-line);
 }
 .data-path {
   font-family: ui-monospace, Consolas, monospace;
   font-size: var(--fs-m);
-  background: #f6f7f9;
+  background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 6px 10px;
   margin: 4px 0 8px;
   word-break: break-all;

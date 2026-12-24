@@ -26,13 +26,12 @@ export function PlanPanel() {
           <h3>Rumplan</h3>
         </div>
         <p className="muted small">
-          Skriv rummenes <b>indvendige mål</b> ét rum ad gangen, og angiv hvor de ligger i forhold til hinanden. Programmet tegner væggene og
-          retter vægtykkelserne, så de indvendige mål passer præcist.
+          Tast rummenes <b>indvendige mål</b> ét rum ad gangen – programmet tegner væggene, så målene passer.
         </p>
         <ol className="muted small plan-steps">
-          <li>Vælg Hus → Indvendige mål (P) og klik på tegningen, hvor det første rum skal ligge.</li>
-          <li>Klik ved siden af et rum for at sætte det næste rum ind på den side.</li>
-          <li>Kender du husets udvendige mål, kan du skrive dem her – så beregnes ydervæggen.</li>
+          <li>Klik på tegningen, hvor det første rum skal ligge.</li>
+          <li>Klik ved siden af et rum for at sætte det næste ind.</li>
+          <li>Kender du de udvendige mål, så skriv dem her bagefter.</li>
         </ol>
         <button className="primary" onClick={startPlanTool} data-testid="plan-start">
           Tegn første rum
