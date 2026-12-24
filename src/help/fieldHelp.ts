@@ -175,6 +175,7 @@ export const FIELD_HELP: Record<string, string> = {
   'Ik ved indgang': 'Den største kortslutningsstrøm ved installationens indgang. Sikringer og afbrydere skal kunne bryde den.',
   Stikledningssikring: 'Sikringen foran installationen. Gruppeskemaet sammenligner den samlede belastning pr. fase med den.',
   'projekt:Faser': 'Antal faser i forsyningen (1 eller 3).',
+  'Navnets plads': 'Rummets navn finder selv en ledig plads. Med Vælg kan du trække det et andet sted hen på tegningen; "Automatisk plads" sætter det tilbage.',
   'Standard rumhøjde': 'Loftshøjden, der bruges, når rum og vægge ikke har deres egen. Bruges til 3D og kabellængder.',
   'Spild/reserve': 'Procent, der lægges til kablernes længde for spild og reserve i materialelisten.',
   'Tillæg pr. løs ende': 'Ekstra kabel pr. ende til at forbinde i dåsen eller tavlen.',

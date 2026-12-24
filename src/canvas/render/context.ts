@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { DcSupply, Group, ProjectSettings } from '../../model/types';
+import type { DcSupply, Group, ProjectSettings, Sheet } from '../../model/types';
 
 export interface RenderCtx {
   mode: 'screen' | 'print';
@@ -9,8 +9,6 @@ export interface RenderCtx {
   groups: Map<string, Group>;
   /** Lavvolt-forsyninger (farve og navn på symboler og kabler). */
   dcSupplies?: Map<string, DcSupply>;
-  /** Komponenter, der mangler dele (vises med rødt mærke på skærmen). */
-  assemblyIssues?: Map<string, { level: string; message: string }[]>;
   /** Simuleret strøm (kun på skærmen). */
   sim?: {
     lamps: Map<string, boolean>;
@@ -25,6 +23,8 @@ export interface RenderCtx {
   showWallLengths?: boolean;
   /** Tekster, der er skjult på tegningen (v0.36). Mangler (fx udskrift) = alt vises. */
   hideText?: { names: boolean; numbers: boolean; rooms: boolean; other: boolean };
+  /** Arket før det igangværende træk: rumnavnene finder først ny plads, når trækket er slut (v0.37). */
+  labelSheet?: Sheet;
 }
 
 export const RenderContext = createContext<RenderCtx | null>(null);
@@ -42,6 +42,9 @@ export const INK = '#1b1d21';
 export const PAPER = '#ffffff';
 export const SELECT = '#ff7a00';
 export const DEFAULT_CABLE = '#2b4c7e';
+
+/** Tynd lys kant om en tekst, så en streg bagved ikke forstyrrer (v0.37). `size` = skriftstørrelsen. */
+export const halo = (size: number) => ({ stroke: PAPER, strokeWidth: size * 0.22, strokeLinejoin: 'round' as const, paintOrder: 'stroke' as const });
 
 /** Stregbredde i verdens-mm; på skærm aldrig tyndere end minPx. */
 export function sw(ctx: RenderCtx, mm: number, minPx = 1): number {

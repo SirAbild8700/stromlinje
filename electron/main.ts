@@ -99,6 +99,10 @@ function createWindow() {
         const ui = await mainWindow!.webContents.executeJavaScript(
           "!!document.querySelector('[data-testid=canvas]') && document.querySelectorAll('.palette-item').length > 10",
         );
+        // Vis → Størrelse (v0.37): stor forstørrer vinduet, og normal sætter det tilbage.
+        const zoomed = await mainWindow!.webContents.executeJavaScript(
+          "(async () => { const w = innerWidth, wait = () => new Promise((r) => setTimeout(r, 400)); window.stromlinje.setZoom(1.2); await wait(); const big = innerWidth; window.stromlinje.setZoom(1); await wait(); return Math.abs(big - w / 1.2) < 3 && innerWidth === w; })()",
+        );
         // Automatiske priser (v0.34): det skjulte vindue kan hente en side og læse varedata.
         const page =
           '<html><head><title>Test</title><script type="application/ld+json">{"@type":"Product","name":"Test","offers":{"price":"99.95"}}</script></head>' +
@@ -107,7 +111,8 @@ function createWindow() {
         closeSlot();
         const prices = snap.jsonld.some((j) => j.includes('99.95')) && snap.links.length === 1 && snap.text.includes('5703302460016');
         if (!prices) errors.push('prischeck: ' + JSON.stringify(snap).slice(0, 300));
-        const ok = ui && prices;
+        if (!zoomed) errors.push('størrelse: vinduets zoom blev ikke ændret');
+        const ok = ui && prices && zoomed;
         console.log(JSON.stringify({ selftest: ok ? 'ok' : 'fejl', errors }));
         app.exit(ok ? 0 : 1);
       }, 4000);

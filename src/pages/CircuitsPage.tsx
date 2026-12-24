@@ -5,7 +5,7 @@ import { useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
 import { getSymbol } from '../symbols/library';
 import { endKey, type WiringPlan } from '../wiring/auto';
-import type { SimResult } from '../wiring/simulate';
+import { mergeIssues, type SimResult } from '../wiring/simulate';
 import { COLOR_HEX, deviceTerminals, effectiveColor, isPowerCable, isSwitchProfile, moduleTerminals, profileOf, unitsOf } from '../wiring/terminals';
 import { toggleMcb, toggleSwitch, useSimulation } from '../wiring/useWiring';
 import { getProduct } from '../smart/catalog';
@@ -40,7 +40,7 @@ export function CircuitsPage() {
     if (!group) return [...sheet.cables, ...plan.links].some((c) => isPowerCable(c) && (c.fromDeviceId === d.id || c.toDeviceId === d.id));
     return plan.groupOf.get(d.id) === group;
   });
-  const issues = sim.issues.filter((x) => !group || !x.deviceIds?.length || x.deviceIds.some((id) => devs.some((d) => d.id === id)));
+  const issues = mergeIssues(sim.issues.filter((x) => !group || !x.deviceIds?.length || x.deviceIds.some((id) => devs.some((d) => d.id === id))));
   const lampsOn = [...sim.lamps.values()].filter(Boolean).length;
   return (
     <div className="page circuits-page" data-testid="circuits-page">
@@ -116,6 +116,9 @@ export function CircuitsPage() {
   );
 }
 
+/** Forkort et langt navn med "…" (hele navnet vises, når musen holdes over). */
+const short = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+
 function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: WiringPlan; sim: SimResult | null; devs: Device[]; group: string }) {
   const project = useProject((s) => s.project);
   const name = (d: Device) => d.label || getSymbol(d.symbolId).name;
@@ -176,7 +179,8 @@ function Diagram({ sheet, plan, sim, devs, group }: { sheet: Sheet; plan: Wiring
               onClick={() => useEditor.getState().set({ wiringDeviceId: b.d.id })}
               style={{ cursor: 'pointer' }}
             >
-              {name(b.d).slice(0, 24)}
+              <title>{name(b.d)}</title>
+              {short(name(b.d), profileOf(b.d) === 'lamp' || sock ? 21 : 24)}
             </text>
             {p === 'lamp' && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={8} fill={lit ? '#ffd400' : '#e5e7eb'} stroke={lit ? '#e0a800' : '#9ca3af'} />}
             {sock && <circle cx={b.x + BOX_W - 16} cy={b.y + 14} r={6} fill={sock.swapped ? '#e07b18' : sock.live ? (sock.pe ? '#2e9a4b' : '#e11d1d') : '#d1d5db'} />}

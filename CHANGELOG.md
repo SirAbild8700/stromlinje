@@ -1,5 +1,20 @@
 # Ændringer
 
+## 0.37.0 – fejl på tegningen, rumnavne der flytter sig, større tekst
+
+- **Fejl og advarsler vises på tegningen.** Et rødt **!** er en fejl, og et orange er en advarsel ved netop det symbol, kabel eller rum. En lille prik betyder, at fejlen gælder hele gruppen (fx spændingsfald).
+  - Nederst til venstre står **"Problemer på dette ark"**. Klik på en linje for at finde stedet, eller klik på et mærke for at se, hvad der er galt. Listen kan foldes sammen med ▾, og det huskes.
+  - Knappen **"Fejl"** i statuslinjen slår mærker og liste til og fra. De kommer aldrig med på udskriften.
+  - Det røde mærke for manglende dele i en komponent er nu en del af de samme mærker.
+- **Regeltjekket starter med fejlene.** Fejl og advarsler står øverst, og alt det, der er i orden, er foldet sammen til én linje pr. område. "Bygning og installation" er flyttet ned under resultatet.
+- **Færre ens beskeder:** mangler et symbol flere ledere, får du én besked i stedet for en pr. klemme. Ens beskeder om flere symboler samles til én med antal ("3 steder").
+- **Rumnavne finder selv en ledig plads,** så de ikke står oven i lamper, kabler, skabe og døre. Er der trangt, udelades rumtypen. Med Vælg kan du **trække navnet** et andet sted hen; "Automatisk plads" i rummets egenskaber sætter det tilbage. Pladsen er den samme på udskriften.
+- **Navne, gruppenumre og kabelbetegnelser har fået en tynd lys kant,** så en streg bagved ikke gør dem svære at læse – også på udskriften. Teksterne i badets områder bliver ikke længere klippet af væggen.
+- **Større tekst og knapper:** ingen tekst i programmet er under 12 punkter, og knapper er mindst 24 høje. Ja, Nej og "Ikke aktuelt" i måleskemaet er gjort ekstra store.
+- **Vis → Størrelse** har tre trin: **kompakt** (mere på skærmen), **normal** og **stor** (hele vinduet 20 % større – fx til en bærbar ved tavlen). Tegningens og udskrifternes mål ændres ikke.
+- **Kabelvalg:** er gruppens last ukendt, står der nu "–" i stedet for 0 kr., og siden fortæller, hvor du skriver effekten.
+- Småting: lange navne i strømvejsskemaet forkortes i stedet for at blive skåret over, "30 dage" i tilbuddet står ikke længere oven i tallet, og svage grå tal er blevet tydeligere.
+
 ## 0.36.0 – tekst til/fra, Gem og Fortryd øverst, bredere materialeliste
 
 - **Tekst på tegningen til/fra:** ny knap **"Tekst"** i statuslinjen (eller **Shift+T**). Ét tryk skjuler al tekst, så der er plads til at tegne – næste tryk viser præcis den samme tekst igen.

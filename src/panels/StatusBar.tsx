@@ -1,6 +1,7 @@
 import { formatNumber } from '../model/geometry';
 import { useEditor } from '../store/editorStore';
 import { useProject } from '../store/projectStore';
+import { ProblemButton } from './ProblemList';
 import { SheetTabs } from './SheetTabs';
 import { FilterButton } from './FilterPanel';
 import { TextButton } from './TextButton';
@@ -45,6 +46,7 @@ export function StatusBar() {
         >
           {simOn ? 'Strøm på ⚡' : 'Strøm'}
         </button>
+        <ProblemButton />
         <TextButton />
         <FilterButton />
         {hasRoof && (

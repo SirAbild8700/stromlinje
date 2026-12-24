@@ -9,6 +9,7 @@ import type { Tables } from './tables';
 import type { BathZone } from './zones';
 import { sheetZones } from './cache';
 import type { RuleCtx } from './ruleset/context';
+import { uniqItems } from './ruleset/helpers';
 import { protectionRules } from './ruleset/protection';
 import { roomsRules } from './ruleset/rooms';
 import { bathRules } from './ruleset/bath';
@@ -411,6 +412,17 @@ export function ruleDefs(): RuleDef[] {
 
 // --- Kørsel -----------------------------------------------------------------------------
 
+/** Samme besked om flere symboler (fx tre stikkontakter uden navn) bliver til ét fund med "(3 steder)" (v0.37). */
+export function mergeFindings(findings: Finding[]): Finding[] {
+  const by = new Map<string, Finding[]>();
+  for (const f of findings) {
+    // Fund i tavlen og oplysninger røres ikke
+    const k = f.board || (f.level !== 'fejl' && f.level !== 'advarsel') ? `${by.size}` : `${f.level}|${f.groupId ?? ''}|${f.message}`;
+    by.set(k, [...(by.get(k) ?? []), f]);
+  }
+  return [...by.values()].map((l) => (l.length === 1 ? l[0] : { ...l[0], message: `${l[0].message.replace(/\.$/, '')} (${l.length} steder).`, items: uniqItems(l.flatMap((f) => f.items)) }));
+}
+
 export function runRules(project: Project, T: Tables): RuleRun[] {
   const b = project.settings.building ?? DEFAULT_BUILDING;
   const groups = new Map(project.groups.map((g) => [g.id, g]));
@@ -429,11 +441,12 @@ export function runRules(project: Project, T: Tables): RuleRun[] {
       runs.push({ rule, status: 'slået fra', findings: [], note: ov.reason });
       return;
     }
-    const res = fn();
-    if ('na' in res) {
-      runs.push({ rule, status: 'ikke relevant', findings: [], note: res.na });
+    const found = fn();
+    if ('na' in found) {
+      runs.push({ rule, status: 'ikke relevant', findings: [], note: found.na });
       return;
     }
+    const res = mergeFindings(found);
     const order: CheckLevel[] = ['fejl', 'advarsel', 'info', 'ok'];
     let status = res.reduce<CheckLevel>((acc, f) => (order.indexOf(f.level) < order.indexOf(acc) ? f.level : acc), 'ok');
     // Rene oplysninger ved siden af OK-fund gør ikke reglen til "info".

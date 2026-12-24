@@ -61,6 +61,7 @@ test('SPD, elmåler og omskifter: i tavlen med forslag til ledere og regeltjek',
   // Regeltjek: alt i orden
   await page.click('[data-area=kontrol]');
   await page.click('[data-section=regler]');
+  await page.click('[data-area-rules="Tavle og klemmer"]');
   for (const id of ['board-terminals', 'board-spd', 'board-meter', 'board-changeover']) await expect(page.locator(`[data-rule=${id}]`)).toHaveClass(/rule-ok/);
 
   // Vend måleren forkert → fejl med "Vis i tavlen"
@@ -73,7 +74,8 @@ test('SPD, elmåler og omskifter: i tavlen med forslag til ledere og regeltjek',
   }, parts[1].id);
   const meter = page.locator('[data-rule=board-meter]');
   await expect(meter).toHaveClass(/rule-fejl/);
-  await meter.locator('.rule-head').click();
+  // Reglen er flyttet op til fejlene og foldet ud
+  await expect(page.getByTestId('rules-problems').locator('[data-rule=board-meter]')).toBeVisible();
   await expect(meter).toContainText('vender forkert');
   await meter.getByTestId('show-in-board').first().click();
   await expect(page.getByTestId('board-designer')).toBeVisible();

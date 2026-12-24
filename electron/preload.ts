@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webFrame } from 'electron';
 
 contextBridge.exposeInMainWorld('stromlinje', {
   openProject: () => ipcRenderer.invoke('project:open'),
@@ -37,5 +37,6 @@ contextBridge.exposeInMainWorld('stromlinje', {
   priceText: (url: string) => ipcRenderer.invoke('prices:text', url),
   priceDone: (slot?: string) => ipcRenderer.invoke('prices:done', slot),
   logError: (text: string) => ipcRenderer.invoke('log:error', text),
+  setZoom: (factor: number) => webFrame.setZoomFactor(factor),
   openErrorLog: () => ipcRenderer.invoke('log:open'),
 });

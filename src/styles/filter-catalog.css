@@ -16,7 +16,7 @@
   padding: 5px 10px;
   background: #e8f6ee;
   border-bottom: 1px solid #b6e0c6;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .filter-dot {
   width: 9px;
@@ -81,13 +81,13 @@
 }
 .filter-list h5 {
   margin: 2px 0;
-  font-size: 12px;
+  font-size: var(--fs-s);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 .filter-cat {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin: 4px 0 0;
 }
@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-m);
   padding: 1px 0;
 }
 .filter-opt .swatch {
@@ -148,7 +148,7 @@ button.link.basis-link:hover {
 /* Varekatalog (v0.18) */
 .cat-star {
   min-width: 26px;
-  color: #b08900;
+  color: #846400;
 }
 .cat-star.on {
   background: #fff6d6;
@@ -196,7 +196,7 @@ button.link.basis-link:hover {
 }
 .catalog-group h4 {
   margin: 8px 0 4px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -218,11 +218,11 @@ button.link.basis-link:hover {
   background: none;
   padding: 0 2px;
   font-size: 16px;
-  color: #b9a35a;
+  color: #8a7430;
   cursor: pointer;
 }
 .catalog-row .fav.on {
-  color: #d9a300;
+  color: #a37a00;
 }
 .catalog-ico {
   width: 22px;
@@ -241,7 +241,7 @@ button.link.basis-link:hover {
   flex-wrap: wrap;
 }
 .catalog-name .badge {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   padding: 0 6px;
   background: #fff6d6;
   color: #7a5b00;
@@ -268,7 +268,7 @@ button.link.basis-link:hover {
 }
 .catalog-sub h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .catalog-sub p {
   margin: 0;
@@ -282,13 +282,13 @@ button.link.basis-link:hover {
 .catalog-parts {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .catalog-parts th {
   text-align: left;
   font-weight: 600;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
   padding: 2px 3px;
 }
 .catalog-parts td {
@@ -302,7 +302,7 @@ button.link.basis-link:hover {
 .catalog-keys {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .catalog-keys button {
   margin-left: 8px;
@@ -349,14 +349,14 @@ button.link.basis-link:hover {
   background: none;
   padding: 3px 6px;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-m);
   color: var(--text);
   cursor: pointer;
   min-width: 0;
 }
 .cat-count {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-weight: 400;
 }
@@ -429,11 +429,11 @@ button.link.basis-link:hover {
   background: none;
   padding: 0 2px;
   font-size: 16px;
-  color: #b9a35a;
+  color: #8a7430;
   cursor: pointer;
 }
 .catalog-table .fav.on {
-  color: #d9a300;
+  color: #a37a00;
 }
 .catalog-name-cell {
   min-width: 220px;
@@ -503,7 +503,7 @@ button.link.basis-link:hover {
 .plan-sides-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .plan-sides-table td {
   padding: 2px 4px;
@@ -520,7 +520,7 @@ button.link.basis-link:hover {
 }
 .data-path {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--fs-m);
   background: #f6f7f9;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -550,7 +550,10 @@ button.link.basis-link:hover {
   width: 46px;
   min-width: 0;
   padding: 2px 4px;
-  font-size: 13px;
+  font-size: var(--fs-m);
+}
+.items-intro {
+  margin-bottom: 10px;
 }
 .items-intro select {
   flex: none;

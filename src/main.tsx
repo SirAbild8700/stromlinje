@@ -6,12 +6,16 @@ import { initWhatsNew, useWhatsNew } from './help/whatsNew';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { installErrorLog } from './app/errorLog';
 import { DialogHost } from './ui/dialogs';
+import { applyUiSize, readUiSize } from './store/uiSize';
 
 // Før noget andet skriver i localStorage: var programmet brugt før, og er det opdateret siden sidst?
 initWhatsNew();
 
 // Fejllog (v0.35.1): fejl skrives i Fejllog.txt i Mine data.
 installErrorLog();
+
+// Vis → Størrelse (v0.37): sættes, før noget tegnes.
+applyUiSize(readUiSize());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

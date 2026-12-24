@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sheetAssemblyIssues } from '../assembly/check';
+import { useBadges } from '../app/badges';
+import { sheetProblems } from '../calc/problems';
 import { filterMatch } from '../filter/filter';
 import { useSimulation } from '../wiring/useWiring';
 import { sheetContentBounds } from '../model/ops';
@@ -11,6 +12,9 @@ import { Grid } from './Grid';
 import { handlesForSelection } from './handles';
 import { PlanOverlay, PreviewOverlay, SelectionOverlay } from './Overlay';
 import type { Preview } from './preview';
+import { ProblemList } from '../panels/ProblemList';
+import { setProblemView } from '../store/editorStore';
+import { ProblemMarks } from './render/ProblemMarks';
 import { RenderContext, type RenderCtx } from './render/context';
 import { SheetDrawing } from './render/SheetDrawing';
 
@@ -200,6 +204,21 @@ export function DrawingCanvas() {
   const simSwitches = useEditor((s) => s.sim.switches);
   const drawingFilter = useEditor((s) => s.filter);
   const filter = useMemo(() => (sheet ? filterMatch(project, sheet, drawingFilter) : null), [project, sheet, drawingFilter]);
+  const gestureBase = useProject((s) => s.gestureBase);
+  // Regeltjekkets fejl og advarsler (v0.37). Tjekket kører lidt efter en ændring, så tegningen ikke bliver langsommere.
+  const problems = useBadges((s) => s.problems);
+  const showProblems = useEditor((s) => s.problems.on);
+  const found = useMemo(() => (sheet && showProblems && problems.length ? sheetProblems(problems, sheet) : null), [sheet, showProblems, problems]);
+  const marks = useMemo(
+    () =>
+      (found?.marks ?? []).filter(({ ref: { kind, id } }) => {
+        // Kun ved det, der kan ses: laget er slået til, og filteret viser det
+        if (kind === 'device') return layers.devices && (!filter || filter.devices.has(id));
+        if (kind === 'cable') return layers.cables && (!filter || filter.cables.has(id));
+        return !filter && (kind === 'room' ? layers.rooms && text.rooms : kind === 'furniture' ? layers.furniture : layers.walls);
+      }),
+    [found, layers, filter, text.rooms],
+  );
   const ctx: RenderCtx = useMemo(
     () => ({
       mode: 'screen',
@@ -207,15 +226,15 @@ export function DrawingCanvas() {
       settings: project.settings,
       groups: new Map(project.groups.map((g) => [g.id, g])),
       dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
-      assemblyIssues: sheet ? sheetAssemblyIssues(sheet) : undefined,
       sim: sim ? { lamps: sim.lamps, sockets: sim.sockets, switches: simSwitches, tripped: sim.tripped.size > 0 } : undefined,
       filter,
       colorByGroup,
       showCableLabels: text.cables,
       showWallLengths: text.walls,
       hideText: { names: !text.names, numbers: !text.numbers, rooms: !text.rooms, other: !text.other },
+      labelSheet: gestureBase ? findSheet(gestureBase, activeSheetId) : undefined,
     }),
-    [viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
+    [gestureBase, activeSheetId, viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);
@@ -238,6 +257,7 @@ export function DrawingCanvas() {
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => e.preventDefault()}
         data-testid="canvas"
+        data-tool={panning ? 'pan' : tool}
       >
         <rect x={0} y={0} width={canvasSize.w} height={canvasSize.h} fill="#ffffff" />
         <RenderContext.Provider value={ctx}>
@@ -247,9 +267,24 @@ export function DrawingCanvas() {
             {sheet && showPlan && <PlanOverlay sheet={sheet} />}
             {sheet && <SelectionOverlay sheet={sheet} selection={selection} handles={handles} />}
             <PreviewOverlay preview={preview} />
+            {sheet && marks.length > 0 && (
+              <ProblemMarks
+                sheet={sheet}
+                marks={marks}
+                onPick={
+                  tool === 'select' && !smartPick
+                    ? (refs) => {
+                        useEditor.getState().setSelection(refs);
+                        setProblemView({ list: true });
+                      }
+                    : undefined
+                }
+              />
+            )}
           </g>
         </RenderContext.Provider>
       </svg>
+      {found && <ProblemList data={found} />}
       {!sheet && <div className="canvas-empty">Intet ark valgt</div>}
     </div>
   );

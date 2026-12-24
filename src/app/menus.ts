@@ -25,7 +25,8 @@ import { zoomBy, zoomToFit } from '../canvas/DrawingCanvas';
 import { createRoof } from '../panels/RoofSection';
 import { openWhatsNew } from '../panels/WhatsNewDialog';
 import { anyText } from '../store/drawText';
-import { setDrawText, setRightHidden, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
+import { UI_SIZES } from '../store/uiSize';
+import { setDrawText, setProblemView, setRightHidden, setUiSize, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
 import { historyWorksOn } from './history';
 import { canPrintPage, printPage } from './pagePrint';
 import { useProject } from '../store/projectStore';
@@ -121,8 +122,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
         label: 'Vælg tekster på tegningen…',
         action: () => ed.set({ section: 'tegning', viewMode: ed.viewMode === '3d' ? 'split' : ed.viewMode, textMenu: true }),
       },
+      { label: 'Fejl og advarsler på tegningen', action: () => setProblemView({ on: !useEditor.getState().problems.on }), checked: ed.problems.on },
       { label: 'Vis højre panel (egenskaber)', shortcut: 'F4', action: () => setRightHidden(!ed.rightHidden), checked: !ed.rightHidden },
       'sep',
+      // Tekst og knapper i hele programmet (v0.37)
+      ...UI_SIZES.map((z) => ({ label: `Størrelse: ${z.label.toLowerCase()}`, action: () => setUiSize(z.id), checked: ed.uiSize === z.id })),
+      'sep' as const,
       ...(Object.keys(LAYER_LABELS) as LayerId[]).map((id) => ({
         label: LAYER_LABELS[id],
         // Egne tekster hører til "Tekst på tegningen" (v0.36)

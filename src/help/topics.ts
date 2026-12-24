@@ -208,6 +208,27 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Knappen "Tekst" i statuslinjen (Shift+T) skjuler al tekst på tegningen, så der er plads til at tegne, og viser den samme tekst igen ved næste tryk. Med ▴ ved siden af vælger du, hvilke tekster der vises: navne på symboler, gruppenumre, rumnavne, skabe og områder i bad, egne tekster, kabelbetegnelser og væglængder. Er et navn skjult, vises det, når musen holdes over symbolet. Udskriften viser altid navne og numre.',
   },
   {
+    id: 'maerker',
+    title: 'Fejl og advarsler på tegningen',
+    keywords: 'mærke mærker udråbstegn rød prik orange problemer liste regeltjek fejl advarsel skjul',
+    text:
+      'Det, regeltjekket finder, vises på tegningen: et rødt mærke (!) er en fejl og et orange en advarsel ved netop det symbol, kabel eller rum. En lille prik betyder, at fejlen gælder hele gruppen. Hold musen over mærket for at læse fejlen, eller klik på det. Nederst til venstre står listen "Problemer på dette ark"; klik på en linje for at finde stedet, og fold listen sammen med ▾. Knappen "Fejl" i statuslinjen slår mærker og liste til og fra. De kommer aldrig med på udskriften.',
+  },
+  {
+    id: 'rumnavne',
+    title: 'Rumnavnenes plads',
+    keywords: 'navn rum flyt træk tekst areal ledig plads dækker lampe automatisk',
+    text:
+      'Rummets navn og areal finder selv en ledig plads, så det ikke står oven i symboler, kabler, skabe og døre. Med Vælg (V) kan du trække navnet et andet sted hen – så bliver det der. "Automatisk plads" i rummets egenskaber sætter det tilbage. Pladsen er den samme på udskriften.',
+  },
+  {
+    id: 'stoerrelse',
+    title: 'Tekst og knapper større eller mindre',
+    keywords: 'størrelse zoom kompakt normal stor skrift bogstaver læse syn bærbar skærm',
+    text:
+      'Vis → Størrelse har tre trin: kompakt (mere på skærmen), normal og stor (hele vinduet 20 % større, fx til en bærbar ved tavlen). Valget huskes på computeren og ændrer ikke tegningen eller udskrifterne.',
+  },
+  {
     id: 'gem',
     title: 'Gem og fortryd',
     keywords: 'gem fortryd gentag ikke gemt ctrl+s ctrl+z ctrl+y knapper',
@@ -251,7 +272,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Kontrol',
     keywords: 'regeltjek tjekliste bek 1082 60364 baderum badekar bruser',
     text:
-      'Under Kontrol ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.',
+      'Under Kontrol ser du, om installationen overholder BEK 1082 og DS/HD 60364, og du kan gå tjeklisten igennem. Fejl og advarsler står øverst; resten er foldet sammen til én linje pr. område. De samme fejl vises på tegningen – se "Fejl og advarsler på tegningen". Tegn badekar/brusebassin som rum (eller placér symbolet Bruser) for at få tjekket baderummet.',
   },
   {
     id: 'nyt',

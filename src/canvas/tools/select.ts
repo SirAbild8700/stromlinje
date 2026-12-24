@@ -1,8 +1,10 @@
 /** Tegneværktøj: Vælg: markering, flyt, træk i håndtag og plantegning (flyttet fra controller.ts i v0.27). */
 import { offsetThrough } from '../../model/dimension';
-import { add, dist, formatNumber, projectOnSegment, rotate, sub } from '../../model/geometry';
+import { roomLabels } from '../../calc/cache';
+import { add, dist, formatNumber, polygonCentroid, projectOnSegment, rotate, sub } from '../../model/geometry';
 import { hitTest } from '../../model/hittest';
 import { anchorOf, clampOpeningsOnWall, moveItems, refKey, syncCablesToDevice } from '../../model/ops';
+import { hitRoomLabel } from '../../model/roomLabels';
 import type { Point } from '../../model/types';
 import { attachToWall, clampOpeningOffset, nearestWall } from '../../model/walls';
 import { useProject } from '../../store/projectStore';
@@ -74,6 +76,18 @@ export function selectDown(tc: ToolController, e: PointerInfo) {
     tc.drag = { mode: 'box', a: e.world };
     return;
   }
+  // Rumnavnet kan trækkes et andet sted hen (v0.37). Ligger der et symbol eller kabel oven på, vælges det i stedet.
+  if (hit.kind === 'room' && !e.shift && ed.text.rooms && ed.layers.rooms && ed.selection.length <= 1) {
+    const labels = roomLabels(sheet, tc.proj.settings);
+    const id = hitRoomLabel(sheet, labels, e.world, 0);
+    const l = id ? labels.get(id) : undefined;
+    if (id && l) {
+      ed.setSelection([{ kind: 'room', id }]);
+      useProject.getState().beginGesture();
+      tc.drag = { mode: 'room-name', roomId: id, start: e.world, grab: sub(e.world, l), moved: false };
+      return;
+    }
+  }
   let sel = ed.selection;
   const isSel = sel.some((r) => refKey(r) === refKey(hit));
   if (e.shift) {
@@ -130,6 +144,18 @@ export function selectMove(tc: ToolController, e: PointerInfo) {
       if (!s.underlay) return;
       s.underlay.x = d.origin.x + dx;
       s.underlay.y = d.origin.y + dy;
+    }, true);
+    return;
+  }
+  if (d.mode === 'room-name') {
+    if (!d.moved && dist(d.start, e.world) < 3 / tc.api.zoom()) return;
+    d.moved = true;
+    const at = sub(e.world, d.grab);
+    tc.mutateSheet((s) => {
+      const r = s.rooms.find((x) => x.id === d.roomId);
+      if (!r) return;
+      const o = sub(at, polygonCentroid(r.points as Point[]));
+      r.labelOffset = { x: Math.round(o.x), y: Math.round(o.y) };
     }, true);
     return;
   }

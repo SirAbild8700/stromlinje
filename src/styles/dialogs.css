@@ -36,7 +36,7 @@
 .modal-hint {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .modal input:not([type='checkbox']):not([type='radio']) {
   width: 100%;
@@ -66,7 +66,7 @@
 }
 kbd {
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   background: var(--panel-2);
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;

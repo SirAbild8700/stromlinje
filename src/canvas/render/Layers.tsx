@@ -3,12 +3,13 @@ import { deviceGroupIds, glyphLayout } from '../../assembly/units';
 import { memo, useMemo } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
-import { add, cross, dist, formatNumber, polygonArea, polygonCentroid, rotate, scale, sub } from '../../model/geometry';
+import { add, cross, dist, formatNumber, rotate, scale, sub } from '../../model/geometry';
 import { openingGeometry, wallPolygons } from '../../model/walls';
-import type { Cable, Device, Dimension, Opening, Room, TextNote, Underlay, Wall } from '../../model/types';
+import { roomLabels } from '../../calc/cache';
+import type { Cable, Device, Dimension, Opening, Room, Sheet, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
 import { brandLetter, getProduct } from '../../smart/catalog';
-import { DEFAULT_CABLE, FILTER_DIM, INK, PAPER, ROOM_FILL, itemColor, sw, useRenderCtx } from './context';
+import { DEFAULT_CABLE, FILTER_DIM, INK, PAPER, ROOM_FILL, halo, itemColor, sw, useRenderCtx } from './context';
 import { SymbolGlyph } from './SymbolGlyph';
 
 const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
@@ -33,44 +34,53 @@ export const UnderlayLayer = memo(function UnderlayLayer({ underlay }: { underla
 
 export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] }) {
   const ctx = useRenderCtx();
-  const ts = ctx.settings.textSizeMm;
   return (
     <g>
       {rooms.map((r) => {
         if (r.points.length < 3) return null;
-        const c = polygonCentroid(r.points);
-        const lp = r.labelOffset ? add(c, r.labelOffset) : c;
-        const area = polygonArea(r.points) / 1e6;
-        if (ZONE_ROOM_TYPES.has(r.type))
-          return (
-            <g key={r.id}>
-              <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type]} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1)} />
-              {!ctx.hideText?.rooms && (
-                <text x={lp.x} y={lp.y} fontSize={ts * 0.6} textAnchor="middle" dominantBaseline="central" fill="#1d5d99" fontWeight={600} style={FONT}>
-                  {r.name}
-                </text>
-              )}
-            </g>
-          );
+        const zone = ZONE_ROOM_TYPES.has(r.type);
         return (
-          <g key={r.id}>
-            <polygon points={r.points.map((p) => `${p.x},${p.y}`).join(' ')} fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt} stroke="none" />
-            {!ctx.hideText?.rooms && (
-              <>
-                <text x={lp.x} y={lp.y - ts * 0.15} fontSize={ts} textAnchor="middle" fill={INK} fontWeight={600} style={FONT}>
-                  {r.name}
-                </text>
-                <text x={lp.x} y={lp.y + ts * 1.05} fontSize={ts * 0.75} textAnchor="middle" fill="#555" style={FONT}>
-                  {formatNumber(area, 1)} m²{r.type !== 'almindeligt' ? ` · ${r.type}` : ''}
-                </text>
-              </>
-            )}
-          </g>
+          <polygon
+            key={r.id}
+            points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
+            fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt}
+            stroke={zone ? '#2370b5' : 'none'}
+            strokeWidth={zone ? sw(ctx, 10, 1) : undefined}
+          />
         );
       })}
     </g>
   );
 });
+
+/**
+ * Rummenes navne og areal. Tegnes oven på væggene, men under kabler og symboler; pladsen findes i `model/roomLabels`
+ * (ledig plads, eller der hvor navnet er trukket hen) (v0.37).
+ */
+export function RoomNamesLayer({ sheet }: { sheet: Sheet }) {
+  const ctx = useRenderCtx();
+  if (ctx.hideText?.rooms) return null;
+  const labels = roomLabels(sheet, ctx.settings, ctx.labelSheet);
+  return (
+    <g>
+      {sheet.rooms.map((r) => {
+        const l = labels.get(r.id);
+        if (!l) return null;
+        const zone = ZONE_ROOM_TYPES.has(r.type);
+        return (
+          <g key={r.id} className="room-name" data-room-name={r.id}>
+            {ctx.mode === 'screen' && <rect x={l.box.x} y={l.box.y} width={l.box.w} height={l.box.h} fill="transparent" />}
+            {l.lines.map((t, i) => (
+              <text key={i} x={l.x} y={l.y + t.dy} fontSize={t.size} textAnchor="middle" fill={zone ? '#1d5d99' : t.bold ? INK : '#555'} fontWeight={t.bold ? 600 : 400} {...halo(t.size)} style={FONT}>
+                {t.text}
+              </text>
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 const WALL_FILL: Record<string, string> = { ydervæg: '#6b7079', indervæg: '#9aa0a8', letvæg: '#c3c7cd' };
 
@@ -260,7 +270,7 @@ export function CableShape({ cable: c, color, widthMul = 1 }: { cable: Cable; co
         y={mid.y - ts * 0.5}
         fontSize={ts}
         fill={stroke}
-        stroke="none"
+        {...halo(ts)}
         textAnchor="middle"
         transform={`rotate(${ang} ${mid.x} ${mid.y})`}
         style={FONT}
@@ -383,28 +393,11 @@ export function DeviceShape({ device: d, color }: { device: Device; color?: stri
         </text>
       )}
       {tag && !color && (
-        <text x={d.x + size * 0.45 + (many ? Math.abs(right) : 0)} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} style={FONT}>
+        <text x={d.x + size * 0.45 + (many ? Math.abs(right) : 0)} y={d.y - size * 0.45} fontSize={ts} fill={stroke} fontWeight={700} {...halo(ts)} style={FONT} data-tag={d.id}>
           {tag}
         </text>
       )}
       {d.smart && d.smart.length > 0 && !color && <SmartBadge device={d} size={size} />}
-      {ctx.mode === 'screen' && !color && ctx.assemblyIssues?.has(d.id) && <IssueBadge device={d} size={size} text={ctx.assemblyIssues.get(d.id)!.map((x) => x.message).join(' ')} />}
-    </g>
-  );
-}
-
-/** Rødt mærke: komponenten mangler dele (ramme, underlag …). */
-function IssueBadge({ device: d, size, text }: { device: Device; size: number; text: string }) {
-  const r = size * 0.22;
-  const x = d.x + size * 0.5;
-  const y = d.y + size * 0.42;
-  return (
-    <g data-issue={d.id}>
-      <title>{text}</title>
-      <circle cx={x} cy={y} r={r} fill="#e11d1d" stroke="#fff" strokeWidth={r * 0.18} />
-      <text x={x} y={y} fontSize={r * 1.5} fontWeight={800} fill="#fff" textAnchor="middle" dominantBaseline="central" style={FONT}>
-        !
-      </text>
     </g>
   );
 }

@@ -406,6 +406,8 @@ function SummaryCard({
   hours: number | null;
 }) {
   const changed = r.changed > 0;
+  // Uden kendt last ville tabet stå som 0 kr. – det er ukendt, ikke gratis (v0.37)
+  const unknown = base.ib === null && r.lossBeforeW === 0;
   const problems = (after?.checks ?? []).filter((c) => c.level === 'fejl' || c.level === 'advarsel');
   return (
     <section className="card" data-testid="cc-summary">
@@ -439,20 +441,20 @@ function SummaryCard({
           </tr>
           <tr>
             <td>Tab i kablerne</td>
-            <td className="num">{fmt(r.lossBeforeW)} W</td>
+            <td className="num">{unknown ? '–' : `${fmt(r.lossBeforeW)} W`}</td>
             <td className="num" data-testid="cc-loss-after">
-              {fmt(r.lossAfterW)} W
+              {unknown ? '–' : `${fmt(r.lossAfterW)} W`}
             </td>
           </tr>
           <tr>
             <td>Spildt strøm pr. år</td>
-            <td className="num">{r.kwhBefore === null ? '–' : `${fmt(r.kwhBefore, 0)} kWh`}</td>
-            <td className="num">{r.kwhAfter === null ? '–' : `${fmt(r.kwhAfter, 0)} kWh`}</td>
+            <td className="num">{unknown || r.kwhBefore === null ? '–' : `${fmt(r.kwhBefore, 0)} kWh`}</td>
+            <td className="num">{unknown || r.kwhAfter === null ? '–' : `${fmt(r.kwhAfter, 0)} kWh`}</td>
           </tr>
           <tr>
             <td>Det koster pr. år</td>
-            <td className="num">{kr(r.krBefore)}</td>
-            <td className="num">{kr(r.krAfter)}</td>
+            <td className="num">{unknown ? '–' : kr(r.krBefore)}</td>
+            <td className="num">{unknown ? '–' : kr(r.krAfter)}</td>
           </tr>
           <tr>
             <td>Udgift til kablerne (inkl. moms)</td>
@@ -465,14 +467,14 @@ function SummaryCard({
             <td>Tjent hjem efter</td>
             <td className="num muted">–</td>
             <td className="num" data-testid="cc-payback-years">
-              {!changed ? '–' : paybackText(r.paybackYears, r.saveKrYear, years)}
+              {!changed || unknown ? '–' : paybackText(r.paybackYears, r.saveKrYear, years)}
             </td>
           </tr>
           <tr className="cc-net">
             <td>Over {fmt(years, 0)} år (sparet − udgift)</td>
             <td className="num muted">–</td>
-            <td className={'num ' + (r.netKr !== null && changed ? (r.netKr >= 0 ? 'cc-plus' : 'cc-minus') : '')} data-testid="cc-net">
-              {!changed || r.netKr === null ? '–' : (r.netKr >= 0 ? '+' : '') + kr(r.netKr)}
+            <td className={'num ' + (r.netKr !== null && changed && !unknown ? (r.netKr >= 0 ? 'cc-plus' : 'cc-minus') : '')} data-testid="cc-net">
+              {!changed || unknown || r.netKr === null ? '–' : (r.netKr >= 0 ? '+' : '') + kr(r.netKr)}
             </td>
           </tr>
         </tbody>
@@ -486,7 +488,13 @@ function SummaryCard({
           ))}
         </ul>
       )}
-      {hours !== null && <p className="muted small">Regnet med {fmt(hours, 0)} timer pr. år ved gruppens typiske last.</p>}
+      {unknown ? (
+        <p className="small cc-unknown" data-testid="cc-unknown">
+          Gruppens last er ukendt, så tabet kan ikke regnes ud. Skriv effekten på symbolerne (Egenskaber på tegningen) eller Ib på gruppen i gruppeskemaet.
+        </p>
+      ) : (
+        hours !== null && <p className="muted small">Regnet med {fmt(hours, 0)} timer pr. år ved gruppens typiske last.</p>
+      )}
     </section>
   );
 }

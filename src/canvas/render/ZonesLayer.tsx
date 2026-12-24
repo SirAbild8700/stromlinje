@@ -1,13 +1,52 @@
 import { useCurrentTables } from '../../calc/tables';
-import { sheetZones } from '../../calc/cache';
-import { polygonArea, polygonCentroid } from '../../model/geometry';
+import { memo, roomLabels, sheetZones } from '../../calc/cache';
+import type { BathZone } from '../../calc/zones';
+import { boundsOfPoints, pointInPolygon, polygonArea, polygonCentroid } from '../../model/geometry';
+import { labelObstacles, placeText, textWidth, type LabelSettings } from '../../model/roomLabels';
 import type { Point, Sheet } from '../../model/types';
 import { useProject } from '../../store/projectStore';
-import { sw, useRenderCtx } from './context';
+import { halo, sw, useRenderCtx } from './context';
 
 /** Ringe som én sti (lige-ulige-reglen giver huller, fx karret i område 2). */
 const path = (rings: Point[][]) => rings.map((r) => 'M' + r.map((q) => `${q.x},${q.y}`).join('L') + 'Z').join(' ');
 const largest = (rings: Point[][]) => rings.reduce((a, r) => (Math.abs(polygonArea(r)) > Math.abs(polygonArea(a)) ? r : a), rings[0]);
+
+/** Er punktet i området (lige-ulige-reglen)? */
+const inRings = (p: Point, rings: Point[][]) => rings.reduce((n, r) => n + (pointInPolygon(p, r) ? 1 : 0), 0) % 2 === 1;
+
+interface ZoneText {
+  key: string;
+  at: Point;
+  size: number;
+  lines: string[];
+}
+
+/** Teksternes plads inde i områderne, uden om væg, symboler, kabler og navne (v0.37). */
+function zoneTexts(sheet: Sheet, zones: BathZone[], set: LabelSettings): ZoneText[] {
+  const ts = set.textSizeMm * 0.55;
+  const blocked = [...labelObstacles(sheet, set), ...[...roomLabels(sheet, set).values()].map((l) => ({ weight: 1, rect: l.box, box: l.box }))];
+  const out: ZoneText[] = [];
+  const put = (key: string, lines: string[], size: number, rings: Point[][], start: Point) => {
+    // Linjerne står midt for hinanden med grundlinje i 0, 1,15 · størrelsen …
+    const rects = lines.map((t, i) => ({ x: -textWidth(t, size) / 2, y: i * size * 1.15 - size * 0.78, w: textWidth(t, size), h: size }));
+    const place = placeText(rects, start, boundsOfPoints(rings.flat())!, (p) => inRings(p, rings), blocked, size * 0.2);
+    out.push({ key, at: place.at, size, lines });
+    for (const r of rects) {
+      const box = { ...r, x: r.x + place.at.x, y: r.y + place.at.y };
+      blocked.push({ weight: 1, rect: box, box });
+    }
+  };
+  for (const z of zones) {
+    if (!z.zone1.length) continue;
+    const c = polygonCentroid(largest(z.zone1));
+    put(z.id + ':1', [z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1', `op til ${z.heightMm} mm`], ts * 0.8, z.zone1, { x: c.x, y: c.y + ts * 1.4 });
+    if (z.zone2?.length) {
+      const top = z.zone2.flat().reduce((a, p) => (p.y < a.y ? p : a), z.zone2[0][0]);
+      put(z.id + ':2', ['Område 2'], ts, z.zone2, { x: top.x, y: top.y + ts * 1.3 });
+    }
+  }
+  return out;
+}
 
 /** Områder 0/1/2 i rum med bad eller bruser (DS/HD 60364-7-701), kun på skærmen. */
 export function ZonesLayer({ sheet }: { sheet: Sheet }) {
@@ -16,38 +55,53 @@ export function ZonesLayer({ sheet }: { sheet: Sheet }) {
   const T = useCurrentTables();
   const zones = sheetZones(project, sheet, T);
   if (zones.length === 0) return null;
-  const ts = ctx.settings.textSizeMm * 0.55;
   const dash = `${sw(ctx, 40, 4)} ${sw(ctx, 30, 3)}`;
   return (
     <g pointerEvents="none">
-      {zones.map((z) => {
-        if (!z.zone1.length) return null;
-        const c1 = polygonCentroid(largest(z.zone1));
-        const top2 = z.zone2?.length ? z.zone2.flat().reduce((a, p) => (p.y < a.y ? p : a), z.zone2[0][0]) : null;
-        return (
+      {zones.map((z) =>
+        z.zone1.length ? (
           <g key={z.id}>
             {z.zone2 && <path d={path(z.zone2)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.08} stroke="#3d8fd6" strokeWidth={sw(ctx, 8, 1)} strokeDasharray={dash} />}
             <path d={path(z.zone1)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.16} stroke="#2370b5" strokeWidth={sw(ctx, 10, 1.2)} strokeDasharray={dash} />
-            {!ctx.hideText?.other && (
-              <text x={c1.x} y={c1.y + ts * 1.4} fontSize={ts * 0.8} textAnchor="middle" fill="#1d5d99" style={{ fontFamily: 'Arial, sans-serif' }}>
-                {z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1'} · op til {z.heightMm} mm
-              </text>
-            )}
-            {top2 && !ctx.hideText?.other && (
-              <text
-                x={top2.x}
-                y={top2.y + ts * 1.3}
-                fontSize={ts}
-                textAnchor="middle"
-                fill="#1d5d99"
-                style={{ fontFamily: 'Arial, sans-serif' }}
-              >
-                Område 2
-              </text>
-            )}
           </g>
-        );
-      })}
+        ) : null,
+      )}
+    </g>
+  );
+}
+
+const SHOWER = 'bruser';
+
+/** Har de to udgaver af arket de samme områder (rum, vægge og brusere er ikke ændret)? */
+function sameZones(a: Sheet, b: Sheet): boolean {
+  if (a.rooms !== b.rooms || a.walls !== b.walls) return false;
+  const [x, y] = [a, b].map((s) => s.devices.filter((d) => d.symbolId === SHOWER));
+  return x.length === y.length && x.every((d, i) => d === y[i]);
+}
+
+/** Områdernes tekster. Tegnes oven på væggene, så de ikke klippes (v0.37). */
+export function ZoneTextsLayer({ sheet }: { sheet: Sheet }) {
+  const ctx = useRenderCtx();
+  const project = useProject((s) => s.project);
+  const T = useCurrentTables();
+  if (ctx.hideText?.other) return null;
+  const zones = sheetZones(project, sheet, T);
+  if (zones.length === 0) return null;
+  const set = ctx.settings;
+  // Mens der trækkes i noget, bliver teksterne stående, medmindre områderne selv flytter sig
+  const src = ctx.labelSheet && sameZones(ctx.labelSheet, sheet) ? ctx.labelSheet : sheet;
+  const texts = memo(src, 'zoneTexts:' + src.id, [project.settings, T], () => zoneTexts(src, src === sheet ? zones : sheetZones(project, src, T), set));
+  return (
+    <g pointerEvents="none">
+      {texts.map((t) => (
+        <text key={t.key} fontSize={t.size} textAnchor="middle" fill="#1d5d99" {...halo(t.size)} style={{ fontFamily: 'Arial, sans-serif' }} data-zone-text={t.key}>
+          {t.lines.map((l, i) => (
+            <tspan key={i} x={t.at.x} y={t.at.y + i * t.size * 1.15}>
+              {l}
+            </tspan>
+          ))}
+        </text>
+      ))}
     </g>
   );
 }

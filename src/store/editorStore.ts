@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { applyUiSize, readUiSize, saveUiSize, type UiSize } from './uiSize';
 import { readTextPrefs, saveTextPrefs, toggleText, type TextKinds } from './drawText';
+import { readProblemView, saveProblemView, type ProblemView } from './problemView';
 import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
 import { EMPTY_FILTER, type DrawingFilter } from '../filter/types';
 
@@ -140,6 +142,10 @@ interface EditorState {
   textBefore: TextKinds | null;
   /** Menuen "Tekst ▾" i statuslinjen er åben. */
   textMenu: boolean;
+  /** Regeltjekkets fejl og advarsler på tegningen: mærker og liste (v0.37); huskes. */
+  problems: ProblemView;
+  /** Tekst og knapper: kompakt, normal eller stor (v0.37). */
+  uiSize: UiSize;
   rightTab: RightPanelTab;
   propsTab: PropsTab;
   /** Højre panels bredde i px (træk i venstre kant; huskes). */
@@ -269,6 +275,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   text: textPrefs.now,
   textBefore: textPrefs.before,
   textMenu: false,
+  problems: readProblemView(),
+  uiSize: readUiSize(),
   rightTab: 'egenskaber',
   propsTab: 'generelt',
   rightWidth: panelPrefs.width ?? RIGHT_PANEL_WIDTH,
@@ -363,4 +371,18 @@ export function toggleDrawText() {
   const t = toggleText(ed.text, ed.textBefore);
   ed.set({ text: t.now, textBefore: t.before });
   saveTextPrefs(t.now, t.before);
+}
+
+/** Vis/skjul fejl og advarsler på tegningen, eller fold listen (huskes). */
+export function setProblemView(patch: Partial<ProblemView>) {
+  const problems = { ...useEditor.getState().problems, ...patch };
+  useEditor.getState().set({ problems });
+  saveProblemView(problems);
+}
+
+/** Vis → Størrelse (v0.37). */
+export function setUiSize(uiSize: UiSize) {
+  useEditor.getState().set({ uiSize });
+  applyUiSize(uiSize);
+  saveUiSize(uiSize);
 }

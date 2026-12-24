@@ -92,6 +92,8 @@ export function NumberInput({
         inputMode="decimal"
         placeholder={placeholder}
         disabled={disabled}
+        // Lange enheder ("dage", "kr./m") må ikke dække tallet
+        style={unit && unit.length > 3 ? { paddingRight: `calc(${unit.length}ch + 12px)` } : undefined}
         onChange={(e) => setText(e.target.value)}
         onFocus={() => setFocus(true)}
         onBlur={() => {

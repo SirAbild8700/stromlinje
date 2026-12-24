@@ -298,6 +298,8 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
     // En lus er en leder: begge klemmer, den sidder i, er forbundet
     for (const [a, b] of plan.bridges.get(d.id) ?? []) (used.add(a), used.add(b));
     const unitOf = new Map(devUnits.map((u) => [u.id, u]));
+    // Én besked pr. symbol, også når flere klemmer mangler (v0.37)
+    const open: { label: string; pe: boolean }[] = [];
     for (const t of deviceTerminals(d, project)) {
       if (!t.required || used.has(`T:${t.id}`)) continue;
       const u = unitOf.get(t.unit ?? d.id);
@@ -309,12 +311,14 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
       if (isSwitchProfile(up) && !plan.controls.get(uid)?.out1.length && !plan.stairs.some((s) => s.includes(uid)) && !(shelly && local === '1') && t.role !== 'ind') continue;
       // Korrespondance brugt som almindelig afbryder (ingen trappekreds): klemme 2 bruges ikke
       if (up === 'korr' && local === '2' && !plan.stairs.some((s) => s.includes(uid))) continue;
+      open.push({ label: t.label, pe: t.role === 'PE' });
+    }
+    if (open.length)
       issues.push({
-        level: t.role === 'PE' ? 'fejl' : 'advarsel',
-        message: `${name(d.id)}: klemmen ${t.label} er ikke forbundet.`,
+        level: open.some((x) => x.pe) ? 'fejl' : 'advarsel',
+        message: `${name(d.id)}: ${open.length > 1 ? 'klemmerne' : 'klemmen'} ${andList(open.map((x) => x.label))} er ikke forbundet.`,
         deviceIds: [d.id],
       });
-    }
     for (const m of d.smart ?? []) {
       const mt = moduleTerminals(m);
       for (const t of mt)
@@ -388,11 +392,36 @@ export function simulate(project: Project, sheet: Sheet, plan: WiringPlan, state
     if (s.swapped) issues.push({ level: 'advarsel', message: `${nm}: fase og nul er byttet om.`, deviceIds: [did] });
     else if (s.live && !s.pe) issues.push({ level: 'fejl', message: `${nm}: har spænding, men jordklemmen er ikke forbundet til jord.`, deviceIds: [did] });
   }
-  // Fjern dubletter
+  // Fjern dubletter (samme besked om de samme symboler og kabler)
   const seen = new Set<string>();
   const uniq = issues
-    .filter((x) => (seen.has(x.message) ? false : (seen.add(x.message), true)))
+    .filter((x) => {
+      const k = [x.message, ...(x.deviceIds ?? []), ...(x.cableIds ?? [])].join('|');
+      return seen.has(k) ? false : (seen.add(k), true);
+    })
     // Ledere i dåsen (samme ramme) er ikke kabler på tegningen
     .map((x) => (x.cableIds?.some((id) => id.startsWith('dåse:')) ? { ...x, cableIds: x.cableIds.filter((id) => !id.startsWith('dåse:')) } : x));
   return { lamps, loads, sockets, tripped, conductors, liveTargets, shellyOn, issues: uniq };
+}
+
+/** "L", "L og N", "L, N og PE". */
+const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} og ${xs[xs.length - 1]}` : (xs[0] ?? ''));
+
+/** Samme besked om flere symboler (fx tre stikkontakter uden navn) bliver til én med "(3 steder)" (v0.37). */
+export function mergeIssues(issues: WiringProblem[]): WiringProblem[] {
+  const by = new Map<string, WiringProblem[]>();
+  for (const x of issues) {
+    const k = `${x.level}|${x.message}`;
+    by.set(k, [...(by.get(k) ?? []), x]);
+  }
+  return [...by.values()].map((l) =>
+    l.length === 1
+      ? l[0]
+      : {
+          ...l[0],
+          message: `${l[0].message.replace(/\.$/, '')} (${l.length} steder).`,
+          deviceIds: [...new Set(l.flatMap((x) => x.deviceIds ?? []))],
+          cableIds: [...new Set(l.flatMap((x) => x.cableIds ?? []))],
+        },
+  );
 }

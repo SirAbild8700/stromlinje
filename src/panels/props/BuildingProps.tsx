@@ -237,6 +237,16 @@ export function RoomProps({ items, sheet }: { items: Room[]; sheet: Sheet }) {
         <Select value={common(items, (r) => r.type)} options={ROOM_TYPES.map((t) => ({ value: t, label: ROOM_TYPE_LABEL[t] ?? t }))} onChange={(v) => up((r) => void (r.type = v))} />
       </Field>
       <RoomStageField ids={ids} />
+      <Field label="Navnets plads">
+        <div className="btn-row">
+          <span className="muted">{items.some((r) => r.labelOffset) ? 'Flyttet med musen' : 'Automatisk'}</span>
+          {items.some((r) => r.labelOffset) && (
+            <button className="small" onClick={() => up((r) => void delete r.labelOffset)} data-testid="room-name-auto">
+              Automatisk plads
+            </button>
+          )}
+        </div>
+      </Field>
       <Field label="Loftshøjde">
         <NumberInput
           value={common(items, (r) => r.ceilingHeightMm)}

@@ -14,7 +14,7 @@
 .asm-issues {
   margin: 0 0 6px;
   padding-left: 18px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 .asm-issues .fejl {
   color: var(--danger);
@@ -37,7 +37,7 @@
   box-sizing: border-box;
 }
 .asm-role {
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--muted);
   white-space: nowrap;
   padding-top: 8px !important;
@@ -122,7 +122,7 @@
 /* Fastgørelse og føringsveje ved kablet */
 .route-count {
   margin: 4px 0 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   line-height: 1.45;
   background: var(--panel-2);
   border: 1px solid var(--line);
@@ -203,7 +203,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--fs-m);
   margin-bottom: 4px;
 }
 .wiring-cores {
@@ -229,7 +229,7 @@
   background: #fff1f1;
 }
 .core-name {
-  font-size: 13px;
+  font-size: var(--fs-m);
   min-width: 110px;
 }
 .core-swatch,
@@ -281,7 +281,7 @@
   border-radius: 5px;
   margin-bottom: 4px;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .wiring-term.junction {
   background: #f1f5f9;
@@ -310,12 +310,12 @@
   max-height: calc(100vh - 220px);
 }
 .circuit-title {
-  font-size: 13px;
+  font-size: var(--fs-m);
   font-weight: 600;
   fill: #1b1d21;
 }
 .circuit-row {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   fill: #4b5563;
 }
 .circuit-row.live {
@@ -323,7 +323,7 @@
   font-weight: 600;
 }
 .circuit-sw {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   fill: #1b1d21;
   pointer-events: none;
@@ -335,7 +335,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .issue-list li {
   display: flex;
@@ -398,7 +398,7 @@
 .error-detail {
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: 12px;
+  font-size: var(--fs-s);
   background: var(--panel-2);
   padding: 8px;
   border-radius: var(--radius);

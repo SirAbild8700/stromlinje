@@ -266,7 +266,11 @@ export function rotateItems(sheet: Draft<Sheet>, refs: ItemRef[], deg: number, s
     return;
   }
   for (const w of sheet.walls) if (ids('wall').has(w.id)) (rot(w.a), rot(w.b));
-  for (const r of sheet.rooms) if (ids('room').has(r.id)) r.points.forEach(rot);
+  for (const r of sheet.rooms)
+    if (ids('room').has(r.id)) {
+      r.points.forEach(rot);
+      if (r.labelOffset) r.labelOffset = rotate(r.labelOffset, deg);
+    }
   for (const c2 of sheet.cables) if (ids('cable').has(c2.id)) c2.points.forEach(rot);
   for (const d of sheet.dimensions) if (ids('dimension').has(d.id)) (rot(d.a), rot(d.b));
   for (const f of sheet.furniture ?? [])

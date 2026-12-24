@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 import { materialsFor, rulesFor } from '../calc/derived';
+import { problemsOf, type Problem } from '../calc/problems';
 import { useKits } from '../assembly/catalog';
 import { useTables } from '../calc/tables';
 import { useCatalog } from '../catalog/store';
@@ -19,23 +20,21 @@ export interface Badges {
   missingPrices: number;
   /** Synlige materialelinjer i alt. */
   materialLines: number;
+  /** Regeltjekkets fejl og advarsler, fejl først – mærkerne og listen på tegningen (v0.37). */
+  problems: Problem[];
 }
 
-export const useBadges = create<Badges>(() => ({ ruleErrors: 0, ruleWarnings: 0, missingPrices: 0, materialLines: 0 }));
+export const useBadges = create<Badges>(() => ({ ruleErrors: 0, ruleWarnings: 0, missingPrices: 0, materialLines: 0, problems: [] }));
 
 export function computeBadges(): Badges {
   const project = useProject.getState().project;
-  let ruleErrors = 0;
-  let ruleWarnings = 0;
-  for (const r of rulesFor(project))
-    for (const f of r.findings) {
-      if (f.level === 'fejl') ruleErrors++;
-      else if (f.level === 'advarsel') ruleWarnings++;
-    }
+  const problems = problemsOf(rulesFor(project));
+  const ruleErrors = problems.filter((p) => p.level === 'fejl').length;
+  const ruleWarnings = problems.length - ruleErrors;
   const book = usePrices.getState().book;
   const lines = materialsFor(project);
   const totals = priceTotals(priceLines(lines, book), book);
-  return { ruleErrors, ruleWarnings, missingPrices: totals.missing, materialLines: lines.filter((l) => !l.hidden).length };
+  return { ruleErrors, ruleWarnings, missingPrices: totals.missing, materialLines: lines.filter((l) => !l.hidden).length, problems };
 }
 
 let installed = false;

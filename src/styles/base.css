@@ -14,7 +14,18 @@
   --yellow: #f5b400;
   --radius: 6px;
   --font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  /* Skrift og klikflader (v0.37): mindst 12 til tekst og 24 til alt, der kan trykkes på */
+  --fs-xs: 12px;
+  --fs-s: 12.5px;
+  --fs-m: 13px;
+  --tap: 24px;
   color-scheme: light;
+}
+/* Vis → Størrelse: kompakt giver plads til mere; stor forstørrer hele vinduet (store/uiSize.ts) */
+html[data-size='kompakt'] {
+  --fs-s: 12px;
+  --fs-m: 12.5px;
+  --tap: 20px;
 }
 
 * {
@@ -30,7 +41,7 @@ body,
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 
 button,
@@ -47,6 +58,11 @@ button {
   border-radius: var(--radius);
   padding: 5px 10px;
   cursor: pointer;
+}
+button,
+select,
+input:not([type='checkbox'], [type='radio'], [type='range']) {
+  min-height: var(--tap);
 }
 button:hover:not(:disabled) {
   background: #eef1f5;
@@ -72,7 +88,7 @@ button.danger:hover:not(:disabled) {
 }
 button.small {
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 
 input,
@@ -98,8 +114,12 @@ input[type='range'] {
   width: 100%;
   padding: 0;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   margin: 0;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
 .app {

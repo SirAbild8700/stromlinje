@@ -171,7 +171,7 @@ export function roomsRules(ctx: RuleCtx) {
       f.push({
         level: count >= required ? 'ok' : 'fejl',
         items: [roomItem],
-        message: `${r.name} (${fmt(area, 1)} m²): ${count} stikkontakter, kræver ${required}.`,
+        message: `${r.name} (${fmt(area, 1)} m²): ${count} ${count === 1 ? 'stikkontakt' : 'stikkontakter'}, kræver ${required}.`,
       });
     }
     return f.length ? f : { na: 'Ingen rum omfattet.' };
@@ -203,7 +203,7 @@ export function roomsRules(ctx: RuleCtx) {
         f.push({
           level: b.installation === 'ændring' ? 'advarsel' : 'fejl',
           items,
-          message: `${r.name}: stikkontakterne er på ${grp.size} gruppe(r) – mindst ${needGroups}.${b.installation === 'ændring' ? ' Ved ændringer må op til to nye stikkontakter dog tilføjes uden fordeling (§ 66).' : ''}`,
+          message: `${r.name}: stikkontakterne er på ${grp.size} ${grp.size === 1 ? 'gruppe' : 'grupper'} – mindst ${needGroups}.${b.installation === 'ændring' ? ' Ved ændringer må op til to nye stikkontakter dog tilføjes uden fordeling (§ 66).' : ''}`,
         });
       if (count >= need && grp.size >= needGroups)
         f.push({ level: 'ok', items, message: `${r.name}: ${count} stikkontakter${worktops.length ? ' ved bordpladen' : ''} på ${grp.size} grupper.` });

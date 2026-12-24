@@ -484,7 +484,7 @@ function AnswerButtons({ value, onChange, testid }: { value: VerifyAnswer | unde
     <span className="seg answer-seg">
       {(['ja', 'nej', 'ia'] as const).map((a) => (
         <button key={a} className={(value === a ? 'on ' : '') + 'ans-' + a} onClick={() => onChange(value === a ? null : a)} data-testid={`ans-${testid}-${a}`}>
-          {a === 'ia' ? 'Ikke akt.' : ANSWER_LABEL[a]}
+          {ANSWER_LABEL[a]}
         </button>
       ))}
     </span>

@@ -50,6 +50,8 @@ export type Drag =
     }
   | { mode: 'handle'; handle: Handle; origin: Point; joined: { wallId: string; end: 'a' | 'b' }[] }
   | { mode: 'underlay'; start: Point; origin: Point }
+  /** Rumnavnet trækkes et andet sted hen (v0.37). */
+  | { mode: 'room-name'; roomId: string; start: Point; grab: Point; moved: boolean }
   | { mode: 'pan'; lastScreen: { x: number; y: number } };
 
 
@@ -292,9 +294,10 @@ export class ToolController {
       if (!d.moved && d.clickRef && !e.shift) this.ed.setSelection([d.clickRef]);
       useProject.getState().endGesture();
       this.api.setPreview(null);
-    } else if (d.mode === 'handle' || d.mode === 'underlay') {
+    } else if (d.mode === 'handle' || d.mode === 'underlay' || d.mode === 'room-name') {
       useProject.getState().endGesture();
       this.api.setPreview(null);
+      if (d.mode === 'room-name' && d.moved) this.setStatus('Rumnavnet er flyttet. "Automatisk plads" under Egenskaber sætter det tilbage.');
     }
     this.drag = { mode: 'none' };
   }
@@ -353,7 +356,7 @@ export class ToolController {
       return true;
     }
     if (e.key === 'Escape') {
-      if (this.drag.mode === 'move' || this.drag.mode === 'handle' || this.drag.mode === 'underlay') {
+      if (this.drag.mode === 'move' || this.drag.mode === 'handle' || this.drag.mode === 'underlay' || this.drag.mode === 'room-name') {
         useProject.getState().cancelGesture();
         this.drag = { mode: 'none' };
         this.api.setPreview(null);

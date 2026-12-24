@@ -8,6 +8,7 @@
  * tavlen og 3D uden forskel.
  */
 import { cacheable } from '../model/drafting';
+import { labelOffsetOf, placeRoomLabels, roomLabelAt, type LabelSettings, type RoomLabel } from '../model/roomLabels';
 import type { Project, Sheet } from '../model/types';
 import { useSmartProducts } from '../smart/catalog';
 import { planWiring, type WiringPlan } from '../wiring/auto';
@@ -79,6 +80,25 @@ export function dcCalcs(project: Project, T: Tables): Map<string, DcSupplyCalc> 
 /** Badezonerne på et ark (afhænger kun af arket, bygningens indstillinger og tabellerne). */
 export function sheetZones(project: Project, sheet: Sheet, T: Tables): BathZone[] {
   return memo(sheet, 'zones:' + sheet.id, [project.settings, T], () => bathZones(project, sheet, T));
+}
+
+/**
+ * Rumnavnenes plads på et ark (v0.37) – den samme på skærm og udskrift. `base`: arket, som det så ud, før der blev
+ * trukket i noget; navnene bliver stående i rummet under trækket og finder først ny plads bagefter.
+ */
+export function roomLabels(sheet: Sheet, set: LabelSettings, base?: Sheet): Map<string, RoomLabel> {
+  const placed = (s: Sheet) => memo(s, 'roomLabels:' + s.id, [set.textSizeMm, set.symbolSizeMm], () => placeRoomLabels(s, set));
+  if (!base || base === sheet) return placed(sheet);
+  const old = placed(base);
+  return new Map(
+    sheet.rooms
+      .filter((r) => r.points.length >= 3)
+      .map((r) => {
+        const l = old.get(r.id);
+        const before = base.rooms.find((x) => x.id === r.id);
+        return [r.id, roomLabelAt(r, r.labelOffset ?? (l && before ? labelOffsetOf(before, l) : { x: 0, y: 0 }), set, l?.short)];
+      }),
+  );
 }
 
 /** Forbindelsesplanen for et ark (ledere, klemmer, lus). */

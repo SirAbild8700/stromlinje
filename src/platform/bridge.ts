@@ -62,6 +62,8 @@ export interface StromlinjeBridge {
   priceDone(slot?: string): Promise<void>;
   /** Fejllog (v0.35.1): tilføj en fejl til Fejllog.txt i Mine data. */
   logError(text: string): Promise<void>;
+  /** Vinduets zoom (Vis → Størrelse, v0.37). */
+  setZoom?(factor: number): void;
   /** Vis Fejllog.txt i Stifinder. */
   openErrorLog(): Promise<void>;
 }
