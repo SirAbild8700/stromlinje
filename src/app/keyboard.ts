@@ -3,6 +3,7 @@ import { TOOL_KEYS } from '../panels/Toolbar';
 import { useProject } from '../store/projectStore';
 import { setRightHidden, toggleDrawText, useEditor } from '../store/editorStore';
 import { isWriting, layerHasKey } from '../ui/layers';
+import { dimSelection, hideSelection, showAllAgain } from './fade';
 import { printPage } from './pagePrint';
 import {
   copySelection,
@@ -207,6 +208,13 @@ export function installKeyboard(): () => void {
     // Shift+T: vis/skjul teksterne på tegningen
     if (k === 't' && e.shiftKey) {
       toggleDrawText();
+      return;
+    }
+    // Dæmp eller skjul det markerede, og vis alt igen (v0.40)
+    if (e.shiftKey && (k === 'd' || k === 's' || k === 'v')) {
+      if (k === 'd') dimSelection();
+      else if (k === 's') hideSelection();
+      else showAllAgain();
       return;
     }
     const tool = TOOL_KEYS[k];

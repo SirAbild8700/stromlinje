@@ -1,3 +1,4 @@
+import { FadeBanner } from './panels/Fade';
 import { FilterBanner, FilterPanel } from './panels/FilterPanel';
 import { Suspense, lazy, useEffect } from 'react';
 import { usePrices } from './prices/store';
@@ -248,6 +249,7 @@ export function App() {
           <Guard area="værktøjslinjen">
             <ToolOptions />
             <FilterBanner />
+            <FadeBanner />
           </Guard>
           <div className={'views mode-' + viewMode}>
             <Guard area="tegningen">

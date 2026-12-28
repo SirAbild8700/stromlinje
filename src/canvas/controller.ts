@@ -1,8 +1,9 @@
 import type { Draft } from 'immer';
 import { dist, projectOnSegment, sub } from '../model/geometry';
 import { hitTest, itemsInRect } from '../model/hittest';
-import { filterMatch } from '../filter/filter';
-import type { ItemRef, Point, Project, Sheet } from '../model/types';
+import { sheetView } from '../app/fade';
+import { fadeRefs } from '../filter/fade';
+import type { ItemKind, ItemRef, Point, Project, Sheet } from '../model/types';
 import { roomFromWalls } from '../model/autoroom';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { useEditor } from '../store/editorStore';
@@ -103,6 +104,8 @@ export class ToolController {
     if (!sheet) return { point: raw, kind: 'none' as const };
     if (this.forced) return { point: this.forced, kind: 'none' as const };
     const ed = this.ed;
+    // Der snappes ikke til noget, der er skjult i hånden
+    const unseen = fadeRefs(ed.fade.sheets[sheet.id], 'hide').map((r) => r.id);
     const typed = opts.origin && this.typed && this.typingTool() ? parseTypedInput(this.typed) : null;
     const r = snapPoint(raw, {
       sheet,
@@ -114,7 +117,7 @@ export class ToolController {
       // Låst til vandret/lodret (F8 slår fra); Shift giver 15°-trin. En tastet vinkel bestemmer selv retningen.
       angleStep: typed?.angle !== undefined ? null : this.shiftDown ? 15 : ed.ortho ? 90 : null,
       devices: opts.devices,
-      excludeIds: opts.exclude,
+      excludeIds: unseen.length ? new Set([...(opts.exclude ?? []), ...unseen]) : opts.exclude,
     });
     if (!typed || !opts.origin) return r;
     // Tastet længde og/eller vinkel
@@ -448,9 +451,9 @@ export class ToolController {
 
   hitOpts() {
     const sheet = this.sheet;
-    // Filter med "skjult": det skjulte kan ikke vælges
-    const m = sheet && this.ed.filter.mode === 'hide' ? filterMatch(this.proj, sheet, this.ed.filter) : null;
-    const hidden = m ? (kind: 'device' | 'cable', id: string) => !(kind === 'device' ? m.devices : m.cables).has(id) : undefined;
+    // Det, der er skjult (af filteret eller i hånden), kan ikke vælges
+    const view = sheet && sheetView(this.proj, sheet);
+    const hidden = view ? (kind: ItemKind, id: string) => view(kind, id) === 0 : undefined;
     return { tolerance: this.tol, symbolSize: this.proj.settings.symbolSizeMm, layers: this.ed.text.notes ? this.ed.layers : { ...this.ed.layers, texts: false }, hidden };
   }
 

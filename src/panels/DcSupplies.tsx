@@ -1,5 +1,6 @@
 import type { Draft } from 'immer';
 import { useMemo, useState } from 'react';
+import { visibleRefs } from '../app/fade';
 import { newDcSupply } from '../model/defaults';
 import type { DcSupply, ItemRef } from '../model/types';
 import { useDcCalcs } from '../pages/useCalc';
@@ -22,10 +23,11 @@ export function selectDcItems(id: string) {
   const ed = useEditor.getState();
   const sheet = useProject.getState().project.sheets.find((s) => s.id === ed.activeSheetId);
   if (!sheet) return;
-  ed.setSelection([
+  const refs = [
     ...sheet.devices.filter((d) => d.dcSupplyId === id).map((d) => ({ kind: 'device' as const, id: d.id })),
     ...sheet.cables.filter((c) => c.dcSupplyId === id).map((c) => ({ kind: 'cable' as const, id: c.id })),
-  ]);
+  ];
+  ed.setSelection(visibleRefs(useProject.getState().project, sheet, refs));
 }
 
 export function assignDcToSelection(id: string) {

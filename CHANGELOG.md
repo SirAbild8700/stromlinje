@@ -1,5 +1,16 @@
 # Ændringer
 
+## 0.40.0 – dæmp eller skjul det, du har markeret
+
+- **Dæmp og Skjul i Egenskaber:** markér det, der fylder på tegningen, og tryk **Dæmp** (Shift+D) eller **Skjul** (Shift+S) øverst i Egenskaber. Det virker på symboler, kabler, vægge, døre, vinduer, rum, inventar, tekster og mål, og du kan markere flere på én gang. Begge dele ligger også i Vis-menuen.
+- **Dæmpet** vises svagt og kan stadig markeres. Tryk **Vis normalt** for at få netop det frem igen.
+- **Skjult** ses slet ikke og kan ikke markeres. "Vælg alt" tager det heller ikke med, så du ikke kommer til at slette noget, du ikke kan se. Skjuler du en væg, følger dens døre og vinduer med.
+- **En linje over tegningen** viser, hvor meget der er dæmpet eller skjult. **Vis alt igen** (Shift+V) får det hele frem, og **Vis det skjulte svagt** gør, at du kan vælge noget af det ud.
+- Søger du efter noget skjult, eller trykker du "Vis" i materialelisten eller regeltjekket, kommer det frem af sig selv.
+- **Det gælder også i 3D,** så du fx kan skjule en væg og se ind i rummet.
+- **Kun visningen ændres:** materialeliste, beregninger og regeltjek regner stadig det hele med. Udskriften har også alt med, medmindre du sætter flueben ved "Dæmp og skjul som på tegningen" i udskriftsvinduet – så står der nederst på siden, hvad der mangler. Når du åbner projektet igen, vises alt.
+- Rettet: et kabel, der var nedtonet af filteret, fik ikke markeringens farve i 3D.
+
 ## 0.39.0 – mørkt tema
 
 - **Vis → Tema** har tre valg: **lyst** (som hidtil), **mørkt** og **som Windows**, der følger den farve, du har valgt i Windows. Valget huskes på computeren. Programmet er lyst, indtil du vælger noget andet.

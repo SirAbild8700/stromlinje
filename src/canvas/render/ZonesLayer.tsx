@@ -5,7 +5,7 @@ import { boundsOfPoints, pointInPolygon, polygonArea, polygonCentroid } from '..
 import { labelObstacles, placeText, textWidth, type LabelSettings } from '../../model/roomLabels';
 import type { Point, Sheet } from '../../model/types';
 import { useProject } from '../../store/projectStore';
-import { halo, sw, useRenderCtx } from './context';
+import { halo, sw, useRenderCtx, type RenderCtx } from './context';
 
 /** Ringe som én sti (lige-ulige-reglen giver huller, fx karret i område 2). */
 const path = (rings: Point[][]) => rings.map((r) => 'M' + r.map((q) => `${q.x},${q.y}`).join('L') + 'Z').join(' ');
@@ -16,6 +16,7 @@ const inRings = (p: Point, rings: Point[][]) => rings.reduce((n, r) => n + (poin
 
 interface ZoneText {
   key: string;
+  zone: string;
   at: Point;
   size: number;
   lines: string[];
@@ -26,11 +27,11 @@ function zoneTexts(sheet: Sheet, zones: BathZone[], set: LabelSettings): ZoneTex
   const ts = set.textSizeMm * 0.55;
   const blocked = [...labelObstacles(sheet, set), ...[...roomLabels(sheet, set).values()].map((l) => ({ weight: 1, rect: l.box, box: l.box }))];
   const out: ZoneText[] = [];
-  const put = (key: string, lines: string[], size: number, rings: Point[][], start: Point) => {
+  const put = (zone: string, key: string, lines: string[], size: number, rings: Point[][], start: Point) => {
     // Linjerne står midt for hinanden med grundlinje i 0, 1,15 · størrelsen …
     const rects = lines.map((t, i) => ({ x: -textWidth(t, size) / 2, y: i * size * 1.15 - size * 0.78, w: textWidth(t, size), h: size }));
     const place = placeText(rects, start, boundsOfPoints(rings.flat())!, (p) => inRings(p, rings), blocked, size * 0.2);
-    out.push({ key, at: place.at, size, lines });
+    out.push({ key, zone, at: place.at, size, lines });
     for (const r of rects) {
       const box = { ...r, x: r.x + place.at.x, y: r.y + place.at.y };
       blocked.push({ weight: 1, rect: box, box });
@@ -39,14 +40,17 @@ function zoneTexts(sheet: Sheet, zones: BathZone[], set: LabelSettings): ZoneTex
   for (const z of zones) {
     if (!z.zone1.length) continue;
     const c = polygonCentroid(largest(z.zone1));
-    put(z.id + ':1', [z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1', `op til ${z.heightMm} mm`], ts * 0.8, z.zone1, { x: c.x, y: c.y + ts * 1.4 });
+    put(z.id, z.id + ':1', [z.basin === 'uden bassin' ? 'Område 1' : 'Område 0/1', `op til ${z.heightMm} mm`], ts * 0.8, z.zone1, { x: c.x, y: c.y + ts * 1.4 });
     if (z.zone2?.length) {
       const top = z.zone2.flat().reduce((a, p) => (p.y < a.y ? p : a), z.zone2[0][0]);
-      put(z.id + ':2', ['Område 2'], ts, z.zone2, { x: top.x, y: top.y + ts * 1.3 });
+      put(z.id, z.id + ':2', ['Område 2'], ts, z.zone2, { x: top.x, y: top.y + ts * 1.3 });
     }
   }
   return out;
 }
+
+/** Er badekarret eller bruseren dæmpet eller skjult i hånden, er områderne omkring det også (v0.40). */
+const strengthOf = (ctx: RenderCtx, z: BathZone) => ctx.view?.(z.source.kind, z.source.id, true) ?? 1;
 
 /** Områder 0/1/2 i rum med bad eller bruser (DS/HD 60364-7-701), kun på skærmen. */
 export function ZonesLayer({ sheet }: { sheet: Sheet }) {
@@ -59,8 +63,8 @@ export function ZonesLayer({ sheet }: { sheet: Sheet }) {
   return (
     <g pointerEvents="none">
       {zones.map((z) =>
-        z.zone1.length ? (
-          <g key={z.id}>
+        z.zone1.length && strengthOf(ctx, z) > 0 ? (
+          <g key={z.id} opacity={strengthOf(ctx, z)}>
             {z.zone2 && <path d={path(z.zone2)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.08} stroke="#3d8fd6" strokeWidth={sw(ctx, 8, 1)} strokeDasharray={dash} />}
             <path d={path(z.zone1)} fillRule="evenodd" fill="#3d8fd6" fillOpacity={0.16} stroke="var(--d-zone)" strokeWidth={sw(ctx, 10, 1.2)} strokeDasharray={dash} />
           </g>
@@ -91,10 +95,11 @@ export function ZoneTextsLayer({ sheet }: { sheet: Sheet }) {
   // Mens der trækkes i noget, bliver teksterne stående, medmindre områderne selv flytter sig
   const src = ctx.labelSheet && sameZones(ctx.labelSheet, sheet) ? ctx.labelSheet : sheet;
   const texts = memo(src, 'zoneTexts:' + src.id, [project.settings, T], () => zoneTexts(src, src === sheet ? zones : sheetZones(project, src, T), set));
+  const strength = new Map(zones.map((z) => [z.id, strengthOf(ctx, z)]));
   return (
     <g pointerEvents="none">
-      {texts.map((t) => (
-        <text key={t.key} fontSize={t.size} textAnchor="middle" fill="var(--d-zone-text)" {...halo(t.size)} style={{ fontFamily: 'Arial, sans-serif' }} data-zone-text={t.key}>
+      {texts.map((t) => strength.get(t.zone) !== 0 && (
+        <text key={t.key} opacity={strength.get(t.zone)} fontSize={t.size} textAnchor="middle" fill="var(--d-zone-text)" {...halo(t.size)} style={{ fontFamily: 'Arial, sans-serif' }} data-zone-text={t.key}>
           {t.lines.map((l, i) => (
             <tspan key={i} x={t.at.x} y={t.at.y + i * t.size * 1.15}>
               {l}

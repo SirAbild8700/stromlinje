@@ -3,6 +3,7 @@ import { CONTENT_SHORT } from '../../furniture/catalog';
 import { hasWorktop, isHanging, runFrame, runPoint } from '../../furniture/geometry';
 import type { FurnitureRun, Point } from '../../model/types';
 import { sw, useRenderCtx } from './context';
+import { Seen } from './Layers';
 
 const pts = (p: Point[]) => p.map((q) => `${q.x},${q.y}`).join(' ');
 const STROKE = 'var(--d-furn)';
@@ -13,9 +14,9 @@ export function FurnitureLayer({ runs }: { runs: FurnitureRun[] }) {
   const sorted = [...runs].sort((a, b) => Number(isHanging(a)) - Number(isHanging(b)));
   return (
     <g data-layer="furniture">
-      {sorted.map((r) => (
-        <RunShape key={r.id} run={r} />
-      ))}
+      <Seen kind="furniture" items={sorted}>
+        {(r) => <RunShape key={r.id} run={r} />}
+      </Seen>
     </g>
   );
 }

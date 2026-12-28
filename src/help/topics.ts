@@ -200,6 +200,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Tryk "⌖ Vis" ud for en linje i materialelisten – så markeres kablerne/symbolerne, der zoomes ind, og resten nedtones. Med "Filter" nederst kan du vise kun bestemte kabeltyper, symboler, grupper eller materialelinjer (resten nedtonet eller skjult, også i 3D og ved udskrift, hvis du vil). "Find alle" i Egenskaber markerer alle af samme slags. Med Ctrl+K kan du søge efter rum, grupper og symboler med betegnelse.',
   },
   {
+    id: 'daemp',
+    title: 'Dæmp og skjul noget på tegningen',
+    keywords: 'dæmp dæmpe skjul skjule svag svagt gennemsigtig nedton usynlig vis igen markerede fylder forstyrrer lag shift+d shift+s shift+v',
+    text:
+      'Markér det, der fylder (symboler, kabler, vægge, rum, inventar, tekster eller mål), og tryk "Dæmp" (Shift+D) eller "Skjul" (Shift+S) øverst i Egenskaber. Det dæmpede vises svagt og kan stadig markeres – tryk "Vis normalt" for at få netop det frem igen. Det skjulte kan ikke markeres og kommer derfor ikke med, når du vælger alt eller sletter. Så længe noget er dæmpet eller skjult, står det i en linje over tegningen: "Vis alt igen" (Shift+V) viser det hele, og "Vis det skjulte svagt" gør, at du kan vælge noget af det ud. Skjules en væg, skjules dens døre og vinduer også. Det gælder både 2D og 3D og kun visningen: materialeliste, beregninger, regeltjek og udskrift har stadig alt med. Vil du have udskriften som på tegningen, sætter du flueben ved "Dæmp og skjul som på tegningen" i udskriftsvinduet. Når projektet åbnes igen, vises alt.',
+  },
+  {
     id: 'varer',
     title: 'Varer',
     keywords: 'katalog mine varer standardsæt el-nr kategori mærke felter sortér ret flere ny vare',
@@ -329,6 +336,8 @@ export const KEYS: [string, string][] = [
   ['K', 'Kabel – klik fra symbol til symbol'],
   ['T', 'Tekst'],
   ['Shift+T', 'Vis/skjul tekst på tegningen (navne, gruppenumre, rumnavne …)'],
+  ['Shift+D / Shift+S', 'Dæmp / skjul det markerede på tegningen'],
+  ['Shift+V', 'Vis alt på arket igen'],
   ['M', 'Mål'],
   ['L', 'Hus → Over en plantegning (indlæs og kalibrér)'],
   ['Esc', 'Afbryd / tilbage til Vælg – i et vindue eller en menu: luk'],

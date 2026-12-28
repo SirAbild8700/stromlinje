@@ -1,10 +1,12 @@
 /** Egenskaber for det valgte (højre panel). Felterne pr. elementtype ligger i props/ (delt op i v0.27). */
 import { assignGroupToSelection, deleteSelection } from '../app/commands';
-import type { Cable, Device, Dimension, FurnitureRun, ItemKind, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
+import type { Cable, Device, Dimension, FurnitureRun, Opening, Room, Sheet, TextNote, Wall } from '../model/types';
 import { FurnitureProps } from './FurnitureSection';
 import { useEditor } from '../store/editorStore';
 import { Field } from './fields';
 import { HelpScope } from '../help/HelpTip';
+import { FadeButtons } from './Fade';
+import { itemsText } from '../model/itemLabels';
 import { COLL, KIND_LABEL, useSheet, GroupSelect } from './props/shared';
 import { DeviceProps } from './props/DeviceProps';
 import { CableProps } from './props/CableProps';
@@ -33,6 +35,7 @@ export function PropertiesPanel() {
     <div className="props">
       <div className="props-title">
         <h3>{title}</h3>
+        <FadeButtons />
         <button className="danger small" onClick={deleteSelection} title="Slet (Delete)">
           Slet
         </button>
@@ -75,8 +78,6 @@ export function PropertiesPanel() {
 
 export function MixedProperties({ sheet }: { sheet: Sheet }) {
   const selection = useEditor((s) => s.selection);
-  const counts = new Map<ItemKind, number>();
-  selection.forEach((r) => counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1));
   const hasGroupables = selection.some((r) => r.kind === 'device' || r.kind === 'cable');
   const groupIds = selection
     .map((r) =>
@@ -92,13 +93,12 @@ export function MixedProperties({ sheet }: { sheet: Sheet }) {
     <div className="props">
       <div className="props-title">
         <h3>{selection.length} elementer</h3>
+        <FadeButtons />
         <button className="danger small" onClick={deleteSelection}>
           Slet
         </button>
       </div>
-      <p className="muted">
-        {[...counts.entries()].map(([k, n]) => `${n} ${n === 1 ? KIND_LABEL[k][0].toLowerCase() : KIND_LABEL[k][1]}`).join(', ')}
-      </p>
+      <p className="muted">{itemsText(selection)}</p>
       {hasGroupables && (
         <Field label="Gruppe (symboler og kabler)">
           <GroupSelect value={sameGroup ?? undefined} onChange={assignGroupToSelection} />

@@ -1,18 +1,36 @@
 import { isSwitchProfile, profileOf, unitsOf } from '../../wiring/terminals';
 import { deviceGroupIds, glyphLayout } from '../../assembly/units';
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useMemo, type ReactNode } from 'react';
 import { ZONE_ROOM_TYPES, cableSpecLabel } from '../../model/catalog';
 import { dimensionGeometry } from '../../model/dimension';
 import { add, cross, dist, formatNumber, rotate, scale, sub } from '../../model/geometry';
 import { openingGeometry, wallPolygons } from '../../model/walls';
 import { roomLabels } from '../../calc/cache';
-import type { Cable, Device, Dimension, Opening, Room, Sheet, TextNote, Underlay, Wall } from '../../model/types';
+import { byView, openingView } from '../../filter/fade';
+import type { Cable, Device, Dimension, ItemKind, Opening, Point, Room, Sheet, TextNote, Underlay, Wall } from '../../model/types';
 import { getSymbol } from '../../symbols/library';
 import { brandLetter, getProduct } from '../../smart/catalog';
-import { DEFAULT_CABLE, FILTER_DIM, INK, PAPER, ROOM_FILL, halo, itemColor, sw, useRenderCtx } from './context';
+import { DEFAULT_CABLE, INK, PAPER, ROOM_FILL, halo, itemColor, sw, useRenderCtx } from './context';
 import { SymbolGlyph } from './SymbolGlyph';
 
 const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
+
+/**
+ * Tegn elementerne så tydeligt, som de skal vises (filteret og det, der er dæmpet eller skjult i hånden): de svage
+ * nederst, samlet pr. gennemsigtighed, de normale øverst, og de skjulte slet ikke.
+ */
+export function Seen<T extends { id: string }>({ kind, items, children }: { kind: ItemKind; items: readonly T[]; children: (x: T) => ReactNode }) {
+  const { view } = useRenderCtx();
+  return byView(view, kind, items).map((g) =>
+    g.strength === 1 ? (
+      <Fragment key="1">{g.items.map(children)}</Fragment>
+    ) : (
+      <g key={g.strength} opacity={g.strength} data-dim={kind}>
+        {g.items.map(children)}
+      </g>
+    ),
+  );
+}
 
 /** På en mørk tegning vendes plantegningens lyst og mørkt (farverne bevares), så papiret ikke lyser op (v0.39). */
 const DARK_UNDERLAY = { filter: 'invert(1) hue-rotate(180deg)', mixBlendMode: 'screen' as const };
@@ -40,19 +58,21 @@ export const RoomsLayer = memo(function RoomsLayer({ rooms }: { rooms: Room[] })
   const ctx = useRenderCtx();
   return (
     <g>
-      {rooms.map((r) => {
-        if (r.points.length < 3) return null;
-        const zone = ZONE_ROOM_TYPES.has(r.type);
-        return (
-          <polygon
-            key={r.id}
-            points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
-            fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt}
-            stroke={zone ? 'var(--d-zone)' : 'none'}
-            strokeWidth={zone ? sw(ctx, 10, 1) : undefined}
-          />
-        );
-      })}
+      <Seen kind="room" items={rooms}>
+        {(r) => {
+          if (r.points.length < 3) return null;
+          const zone = ZONE_ROOM_TYPES.has(r.type);
+          return (
+            <polygon
+              key={r.id}
+              points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
+              fill={ROOM_FILL[r.type] ?? ROOM_FILL.almindeligt}
+              stroke={zone ? 'var(--d-zone)' : 'none'}
+              strokeWidth={zone ? sw(ctx, 10, 1) : undefined}
+            />
+          );
+        }}
+      </Seen>
     </g>
   );
 });
@@ -67,21 +87,23 @@ export function RoomNamesLayer({ sheet }: { sheet: Sheet }) {
   const labels = roomLabels(sheet, ctx.settings, ctx.labelSheet);
   return (
     <g>
-      {sheet.rooms.map((r) => {
-        const l = labels.get(r.id);
-        if (!l) return null;
-        const zone = ZONE_ROOM_TYPES.has(r.type);
-        return (
-          <g key={r.id} className="room-name" data-room-name={r.id}>
-            {ctx.mode === 'screen' && <rect x={l.box.x} y={l.box.y} width={l.box.w} height={l.box.h} fill="transparent" />}
-            {l.lines.map((t, i) => (
-              <text key={i} x={l.x} y={l.y + t.dy} fontSize={t.size} textAnchor="middle" fill={zone ? 'var(--d-zone-text)' : t.bold ? INK : 'var(--d-ink-2)'} fontWeight={t.bold ? 600 : 400} {...halo(t.size)} style={FONT}>
-                {t.text}
-              </text>
-            ))}
-          </g>
-        );
-      })}
+      <Seen kind="room" items={sheet.rooms}>
+        {(r) => {
+          const l = labels.get(r.id);
+          if (!l) return null;
+          const zone = ZONE_ROOM_TYPES.has(r.type);
+          return (
+            <g key={r.id} className="room-name" data-room-name={r.id}>
+              {ctx.mode === 'screen' && <rect x={l.box.x} y={l.box.y} width={l.box.w} height={l.box.h} fill="transparent" />}
+              {l.lines.map((t, i) => (
+                <text key={i} x={l.x} y={l.y + t.dy} fontSize={t.size} textAnchor="middle" fill={zone ? 'var(--d-zone-text)' : t.bold ? INK : 'var(--d-ink-2)'} fontWeight={t.bold ? 600 : 400} {...halo(t.size)} style={FONT}>
+                  {t.text}
+                </text>
+              ))}
+            </g>
+          );
+        }}
+      </Seen>
     </g>
   );
 }
@@ -90,11 +112,22 @@ const WALL_FILL: Record<string, string> = { ydervæg: 'var(--d-wall-ext)', inder
 
 export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls: Wall[]; openings: Opening[] }) {
   const ctx = useRenderCtx();
+  // Samlingerne regnes af alle vægge, så en væg ikke skifter form, fordi naboen er skjult
+  const polys = useMemo(() => wallPolygons(walls), [walls]);
+  return byView(ctx.view, 'wall', walls).map((g) => (
+    <g key={g.strength} opacity={g.strength === 1 ? undefined : g.strength} data-dim={g.strength === 1 ? undefined : 'wall'}>
+      <WallGroup walls={g.items} openings={openings} polys={polys} />
+    </g>
+  ));
+});
+
+/** Nogle af væggene med deres døre og vinduer. */
+function WallGroup({ walls, openings, polys }: { walls: Wall[]; openings: Opening[]; polys: Map<string, Point[]> }) {
+  const ctx = useRenderCtx();
   const outline = sw(ctx, 12, 1.2);
   const byWall = new Map<string, Wall>(walls.map((w) => [w.id, w]));
-  const polys = useMemo(() => wallPolygons(walls), [walls]);
   return (
-    <g>
+    <>
       <g strokeLinejoin="miter">
         {walls.map((w) => {
           const poly = polys.get(w.id);
@@ -112,12 +145,15 @@ export const WallsLayer = memo(function WallsLayer({ walls, openings }: { walls:
       </g>
       {openings.map((o) => {
         const w = byWall.get(o.wallId);
-        return w ? <OpeningShape key={o.id} wall={w} opening={o} /> : null;
+        if (!w) return null;
+        // I en dæmpet væg er døren allerede dæmpet sammen med væggen
+        const s = ctx.view ? openingView(ctx.view, o) : 1;
+        return <OpeningShape key={o.id} wall={w} opening={o} strength={s > 0 && ctx.view && ctx.view('wall', w.id) < 1 ? 1 : s} />;
       })}
       {ctx.showWallLengths && walls.map((w) => <WallLength key={'l' + w.id} wall={w} />)}
-    </g>
+    </>
   );
-});
+}
 
 /** Væggens længde (centerlinje) skrevet langs væggen. */
 function WallLength({ wall: w }: { wall: Wall }) {
@@ -149,7 +185,8 @@ function WallLength({ wall: w }: { wall: Wall }) {
   );
 }
 
-export function OpeningShape({ wall, opening, stroke = INK }: { wall: Wall; opening: Opening; stroke?: string }) {
+/** Dør, vindue eller hul. `strength` 0–1: dæmpes eller skjules den, er hullet i væggen der stadig. */
+export function OpeningShape({ wall, opening, stroke = INK, strength = 1 }: { wall: Wall; opening: Opening; stroke?: string; strength?: number }) {
   const ctx = useRenderCtx();
   const g = openingGeometry(wall, opening);
   const h = g.halfThickness + sw(ctx, 12, 1.2) + 0.5;
@@ -200,40 +237,23 @@ export function OpeningShape({ wall, opening, stroke = INK }: { wall: Wall; open
   return (
     <g>
       <polygon points={pts} fill={PAPER} stroke="none" />
-      {jamb(g.start)}
-      {jamb(g.end)}
-      {detail}
+      {strength > 0 && (
+        <g opacity={strength === 1 ? undefined : strength} data-dim={strength === 1 ? undefined : 'opening'}>
+          {jamb(g.start)}
+          {jamb(g.end)}
+          {detail}
+        </g>
+      )}
     </g>
   );
 }
 
 export const CablesLayer = memo(function CablesLayer({ cables }: { cables: Cable[] }) {
-  const f = useRenderCtx().filter;
-  if (f) {
-    // Det filtrerede ligger øverst; resten nedtones eller skjules.
-    const out = cables.filter((c) => !f.cables.has(c.id));
-    return (
-      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-        {f.mode === 'dim' && (
-          <g opacity={FILTER_DIM} data-filtered="cables">
-            {out.map((c) => (
-              <CableShape key={c.id} cable={c} />
-            ))}
-          </g>
-        )}
-        {cables
-          .filter((c) => f.cables.has(c.id))
-          .map((c) => (
-            <CableShape key={c.id} cable={c} />
-          ))}
-      </g>
-    );
-  }
   return (
     <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-      {cables.map((c) => (
-        <CableShape key={c.id} cable={c} />
-      ))}
+      <Seen kind="cable" items={cables}>
+        {(c) => <CableShape key={c.id} cable={c} />}
+      </Seen>
     </g>
   );
 });
@@ -292,31 +312,11 @@ export function CableShape({ cable: c, color, widthMul = 1 }: { cable: Cable; co
 }
 
 export const DevicesLayer = memo(function DevicesLayer({ devices }: { devices: Device[] }) {
-  const f = useRenderCtx().filter;
-  if (f)
-    return (
-      <g>
-        {f.mode === 'dim' && (
-          <g opacity={FILTER_DIM} data-filtered="devices">
-            {devices
-              .filter((d) => !f.devices.has(d.id))
-              .map((d) => (
-                <DeviceShape key={d.id} device={d} />
-              ))}
-          </g>
-        )}
-        {devices
-          .filter((d) => f.devices.has(d.id))
-          .map((d) => (
-            <DeviceShape key={d.id} device={d} />
-          ))}
-      </g>
-    );
   return (
     <g>
-      {devices.map((d) => (
-        <DeviceShape key={d.id} device={d} />
-      ))}
+      <Seen kind="device" items={devices}>
+        {(d) => <DeviceShape key={d.id} device={d} />}
+      </Seen>
     </g>
   );
 });
@@ -430,9 +430,9 @@ function SmartBadge({ device: d, size }: { device: Device; size: number }) {
 export const TextsLayer = memo(function TextsLayer({ texts }: { texts: TextNote[] }) {
   return (
     <g>
-      {texts.map((t) => (
-        <TextShape key={t.id} text={t} />
-      ))}
+      <Seen kind="text" items={texts}>
+        {(t) => <TextShape key={t.id} text={t} />}
+      </Seen>
     </g>
   );
 });
@@ -464,9 +464,9 @@ export function TextShape({ text: t, color = INK }: { text: TextNote; color?: st
 export const DimensionsLayer = memo(function DimensionsLayer({ dimensions }: { dimensions: Dimension[] }) {
   return (
     <g>
-      {dimensions.map((d) => (
-        <DimensionShape key={d.id} dim={d} />
-      ))}
+      <Seen kind="dimension" items={dimensions}>
+        {(d) => <DimensionShape key={d.id} dim={d} />}
+      </Seen>
     </g>
   );
 });

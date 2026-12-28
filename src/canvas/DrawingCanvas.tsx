@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBadges } from '../app/badges';
 import { sheetProblems } from '../calc/problems';
+import { itemView, openingView } from '../filter/fade';
 import { filterMatch } from '../filter/filter';
 import { useSimulation } from '../wiring/useWiring';
 import { sheetContentBounds } from '../model/ops';
@@ -206,6 +207,8 @@ export function DrawingCanvas() {
   const simSwitches = useEditor((s) => s.sim.switches);
   const drawingFilter = useEditor((s) => s.filter);
   const filter = useMemo(() => (sheet ? filterMatch(project, sheet, drawingFilter) : null), [project, sheet, drawingFilter]);
+  const fade = useEditor((s) => (s.activeSheetId ? s.fade.sheets[s.activeSheetId] : undefined));
+  const view = useMemo(() => itemView(filter, fade), [filter, fade]);
   const gestureBase = useProject((s) => s.gestureBase);
   // Regeltjekkets fejl og advarsler (v0.37). Tjekket kører lidt efter en ændring, så tegningen ikke bliver langsommere.
   const problems = useBadges((s) => s.problems);
@@ -214,12 +217,14 @@ export function DrawingCanvas() {
   const marks = useMemo(
     () =>
       (found?.marks ?? []).filter(({ ref: { kind, id } }) => {
-        // Kun ved det, der kan ses: laget er slået til, og filteret viser det
-        if (kind === 'device') return layers.devices && (!filter || filter.devices.has(id));
-        if (kind === 'cable') return layers.cables && (!filter || filter.cables.has(id));
+        // Kun ved det, der vises normalt: laget er slået til, og det er hverken filtreret fra, dæmpet eller skjult
+        const opening = view && kind === 'opening' ? sheet?.openings.find((o) => o.id === id) : undefined;
+        if (view && (opening ? openingView(view, opening) : view(kind, id)) < 1) return false;
+        if (kind === 'device') return layers.devices;
+        if (kind === 'cable') return layers.cables;
         return !filter && (kind === 'room' ? layers.rooms && text.rooms : kind === 'furniture' ? layers.furniture : layers.walls);
       }),
-    [found, layers, filter, text.rooms],
+    [found, layers, filter, view, sheet, text.rooms],
   );
   const ctx: RenderCtx = useMemo(
     () => ({
@@ -229,7 +234,7 @@ export function DrawingCanvas() {
       groups: new Map(project.groups.map((g) => [g.id, g])),
       dcSupplies: new Map((project.dcSupplies ?? []).map((x) => [x.id, x])),
       sim: sim ? { lamps: sim.lamps, sockets: sim.sockets, switches: simSwitches, tripped: sim.tripped.size > 0 } : undefined,
-      filter,
+      view,
       colorByGroup,
       showCableLabels: text.cables,
       showWallLengths: text.walls,
@@ -237,7 +242,7 @@ export function DrawingCanvas() {
       labelSheet: gestureBase ? findSheet(gestureBase, activeSheetId) : undefined,
       dark,
     }),
-    [dark, gestureBase, activeSheetId, viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, filter],
+    [dark, gestureBase, activeSheetId, viewport.zoom, project.settings, project.groups, project.dcSupplies, sheet, colorByGroup, text, sim, simSwitches, view],
   );
 
   const handles = useMemo(() => (tool === 'select' ? handlesForSelection(sheet, selection) : []), [sheet, selection, tool]);

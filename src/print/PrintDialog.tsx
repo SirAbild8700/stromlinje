@@ -8,6 +8,7 @@ import { alertDialog } from '../ui/dialogs';
 import { Modal } from '../ui/Modal';
 import { NICE_SCALES, pageLayout, type PrintOptions } from './layout';
 import { PrintPage } from './PrintPages';
+import { fadedOn } from '../app/fade';
 import { filterSummary, isFilterActive } from '../filter/filter';
 
 /** Udskrift af dokumentsider (tabeller), der flyder over flere sider. */
@@ -71,6 +72,7 @@ export function PrintDialog() {
   const show = useEditor((s) => s.showPrint);
   const project = useProject((s) => s.project);
   const filter = useEditor((s) => s.filter);
+  const fade = useEditor((s) => s.fade);
   const activeSheetId = useEditor((s) => s.activeSheetId);
   const [o, setO] = useState<PrintOptions>({ ...lastOptions, sheetIds: [] });
 
@@ -168,6 +170,16 @@ export function PrintDialog() {
                 data-testid="print-filter"
               />
               <span>Brug filteret: {filterSummary(project, filter)}</span>
+            </label>
+          )}
+          {o.sheetIds.some((id) => {
+            const s = project.sheets.find((x) => x.id === id);
+            const f = s && fadedOn(s, fade.sheets[id]);
+            return !!f && f.dim.length + f.hide.length > 0;
+          }) && (
+            <label className="check" title="Uden flueben er alt med på udskriften">
+              <input type="checkbox" checked={fade.inPrint} onChange={(e) => useEditor.getState().set({ fade: { ...fade, inPrint: e.target.checked } })} data-testid="print-fade" />
+              <span>Dæmp og skjul som på tegningen</span>
             </label>
           )}
         </div>

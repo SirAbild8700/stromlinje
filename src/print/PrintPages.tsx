@@ -4,7 +4,10 @@ import { cableDash } from '../canvas/render/Layers';
 import { SheetDrawing } from '../canvas/render/SheetDrawing';
 import { SymbolGlyph } from '../canvas/render/SymbolGlyph';
 import type { Project, Sheet } from '../model/types';
+import { itemsText } from '../model/itemLabels';
 import { getSymbol } from '../symbols/library';
+import { fadedOn } from '../app/fade';
+import { itemView } from '../filter/fade';
 import { filterMatch, filterSummary } from '../filter/filter';
 import { protectionLabel } from '../panels/GroupsPanel';
 import { legendData, pageLayout, type PrintOptions } from './layout';
@@ -16,10 +19,13 @@ const FONT = { fontFamily: 'Arial, Helvetica, sans-serif' };
 export function PrintPage({ project, sheet, options, preview }: { project: Project; sheet: Sheet; options: PrintOptions; preview?: boolean }) {
   const L = pageLayout(project, sheet, options);
   // Filteret kommer med på udskriften, hvis det er valgt
-  const f = useEditor.getState().filter;
+  const { filter: f, fade } = useEditor.getState();
   const filter = f.inPrint && !options.noFilter ? filterMatch(project, sheet, f) : null;
+  // Dæmpet og skjult i hånden (v0.40): kun hvis det er valgt – og så står det nederst på siden, at noget mangler
+  const hand = fade.inPrint && !options.noFilter ? fade.sheets[sheet.id] : undefined;
+  const faded = hand && fadedOn(sheet, hand);
   const ctx: RenderCtx = {
-    filter,
+    view: itemView(filter, hand),
     mode: 'print',
     zoom: 1,
     settings: project.settings,
@@ -65,6 +71,8 @@ export function PrintPage({ project, sheet, options, preview }: { project: Proje
         <text x={L.footer.x} y={L.footer.y + 3} fontSize={2.8} fill="#000" style={FONT}>
           {project.name} · {sheet.name} · Målestok 1:{L.scale} ({options.paper}) · {date}
           {filter ? ` · Udvalg: ${filterSummary(project, f)}` : ''}
+          {faded?.hide.length ? ` · Skjult: ${itemsText(faded.hide)}` : ''}
+          {faded?.dim.length ? ` · Dæmpet: ${itemsText(faded.dim)}` : ''}
         </text>
       )}
     </svg>

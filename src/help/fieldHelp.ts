@@ -286,6 +286,8 @@ export const FIELD_HELP: Record<string, string> = {
   'knap:Indsats med funktion':
     'En ekstra indsats i samme ramme med sin egen funktion, fx en afbryder ved siden af en stikkontakt. Den får egne klemmer på tegningen og kan få sin egen gruppe.',
   'knap:Gør til eget symbol': 'Tager indsatsen ud af rammen og laver den til et selvstændigt symbol ved siden af, med sin egen ramme og dåse.',
+  'knap:Dæmp og skjul':
+    'Dæmp viser det markerede svagt på tegningen og i 3D; Skjul fjerner det helt fra visningen. Det ændrer kun, hvad du ser: materialeliste, beregninger, regeltjek og udskrift har stadig det hele med. Tryk "Vis alt igen" over tegningen (Shift+V) for at få det frem.',
   'knap:Find alle': 'Markerer alle symboler af samme slags og nedtoner resten af tegningen.',
   'knap:Verificér': 'Markér værdierne som tjekket af dig mod standarden eller databladet. Indtil da står de som "ikke verificeret".',
 

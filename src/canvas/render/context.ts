@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { ItemView } from '../../filter/fade';
 import type { DcSupply, Group, ProjectSettings, Sheet } from '../../model/types';
 
 export interface RenderCtx {
@@ -16,8 +17,8 @@ export interface RenderCtx {
     switches: Record<string, number>;
     tripped: boolean;
   };
-  /** Filter: kun disse symboler/kabler vises normalt; resten nedtones eller skjules (v0.17). */
-  filter?: { devices: Set<string>; cables: Set<string>; mode: 'dim' | 'hide' } | null;
+  /** Hvor tydeligt hvert element vises: filteret (v0.17) og det, der er dæmpet eller skjult i hånden (v0.40). Mangler = alt normalt. */
+  view?: ItemView;
   colorByGroup: boolean;
   showCableLabels: boolean;
   showWallLengths?: boolean;
@@ -36,9 +37,6 @@ export function useRenderCtx(): RenderCtx {
   if (!c) throw new Error('RenderContext mangler');
   return c;
 }
-
-/** Gennemsigtighed for det, der er filtreret fra. */
-export const FILTER_DIM = 0.14;
 
 /** Farverne står i styles/base.css (`--d-…`), så tegningen følger temaet, og papir (`.light`) altid er lyst. */
 export const INK = 'var(--d-ink)';

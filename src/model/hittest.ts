@@ -3,15 +3,15 @@ import { distanceToPolyline, normalizeRect, pointInPolygon, projectOnSegment, ro
 import { furnitureCorners, itemBounds, textBounds } from './ops';
 import { dimensionGeometry } from './dimension';
 import { openingGeometry } from './walls';
-import type { ItemRef, Point, Sheet } from './types';
+import type { ItemKind, ItemRef, Point, Sheet } from './types';
 import type { LayerId } from '../store/editorStore';
 
 export interface HitOptions {
   tolerance: number;
   symbolSize: number;
   layers: Record<LayerId, boolean>;
-  /** Skjult af filteret – kan ikke vælges. */
-  hidden?: (kind: 'device' | 'cable', id: string) => boolean;
+  /** Skjult (af filteret eller i hånden) – kan ikke vælges. */
+  hidden?: (kind: ItemKind, id: string) => boolean;
 }
 
 export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
@@ -19,6 +19,7 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
   if (layers.texts) {
     for (let i = sheet.texts.length - 1; i >= 0; i--) {
       const t = sheet.texts[i];
+      if (o.hidden?.('text', t.id)) continue;
       const local = rotate(p, -t.rotationDeg, { x: t.x, y: t.y });
       const b = textBounds(t);
       if (local.x >= b.x - tol && local.x <= b.x + b.w + tol && local.y >= b.y - tol && local.y <= b.y + b.h + tol)
@@ -42,6 +43,7 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
   }
   if (layers.dimensions) {
     for (const d of sheet.dimensions) {
+      if (o.hidden?.('dimension', d.id)) continue;
       const g = dimensionGeometry(d);
       if (projectOnSegment(p, g.p1, g.p2).distance <= tol * 1.5) return { kind: 'dimension', id: d.id };
     }
@@ -58,23 +60,25 @@ export function hitTest(sheet: Sheet, p: Point, o: HitOptions): ItemRef | null {
   if (layers.walls) {
     for (const op of sheet.openings) {
       const w = sheet.walls.find((x) => x.id === op.wallId);
-      if (!w) continue;
+      if (!w || o.hidden?.('opening', op.id) || o.hidden?.('wall', w.id)) continue;
       const g = openingGeometry(w, op);
       const pr = projectOnSegment(p, g.start, g.end);
       if (pr.distance <= w.thicknessMm / 2 + tol && pr.t > 0 && pr.t < 1) return { kind: 'opening', id: op.id };
     }
     for (const w of sheet.walls) {
+      if (o.hidden?.('wall', w.id)) continue;
       if (projectOnSegment(p, w.a, w.b).distance <= w.thicknessMm / 2 + tol) return { kind: 'wall', id: w.id };
     }
   }
   if (layers.furniture) {
     const runs = sheet.furniture ?? [];
-    for (let i = runs.length - 1; i >= 0; i--) if (pointInPolygon(p, furnitureCorners(runs[i]))) return { kind: 'furniture', id: runs[i].id };
+    for (let i = runs.length - 1; i >= 0; i--)
+      if (!o.hidden?.('furniture', runs[i].id) && pointInPolygon(p, furnitureCorners(runs[i]))) return { kind: 'furniture', id: runs[i].id };
   }
   if (layers.rooms) {
     for (let i = sheet.rooms.length - 1; i >= 0; i--) {
       const r = sheet.rooms[i];
-      if (pointInPolygon(p, r.points)) return { kind: 'room', id: r.id };
+      if (!o.hidden?.('room', r.id) && pointInPolygon(p, r.points)) return { kind: 'room', id: r.id };
     }
   }
   return null;
@@ -93,6 +97,7 @@ export function itemsInRect(sheet: Sheet, a: Point, b: Point, o: HitOptions): It
   const crossing = b.x < a.x;
   const out: ItemRef[] = [];
   const test = (ref: ItemRef, segs?: Point[][]) => {
+    if (o.hidden?.(ref.kind, ref.id)) return;
     const bb = itemBounds(sheet, ref, o.symbolSize);
     if (!bb) return;
     if (crossing) {
@@ -107,8 +112,8 @@ export function itemsInRect(sheet: Sheet, a: Point, b: Point, o: HitOptions): It
   const L = o.layers;
   if (L.rooms) for (const r of sheet.rooms) test({ kind: 'room', id: r.id }, [[...r.points, r.points[0]]]);
   if (L.walls) for (const w of sheet.walls) test({ kind: 'wall', id: w.id }, [[w.a, w.b]]);
-  if (L.cables) for (const c of sheet.cables) if (!o.hidden?.('cable', c.id)) test({ kind: 'cable', id: c.id }, [c.points]);
-  if (L.devices) for (const d of sheet.devices) if (!o.hidden?.('device', d.id)) test({ kind: 'device', id: d.id });
+  if (L.cables) for (const c of sheet.cables) test({ kind: 'cable', id: c.id }, [c.points]);
+  if (L.devices) for (const d of sheet.devices) test({ kind: 'device', id: d.id });
   if (L.texts) for (const t of sheet.texts) test({ kind: 'text', id: t.id });
   if (L.dimensions) for (const d of sheet.dimensions) test({ kind: 'dimension', id: d.id }, [[d.a, d.b]]);
   if (L.furniture)

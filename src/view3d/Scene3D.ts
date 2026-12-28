@@ -16,6 +16,7 @@ import { roofGeom } from '../roof/geometry';
 import { buildRoof3D } from './roof3d';
 import { buildFurniture3D } from './furniture3d';
 import { runsContaining } from '../furniture/geometry';
+import type { ItemView } from '../filter/fade';
 import {
   M,
   Materials,
@@ -48,8 +49,8 @@ export interface SceneState {
   dark: boolean;
   /** Tændte lamper i simuleringen. */
   lit: Set<string>;
-  /** Filter pr. ark: kun disse symboler/kabler vises normalt (v0.17). */
-  filter?: Map<string, { devices: Set<string>; cables: Set<string>; mode: 'dim' | 'hide' }> | null;
+  /** Hvor tydeligt hvert element vises, pr. ark: filteret (v0.17) og det, der er dæmpet eller skjult i hånden (v0.40). */
+  view?: Map<string, ItemView>;
   bathZones: Map<string, BathZone[]>;
 }
 
@@ -181,6 +182,7 @@ export class Scene3D {
 
   update(state: SceneState) {
     this.state = state;
+    this.restoreMaterials();
     const { project } = state;
     const settings = project.settings;
     this.mats.setXray(state.xray);
@@ -231,7 +233,12 @@ export class Scene3D {
       if (state.zones)
         for (const z of state.bathZones.get(sheet.id) ?? []) {
           const key = `z:${z.id}`;
-          put(key, [JSON.stringify([z.zone1, z.zone2, z.heightMm]), elev], () => buildBathZone(z.zone1, z.zone2, z.heightMm, elev));
+          put(key, [JSON.stringify([z.zone1, z.zone2, z.heightMm]), elev], () => {
+            const obj = buildBathZone(z.zone1, z.zone2, z.heightMm, elev);
+            // Området følger badekarret eller bruseren, hvis det er dæmpet eller skjult i hånden
+            obj.userData.zoneOf = { ...z.source, sheetId: sid };
+            return obj;
+          });
         }
       for (const c of sheet.cables) {
         const from = c.fromDeviceId ? sheet.devices.find((x) => x.id === c.fromDeviceId) : undefined;
@@ -248,7 +255,7 @@ export class Scene3D {
     }
     this.updateGrid(project, state);
     this.applySelection();
-    this.applyFilter();
+    this.applyView();
     if (!this.hasFramed && this.root.children.length > 0) {
       this.hasFramed = true;
       this.frameAll();
@@ -277,60 +284,65 @@ export class Scene3D {
     this.scene.add(this.grid);
   }
 
-  /** Nedtonede kopier af materialerne (pr. originalt materiale). */
-  private dimMats = new Map<THREE.Material, THREE.Material>();
+  /** Svage kopier af materialerne (pr. originalt materiale og tydelighed). */
+  private dimMats = new Map<string, THREE.Material>();
 
-  private dimOf(orig: THREE.Material): THREE.Material {
-    let m = this.dimMats.get(orig);
+  private dimOf(orig: THREE.Material, strength: number): THREE.Material {
+    const key = `${orig.uuid}:${strength}`;
+    let m = this.dimMats.get(key);
     if (!m) {
       m = orig.clone();
       m.transparent = true;
-      m.opacity = orig.opacity * 0.14;
       m.depthWrite = false;
       m.userData = { ...m.userData, dimOf: orig };
-      this.dimMats.set(orig, m);
+      this.dimMats.set(key, m);
     }
-    // Kablernes farve skifter ved markering – hold kopien i takt
+    // Røntgen og markering ændrer originalen – hold kopien i takt
+    m.opacity = orig.opacity * strength;
     const a = orig as THREE.MeshStandardMaterial;
     const b = m as THREE.MeshStandardMaterial;
     if (a.color && b.color) b.color.copy(a.color);
-    if (a.emissive && b.emissive) b.emissive.copy(a.emissive);
+    if (a.emissive && b.emissive) {
+      b.emissive.copy(a.emissive);
+      b.emissiveIntensity = a.emissiveIntensity;
+    }
     return m;
   }
 
-  /** Filteret: symboler og kabler, der ikke er med, nedtones eller skjules. */
-  private applyFilter() {
-    const f = this.state?.filter ?? null;
+  /** Byt et objekts materialer ud. */
+  private swapMaterials(obj: THREE.Object3D, swap: (m: THREE.Material) => THREE.Material) {
+    obj.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.material) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+    });
+  }
+
+  /** Originalerne på plads igen, så markeringen farver dem, og de ryddes op med deres objekt – ikke de svage kopier. */
+  private restoreMaterials() {
+    if (!this.dimMats.size) return;
+    for (const e of this.cache.values()) this.swapMaterials(e.obj, (m) => (m.userData?.dimOf as THREE.Material | undefined) ?? m);
+  }
+
+  /** Filteret og det, der er dæmpet eller skjult i hånden: vis svagt eller slet ikke. */
+  private applyView() {
     const used = new Set<THREE.Material>();
     for (const e of this.cache.values()) {
       const pick = e.obj.userData.pick as PickInfo | undefined;
-      let out = false;
-      let mode: 'dim' | 'hide' = 'dim';
-      if (f && pick && (pick.kind === 'device' || pick.kind === 'cable')) {
-        const m = f.get(pick.sheetId);
-        if (m) {
-          out = !(pick.kind === 'device' ? m.devices : m.cables).has(pick.id);
-          mode = m.mode;
-        }
-      }
-      e.obj.visible = !(out && mode === 'hide');
-      const dim = out && mode === 'dim';
-      e.obj.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.material) return;
-        const one = (cur: THREE.Material) => {
-          const orig = (cur.userData?.dimOf as THREE.Material | undefined) ?? cur;
-          if (!dim) return orig;
-          used.add(orig);
-          return this.dimOf(orig);
-        };
-        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
-      });
+      const zone = e.obj.userData.zoneOf as PickInfo | undefined;
+      const of = pick ?? zone;
+      const strength = (of && this.state?.view?.get(of.sheetId)?.(of.kind, of.id, !!zone)) ?? 1;
+      e.obj.visible = strength > 0;
+      if (strength > 0 && strength < 1)
+        this.swapMaterials(e.obj, (m) => {
+          const dim = this.dimOf(m, strength);
+          used.add(dim);
+          return dim;
+        });
     }
-    for (const [orig, m] of this.dimMats)
-      if (!used.has(orig)) {
+    for (const [key, m] of this.dimMats)
+      if (!used.has(m)) {
         m.dispose();
-        this.dimMats.delete(orig);
+        this.dimMats.delete(key);
       }
   }
 

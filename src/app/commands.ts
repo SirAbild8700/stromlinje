@@ -27,6 +27,8 @@ import { platform } from '../platform/platform';
 import { draftSheet, findSheet, useProject } from '../store/projectStore';
 import { setRightHidden, useEditor } from '../store/editorStore';
 import { alertDialog, choose, confirmDialog, promptText } from '../ui/dialogs';
+import { NO_FADE, setFade } from '../filter/fade';
+import { visibleRefs } from './fade';
 import { cableTypeKey, EMPTY_FILTER, filterMatch, sheetsForRefs, type DrawingFilter } from '../filter/filter';
 import { usedItems } from '../catalog/catalog';
 import { currentCatalog } from '../catalog/store';
@@ -134,6 +136,7 @@ export function loadProjectIntoEditor(project: Project, path: string | null, nam
     activeDcSupplyId: null,
     tool: 'select',
     filter: { ...EMPTY_FILTER, mode: f.mode, in3d: f.in3d, inPrint: f.inPrint },
+    fade: NO_FADE,
     showFilter: false,
   });
   requestAnimationFrame(() => {
@@ -400,7 +403,8 @@ export function duplicateSelection() {
 
 export function selectAll() {
   const sheet = activeSheet();
-  if (sheet) ed().setSelection(allRefs(sheet));
+  // Det skjulte markeres ikke – ellers kunne man slette noget, man ikke ser
+  if (sheet) ed().setSelection(visibleRefs(ps().project, sheet, allRefs(sheet)));
 }
 
 export function rotateSelection(deg: number) {
@@ -522,10 +526,11 @@ export function assignGroupToSelection(groupId: string | undefined) {
 export function selectGroupItems(groupId: string) {
   const sheet = activeSheet();
   if (!sheet) return;
-  ed().setSelection([
+  const refs = [
     ...sheet.devices.filter((d) => inGroup(d, groupId)).map((d) => ({ kind: 'device' as const, id: d.id })),
     ...sheet.cables.filter((c) => c.groupId === groupId).map((c) => ({ kind: 'cable' as const, id: c.id })),
-  ]);
+  ];
+  ed().setSelection(visibleRefs(ps().project, sheet, refs));
 }
 
 export async function deleteGroupCmd(groupId: string) {
@@ -561,6 +566,8 @@ export function showOnDrawing(refs: { sheetId: string; kind: 'device' | 'cable';
   const target = active && sheets.includes(active) ? active : sheets[0];
   if (target && target !== active) switchSheet(target);
   const mine = refs.filter((r) => r.sheetId === target).map((r) => ({ kind: r.kind, id: r.id }));
+  // Var noget af det dæmpet eller skjult, vises det normalt igen
+  if (target) ed().set({ fade: setFade(ed().fade, target, mine, null) });
   ed().setSelection(mine);
   const kinds = { device: mine.filter((r) => r.kind === 'device').length, cable: mine.filter((r) => r.kind === 'cable').length };
   const what = [kinds.cable && `${kinds.cable} ${kinds.cable === 1 ? 'kabel' : 'kabler'}`, kinds.device && `${kinds.device} ${kinds.device === 1 ? 'symbol' : 'symboler'}`].filter(Boolean).join(' og ');
@@ -579,7 +586,8 @@ export function selectFiltered() {
   const sheet = activeSheet();
   const m = sheet ? filterMatch(ps().project, sheet, ed().filter) : null;
   if (!sheet || !m) return;
-  ed().setSelection([...[...m.cables].map((id) => ({ kind: 'cable' as const, id })), ...[...m.devices].map((id) => ({ kind: 'device' as const, id }))]);
+  const refs = [...[...m.cables].map((id) => ({ kind: 'cable' as const, id })), ...[...m.devices].map((id) => ({ kind: 'device' as const, id }))];
+  ed().setSelection(visibleRefs(ps().project, sheet, refs));
   ed().set({ rightTab: 'egenskaber' });
   setRightHidden(false);
   zoomToSelection();

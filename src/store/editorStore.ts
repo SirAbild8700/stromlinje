@@ -5,6 +5,7 @@ import { readTextPrefs, saveTextPrefs, toggleText, type TextKinds } from './draw
 import { readProblemView, saveProblemView, type ProblemView } from './problemView';
 import type { FurnitureKind, ItemKind, ItemRef, Point, WallKind } from '../model/types';
 import { EMPTY_FILTER, type DrawingFilter } from '../filter/types';
+import { NO_FADE, reveal, type FadeState } from '../filter/fade';
 
 export type ToolId =
   | 'select'
@@ -184,6 +185,8 @@ interface EditorState {
   wiringDeviceId: string | null;
   /** Filter på tegningen: vis kun bestemte kabler, symboler, grupper eller materialelinjer (v0.17). */
   filter: DrawingFilter;
+  /** Dæmpet og skjult i hånden (v0.40): kun visningen, pr. ark; alt vises igen, når projektet åbnes. */
+  fade: FadeState;
   /** Filterpanelet er åbent. */
   showFilter: boolean;
   /** Katalogvare valgt under "Mine varer" – bruges, når symbolet sættes ind (v0.18). */
@@ -306,6 +309,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   sim: { on: false, switches: {}, mcbOff: [] },
   wiringDeviceId: null,
   filter: EMPTY_FILTER,
+  fade: NO_FADE,
   showFilter: false,
   activeCatalogId: null,
   catalogItemId: null,
@@ -333,7 +337,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     const tool: ToolId = mode === 'plan' ? 'plan' : mode === 'vaegge' ? 'wall' : mode === 'underlag' ? 'calibrate' : 'room';
     get().setTool(tool);
   },
-  setSelection: (selection) => set({ selection }),
+  // Bliver noget skjult markeret (søgning, "Vis", en fejl i regeltjekket), kommer det frem igen (v0.40)
+  setSelection: (selection) => set({ selection, fade: reveal(get().fade, get().activeSheetId, selection) }),
   addToSelection: (refs) => {
     const cur = get().selection;
     const key = (r: ItemRef) => r.kind + ':' + r.id;

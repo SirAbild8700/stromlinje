@@ -27,6 +27,7 @@ import { openWhatsNew } from '../panels/WhatsNewDialog';
 import { anyText } from '../store/drawText';
 import { UI_SIZES } from '../store/uiSize';
 import { THEMES } from '../store/theme';
+import { anyFaded, dimSelection, hideSelection, selectionDimmed, showAllAgain } from './fade';
 import { setDrawText, setProblemView, setRightHidden, setTheme, setUiSize, toggleDrawText, useEditor, type LayerId } from '../store/editorStore';
 import { historyWorksOn } from './history';
 import { canPrintPage, printPage } from './pagePrint';
@@ -116,6 +117,11 @@ export function buildMenus(): Record<string, MenuItem[]> {
       { label: 'Zoom til valgte', shortcut: 'Z', action: zoomToSelection },
       { label: 'Zoom ind', shortcut: '+', action: () => zoomBy(1.25) },
       { label: 'Zoom ud', shortcut: '−', action: () => zoomBy(0.8) },
+      'sep',
+      // Det markerede vises svagt eller slet ikke (v0.40)
+      { label: selectionDimmed(ed) ? 'Vis markerede normalt' : 'Dæmp markerede', shortcut: 'Shift+D', action: dimSelection, disabled: !hasSel },
+      { label: 'Skjul markerede', shortcut: 'Shift+S', action: hideSelection, disabled: !hasSel },
+      { label: 'Vis alt igen', shortcut: 'Shift+V', action: showAllAgain, disabled: !onDrawing || !anyFaded() },
       'sep',
       { label: 'Farv efter gruppe', action: () => ed.set({ colorByGroup: !ed.colorByGroup }), checked: ed.colorByGroup },
       { label: 'Tekst på tegningen', shortcut: 'Shift+T', action: toggleDrawText, checked: anyText(ed.text) },

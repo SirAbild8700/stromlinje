@@ -17,16 +17,7 @@ export const COLL: Record<ItemKind, Coll> = {
   furniture: 'furniture',
 };
 
-export const KIND_LABEL: Record<ItemKind, [string, string]> = {
-  wall: ['Væg', 'vægge'],
-  opening: ['Åbning', 'åbninger'],
-  room: ['Rum', 'rum'],
-  device: ['Symbol', 'symboler'],
-  cable: ['Kabel', 'kabler'],
-  text: ['Tekst', 'tekster'],
-  dimension: ['Mål', 'mål'],
-  furniture: ['Inventar', 'inventar'],
-};
+export { KIND_LABEL } from '../../model/itemLabels';
 
 export function useSheet(): Sheet | undefined {
   const project = useProject((s) => s.project);

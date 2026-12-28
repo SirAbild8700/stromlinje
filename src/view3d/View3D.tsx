@@ -1,4 +1,5 @@
-import { filterMatch, isFilterActive } from '../filter/filter';
+import { itemView, type ItemView } from '../filter/fade';
+import { filterMatch } from '../filter/filter';
 import { useEffect, useRef, useState } from 'react';
 import { switchSheet } from '../app/commands';
 import { platform } from '../platform/platform';
@@ -74,12 +75,15 @@ export default function View3D() {
           const r = simulate(project, sh, wiringPlanFor(project, sh), { switches: ed.sim.switches, mcbOff: ed.sim.mcbOff });
           for (const [id, on] of r.lamps) if (on) lit.add(id);
         }
-      const f = ed.filter;
-      const filter = isFilterActive(f) && f.in3d ? new Map(project.sheets.map((sh) => [sh.id, filterMatch(project, sh, f)!])) : null;
+      const view = new Map<string, ItemView>();
+      for (const sh of project.sheets) {
+        const v = itemView(ed.filter.in3d ? filterMatch(project, sh, ed.filter) : null, ed.fade.sheets[sh.id]);
+        if (v) view.set(sh.id, v);
+      }
       return {
         project,
         lit,
-        filter,
+        view,
         bathZones: new Map(project.sheets.map((sh) => [sh.id, sheetZones(project, sh, T)])),
         activeSheetId: ed.activeSheetId,
         selection: ed.selection,
@@ -108,6 +112,7 @@ export default function View3D() {
           s.view3d !== p.view3d ||
           s.sim !== p.sim ||
           s.filter !== p.filter ||
+          s.fade !== p.fade ||
           darkDrawing(s) !== darkDrawing(p) ||
           s.colorByGroup !== p.colorByGroup) &&
         schedule(),
